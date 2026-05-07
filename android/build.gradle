@@ -1,0 +1,63 @@
+// SOVEREIGN OVERRIDE: Force all modules and libraries to use SDK 34
+subprojects {
+    afterEvaluate { project ->
+        if (project.hasProperty('android')) {
+            project.android {
+                compileSdkVersion = 34
+                buildToolsVersion = "34.0.0"
+                defaultConfig {
+                    targetSdkVersion = 34
+                }
+            }
+        }
+    }
+}
+
+buildscript {
+    ext {
+        buildToolsVersion = "34.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 34
+        targetSdkVersion = 34
+        ndkVersion = "27.3.13750724"
+        kotlinVersion = "2.1.20"
+    }
+    
+    // FORCE the toolchain version globally
+    configurations.all {
+        resolutionStrategy {
+            force 'com.android.tools.build:gradle:8.7.3'
+        }
+    }
+
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.7.3")
+        classpath("com.facebook.react:react-native-gradle-plugin:0.76.6")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")
+        classpath 'com.google.gms:google-services:4.4.4'
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+    }
+    project.plugins.withType(com.android.build.gradle.BasePlugin) {
+        project.android {
+            ndkVersion "27.3.13750724"
+        }
+    }
+}

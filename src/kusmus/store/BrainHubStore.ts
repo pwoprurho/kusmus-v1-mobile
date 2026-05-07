@@ -1,0 +1,276 @@
+/**
+ * KUSMUS V1.0 — BrainHub Store
+ * Manages the Elite 7 model registry, storage budget enforcement,
+ * and model hot-swapping.
+ */
+import {makeAutoObservable, runInAction, computed} from 'mobx';
+import {makePersistable} from 'mobx-persist-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as RNFS from '@dr.pogodin/react-native-fs';
+
+import {ELITE_7_MODELS, KusmusModel, ELITE_7_IDS} from '../models/elite7Models';
+import {
+  DISPATCHER_MODEL,
+  STORAGE_BUDGET,
+  ELITE_BUDGET_BYTES,
+} from '../models/dispatcherModel';
+import {Model} from '../../utils/types';
+
+// ─── Types ───────────────────────────────────────────────
+
+export type BrainStatus = 'idle' | 'loading' | 'active' | 'error';
+export type ModelSlotStatus = 'available' | 'downloading' | 'ready' | 'active' | 'error';
+
+export interface ModelSlot {
+  model: KusmusModel;
+  status: ModelSlotStatus;
+  downloadProgress: number;
+  errorMessage?: string;
+}
+
+export interface StorageBudget {
+  totalCeiling: number;
+  used: number;
+  available: number;
+  dispatcherSize: number;
+  eliteModelsSize: number;
+  percentUsed: number;
+}
+
+// ─── Store ───────────────────────────────────────────────
+
+class BrainHubStore {
+  // Dispatcher state
+  isDispatcherLoaded: boolean = false;
+  dispatcherStatus: BrainStatus = 'idle';
+
+  // Active Elite model
+  activeEliteRole: string | null = null;
+  activeEliteStatus: BrainStatus = 'idle';
+
+  // Model download states (persisted)
+  downloadedModelIds: string[] = [];
+
+  // Storage tracking
+  totalStorageUsed: number = 0;
+
+  // Hive opt-in (persisted)
+  hiveOptIn: boolean = false;
+
+  constructor() {
+    makeAutoObservable(this, {
+      modelSlots: computed,
+      storageBudget: computed,
+      activeEliteModel: computed,
+      downloadedEliteModels: computed,
+    });
+
+    makePersistable(this, {
+      name: 'KusmusBrainHubStore',
+      properties: [
+        'downloadedModelIds',
+        'activeEliteRole',
+        'hiveOptIn',
+      ],
+      storage: AsyncStorage,
+    });
+  }
+
+  // ─── Computed Properties ─────────────────────────────
+
+  /** Get the currently active Elite model definition */
+  get activeEliteModel(): KusmusModel | null {
+    if (!this.activeEliteRole) return null;
+    return ELITE_7_MODELS.find(
+      m => m.kusmusMeta.kusmusRole === this.activeEliteRole,
+    ) || null;
+  }
+
+  /** Get all downloaded Elite models */
+  get downloadedEliteModels(): KusmusModel[] {
+    return ELITE_7_MODELS.filter(m =>
+      this.downloadedModelIds.includes(m.id),
+    );
+  }
+
+  /** Build the UI model slot list with current statuses */
+  get modelSlots(): ModelSlot[] {
+    const {modelStore} = require('../../store'); // Lazy import to avoid circular dep issues
+    
+    return ELITE_7_MODELS.map(model => {
+      // Find the model in PocketPal's modelStore to check true native state
+      const storeModel = modelStore.models.find((m: any) => m.id === model.id);
+      
+      const isDownloading = modelStore.isDownloading(model.id);
+      const nativeProgress = isDownloading ? modelStore.getDownloadProgress(model.id) : 0;
+      
+      const isDownloaded = storeModel ? storeModel.isDownloaded : this.downloadedModelIds.includes(model.id);
+      const isActive = model.kusmusMeta.kusmusRole === this.activeEliteRole;
+
+      let status: ModelSlotStatus = 'available';
+      if (isActive && this.activeEliteStatus === 'active') {
+        status = 'active';
+      } else if (isActive && this.activeEliteStatus === 'loading') {
+        status = 'loading'; // Using 'loading' instead of 'downloading' for context init
+      } else if (isDownloading) {
+        status = 'downloading';
+      } else if (isDownloaded) {
+        status = 'ready';
+      }
+
+      // Keep our persistant list in sync
+      if (isDownloaded && !this.downloadedModelIds.includes(model.id)) {
+        // We can't mutate inside a computed directly, but this is handled by ModelStore syncing later
+      }
+
+      return {
+        model,
+        status,
+        downloadProgress: nativeProgress || 0,
+      };
+    });
+  }
+
+  /** Calculate current storage budget */
+  get storageBudget(): StorageBudget {
+    const dispatcherSize = DISPATCHER_MODEL.size;
+    const eliteModelsSize = this.downloadedEliteModels.reduce(
+      (sum, m) => sum + m.size,
+      0,
+    );
+    const used = dispatcherSize + eliteModelsSize;
+    const available = STORAGE_BUDGET.TOTAL_CEILING_BYTES - used - STORAGE_BUDGET.APP_RESERVED_BYTES;
+
+    return {
+      totalCeiling: STORAGE_BUDGET.TOTAL_CEILING_BYTES,
+      used,
+      available: Math.max(0, available),
+      dispatcherSize,
+      eliteModelsSize,
+      percentUsed: (used / STORAGE_BUDGET.TOTAL_CEILING_BYTES) * 100,
+    };
+  }
+
+  // ─── Actions ─────────────────────────────────────────
+
+  /**
+   * Check if a model can be downloaded within the 5GB budget.
+   */
+  canDownloadModel(model: KusmusModel): boolean {
+    return model.size <= this.storageBudget.available;
+  }
+
+  /**
+   * Mark a model as downloaded (called after download completes).
+   */
+  markModelDownloaded(modelId: string) {
+    runInAction(() => {
+      if (!this.downloadedModelIds.includes(modelId)) {
+        this.downloadedModelIds.push(modelId);
+      }
+    });
+  }
+
+  /**
+   * Mark a model as deleted.
+   */
+  markModelDeleted(modelId: string) {
+    runInAction(() => {
+      this.downloadedModelIds = this.downloadedModelIds.filter(
+        id => id !== modelId,
+      );
+      // If we deleted the active model, clear active state
+      const model = ELITE_7_MODELS.find(m => m.id === modelId);
+      if (model && model.kusmusMeta.kusmusRole === this.activeEliteRole) {
+        this.activeEliteRole = null;
+        this.activeEliteStatus = 'idle';
+      }
+    });
+  }
+
+  /**
+   * Set the active Elite model by role.
+   */
+  setActiveElite(role: string) {
+    const model = ELITE_7_MODELS.find(
+      m => m.kusmusMeta.kusmusRole === role,
+    );
+    if (!model) return;
+
+    if (!this.downloadedModelIds.includes(model.id)) {
+      console.warn(`[BrainHub] Cannot activate ${role}: model not downloaded`);
+      return;
+    }
+
+    runInAction(() => {
+      this.activeEliteRole = role;
+      this.activeEliteStatus = 'loading';
+    });
+  }
+
+  /**
+   * Mark the active Elite model as fully loaded.
+   */
+  setEliteActive() {
+    runInAction(() => {
+      this.activeEliteStatus = 'active';
+    });
+  }
+
+  /**
+   * Mark the active Elite model as errored.
+   */
+  setEliteError() {
+    runInAction(() => {
+      this.activeEliteStatus = 'error';
+    });
+  }
+
+  /**
+   * Release the active Elite model.
+   */
+  releaseElite() {
+    runInAction(() => {
+      this.activeEliteRole = null;
+      this.activeEliteStatus = 'idle';
+    });
+  }
+
+  /**
+   * Set dispatcher load state.
+   */
+  setDispatcherStatus(status: BrainStatus) {
+    runInAction(() => {
+      this.dispatcherStatus = status;
+      this.isDispatcherLoaded = status === 'active';
+    });
+  }
+
+  /**
+   * Toggle Hive opt-in.
+   */
+  toggleHiveOptIn() {
+    runInAction(() => {
+      this.hiveOptIn = !this.hiveOptIn;
+    });
+  }
+
+  /**
+   * Get total size of all downloaded models (in bytes).
+   */
+  getTotalDownloadedSize(): number {
+    return this.downloadedEliteModels.reduce((sum, m) => sum + m.size, 0);
+  }
+
+  /**
+   * Get human-readable storage string.
+   */
+  getStorageString(): string {
+    const budget = this.storageBudget;
+    const usedGB = (budget.used / (1024 * 1024 * 1024)).toFixed(1);
+    const totalGB = (budget.totalCeiling / (1024 * 1024 * 1024)).toFixed(1);
+    return `${usedGB} / ${totalGB} GB`;
+  }
+}
+
+export const brainHubStore = new BrainHubStore();

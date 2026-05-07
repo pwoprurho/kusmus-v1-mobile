@@ -1,0 +1,98 @@
+/**
+ * KUSMUS V1.0 — Resident Dispatcher Model
+ * Qwen 2.5 0.5B — Always loaded, handles routing and quick classification.
+ */
+import {Model, ModelOrigin} from '../../utils/types';
+import {chatTemplates} from '../../utils/chat';
+import {defaultCompletionParams} from '../../utils/completionSettingsVersions';
+
+/**
+ * The Resident Dispatcher — Qwen 2.5 0.5B
+ *
+ * This model is always loaded in memory and acts as the KUSMUS "brain stem":
+ * - Intent classification (determines which Elite 7 model to activate)
+ * - Quick one-shot replies that don't need a specialist
+ * - System prompt interpretation
+ * - Persona routing decisions
+ *
+ * At ~350MB, it fits comfortably alongside any Elite 7 model.
+ */
+export const DISPATCHER_MODEL: Model = {
+  id: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q8_0.gguf',
+  author: 'Qwen',
+  repo: 'Qwen2.5-0.5B-Instruct-GGUF',
+  name: 'KUSMUS Dispatcher (Qwen 2.5 0.5B)',
+  type: 'Qwen',
+  capabilities: ['instructions', 'multilingual'],
+  size: 531000000, // ~531 MB Q8_0
+  params: 494032768,
+  isDownloaded: false,
+  downloadUrl:
+    'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
+  hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF',
+  progress: 0,
+  filename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
+  isLocal: false,
+  origin: ModelOrigin.PRESET,
+  defaultChatTemplate: {...chatTemplates.qwen25},
+  chatTemplate: chatTemplates.qwen25,
+  defaultCompletionSettings: {
+    ...defaultCompletionParams,
+    n_predict: 200, // Short responses for routing
+    temperature: 0.1, // Low temp for deterministic classification
+  },
+  completionSettings: {
+    ...defaultCompletionParams,
+    n_predict: 200,
+    temperature: 0.1,
+  },
+  defaultStopWords: ['<|im_end|>'],
+  stopWords: ['<|im_end|>'],
+  supportsThinking: false,
+  hfModelFile: {
+    rfilename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
+    url: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
+    size: 531000000,
+    canFitInStorage: true,
+  },
+};
+
+/**
+ * System prompt for the dispatcher.
+ * Classifies user intent and routes to the appropriate Elite 7 model.
+ */
+export const DISPATCHER_SYSTEM_PROMPT = `You are KUSMUS Dispatcher, a routing intelligence.
+Your job is to classify the user's intent and return ONLY a JSON response.
+
+Available specialists:
+- "executive": Tool use, action triggers, native intents (WhatsApp, Maps, Phone)
+- "speedster": Quick summaries, document condensation, fast extraction
+- "strategist": Business strategy, market analysis, competitive intelligence
+- "analyst": Math, logic, financial modeling, data analysis, code
+- "creative": Brand content, marketing copy, Nigerian market context, social media
+- "conversational": Natural dialogue, empathetic responses, client communication
+- "corporate": Enterprise documents, compliance, structured data, reports
+- "self": Simple greetings, system status, or meta questions about KUSMUS
+
+Respond with ONLY this JSON (no markdown, no explanation):
+{"route": "<specialist_role>", "confidence": <0.0-1.0>, "reason": "<brief_reason>"}`;
+
+/**
+ * Storage budget constants.
+ */
+export const STORAGE_BUDGET = {
+  /** Total app storage ceiling in bytes (5 GB) */
+  TOTAL_CEILING_BYTES: 5 * 1024 * 1024 * 1024, // 5,368,709,120
+  /** Reserved for dispatcher model */
+  DISPATCHER_RESERVED_BYTES: 600 * 1024 * 1024, // 600 MB buffer
+  /** Reserved for app binary + data */
+  APP_RESERVED_BYTES: 200 * 1024 * 1024, // 200 MB
+} as const;
+
+/**
+ * Available budget for Elite 7 models.
+ */
+export const ELITE_BUDGET_BYTES =
+  STORAGE_BUDGET.TOTAL_CEILING_BYTES -
+  STORAGE_BUDGET.DISPATCHER_RESERVED_BYTES -
+  STORAGE_BUDGET.APP_RESERVED_BYTES;
