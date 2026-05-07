@@ -26,10 +26,16 @@ jobs:
       - name: Check if translation-only
         id: check
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          # Check if there is a previous commit
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+            else
+              CHANGED=$(git diff --name-only HEAD~1)
+            fi
           else
-            CHANGED=$(git diff --name-only HEAD~1)
+            # New repository or first commit: consider everything changed
+            CHANGED=$(git ls-files)
           fi
 
           echo "Changed files:"
