@@ -58,11 +58,10 @@ export const HiveScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const spinValue = React.useRef(new Animated.Value(0)).current;
 
+  const {syncStatus} = hiveStore;
+
   React.useEffect(() => {
-    if (
-      hiveStore.syncStatus === 'discovering' ||
-      hiveStore.syncStatus === 'syncing'
-    ) {
+    if (syncStatus === 'discovering' || syncStatus === 'syncing') {
       Animated.loop(
         Animated.timing(spinValue, {
           toValue: 1,
@@ -74,7 +73,7 @@ export const HiveScreen: React.FC = observer(() => {
     } else {
       spinValue.setValue(0);
     }
-  }, [hiveStore.syncStatus]);
+  }, [syncStatus, spinValue]);
 
   const spin = spinValue.interpolate({
     inputRange: [0, 1],
