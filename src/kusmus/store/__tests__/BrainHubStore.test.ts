@@ -43,7 +43,7 @@ describe('BrainHubStore', () => {
     brainHubStore.markModelDownloaded(mockModel.id);
     brainHubStore.setActiveElite(mockModel.kusmusMeta.kusmusRole);
     brainHubStore.setEliteActive();
-    
+
     expect(brainHubStore.activeEliteRole).toBe(mockModel.kusmusMeta.kusmusRole);
     expect(brainHubStore.activeEliteStatus).toBe('active');
 
@@ -73,8 +73,13 @@ describe('BrainHubStore', () => {
 
     expect(budget.totalCeiling).toBe(STORAGE_BUDGET.TOTAL_CEILING_BYTES);
     expect(budget.eliteModelsSize).toBe(mockModel.size);
-    expect(budget.used).toBe(mockModel.size + STORAGE_BUDGET.DISPATCHER_RESERVED_BYTES);
-    const expectedAvailable = STORAGE_BUDGET.TOTAL_CEILING_BYTES - budget.used - STORAGE_BUDGET.APP_RESERVED_BYTES;
+    expect(budget.used).toBe(
+      mockModel.size + STORAGE_BUDGET.DISPATCHER_RESERVED_BYTES,
+    );
+    const expectedAvailable =
+      STORAGE_BUDGET.TOTAL_CEILING_BYTES -
+      budget.used -
+      STORAGE_BUDGET.APP_RESERVED_BYTES;
     expect(budget.available).toBe(expectedAvailable);
   });
 
@@ -83,7 +88,10 @@ describe('BrainHubStore', () => {
     expect(brainHubStore.canDownloadModel(ELITE_7_MODELS[0])).toBe(true);
 
     // Mock an artificially huge model
-    const hugeModel = {...ELITE_7_MODELS[0], size: STORAGE_BUDGET.TOTAL_CEILING_BYTES * 2};
+    const hugeModel = {
+      ...ELITE_7_MODELS[0],
+      size: STORAGE_BUDGET.TOTAL_CEILING_BYTES * 2,
+    };
     expect(brainHubStore.canDownloadModel(hugeModel)).toBe(false);
   });
 });

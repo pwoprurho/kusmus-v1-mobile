@@ -46,7 +46,7 @@ class LinguisticStore {
       targetSamples: 500,
       status: 'learning',
       lastUpdated: new Date().toISOString(),
-    }
+    },
   ];
 
   isLearningActive: boolean = false;
@@ -71,7 +71,7 @@ class LinguisticStore {
         lang.goldSamples += goldDelta;
         lang.silverSamples += silverDelta;
         lang.lastUpdated = new Date().toISOString();
-        
+
         if (lang.goldSamples >= lang.targetSamples) {
           lang.status = 'ready';
         }
@@ -92,7 +92,9 @@ class LinguisticStore {
   }
 
   get learnedLanguagesCount(): number {
-    return this.languages.filter(l => l.status === 'ready' || l.status === 'stable').length;
+    return this.languages.filter(
+      l => l.status === 'ready' || l.status === 'stable',
+    ).length;
   }
 
   get totalGoldSamples(): number {

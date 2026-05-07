@@ -11,7 +11,9 @@ import {DISPATCHER_MODEL} from '../models/dispatcherModel';
 export async function initializeBrainHubWithPocketPal() {
   runInAction(() => {
     // 1. Inject Dispatcher
-    const dispatcherExists = modelStore.models.find(m => m.id === DISPATCHER_MODEL.id);
+    const dispatcherExists = modelStore.models.find(
+      m => m.id === DISPATCHER_MODEL.id,
+    );
     if (!dispatcherExists) {
       modelStore.models.push(DISPATCHER_MODEL);
     }
@@ -30,7 +32,7 @@ export async function initializeBrainHubWithPocketPal() {
     const downloadedIds = modelStore.models
       .filter(m => m.isDownloaded && ELITE_7_MODELS.some(e => e.id === m.id))
       .map(m => m.id);
-    
+
     // Update the local tracker
     for (const id of downloadedIds) {
       if (!brainHubStore.downloadedModelIds.includes(id)) {
@@ -39,12 +41,16 @@ export async function initializeBrainHubWithPocketPal() {
     }
 
     // 4. Auto-initialize Dispatcher if downloaded
-    const dispatcher = modelStore.models.find(m => m.id === DISPATCHER_MODEL.id);
+    const dispatcher = modelStore.models.find(
+      m => m.id === DISPATCHER_MODEL.id,
+    );
     if (dispatcher?.isDownloaded) {
       const {dispatcherService} = require('../services/DispatcherService');
-      dispatcherService.initialize().catch((e: any) => 
-        console.error('[BrainHub] Dispatcher auto-init failed:', e)
-      );
+      dispatcherService
+        .initialize()
+        .catch((e: any) =>
+          console.error('[BrainHub] Dispatcher auto-init failed:', e),
+        );
     }
   });
 }

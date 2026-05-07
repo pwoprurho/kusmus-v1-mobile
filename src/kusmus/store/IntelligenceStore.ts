@@ -61,13 +61,15 @@ class IntelligenceStore {
    */
   async refreshMarketTrend() {
     if (this.isMarketLoading) return;
-    
+
     runInAction(() => {
       this.isMarketLoading = true;
     });
 
     try {
-      const response = await axios.get(`${this.serverUrl}/api/market/trend`, { timeout: 8000 });
+      const response = await axios.get(`${this.serverUrl}/api/market/trend`, {
+        timeout: 8000,
+      });
       runInAction(() => {
         this.marketTrend = response.data;
       });
@@ -93,7 +95,7 @@ class IntelligenceStore {
     try {
       // In a real scenario, this would call the server proxy to ping the node
       // For now, we simulate the health check logic
-      const response = await axios.get(`${nodeUrl}/api/tags`, { timeout: 5000 });
+      const response = await axios.get(`${nodeUrl}/api/tags`, {timeout: 5000});
       runInAction(() => {
         this.nodeHealth = {
           online: response.status === 200,

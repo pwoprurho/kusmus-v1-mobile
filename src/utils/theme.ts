@@ -423,4 +423,3 @@ export const x1Theme = createTheme(AppTheme.X1);
 
 // KUSMUS V1.0 — Onyx & Volt theme
 export {onyxVoltTheme} from '../kusmus/theme/onyxVoltTheme';
-

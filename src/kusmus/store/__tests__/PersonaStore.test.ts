@@ -30,7 +30,9 @@ describe('PersonaStore', () => {
   it('should return correct preferred elite role', () => {
     personaStore.setPersona('finSystem');
     const finSystemPersona = KUSMUS_PERSONAS.find(p => p.id === 'finSystem');
-    expect(personaStore.preferredEliteRole).toBe(finSystemPersona?.preferredEliteRole);
+    expect(personaStore.preferredEliteRole).toBe(
+      finSystemPersona?.preferredEliteRole,
+    );
   });
 
   it('should append platform and tone for Brand Manager platform specific prompts', () => {

@@ -11,10 +11,12 @@ interface OnboardingWrapperProps {
   children: React.ReactNode;
 }
 
-export const OnboardingWrapper = observer(({children}: OnboardingWrapperProps) => {
-  if (!kusmusStore.hasCompletedOnboarding) {
-    return <OnboardingScreen />;
-  }
+export const OnboardingWrapper = observer(
+  ({children}: OnboardingWrapperProps) => {
+    if (!kusmusStore.hasCompletedOnboarding) {
+      return <OnboardingScreen />;
+    }
 
-  return <>{children}</>;
-});
+    return <>{children}</>;
+  },
+);

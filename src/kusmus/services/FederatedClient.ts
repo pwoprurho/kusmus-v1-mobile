@@ -37,11 +37,15 @@ class FederatedClient {
     try {
       // In a real implementation, localGradients would be a Tensor or LoRA weights
       // For V1.0, we transmit a secure metadata package
-      const response = await axios.post(`${intelligenceStore.serverUrl}/api/hive/sync-weights`, {
-        node_id: nodeId,
-        payload: localGradients,
-        timestamp: Date.now(),
-      }, { timeout: 15000 });
+      const response = await axios.post(
+        `${intelligenceStore.serverUrl}/api/hive/sync-weights`,
+        {
+          node_id: nodeId,
+          payload: localGradients,
+          timestamp: Date.now(),
+        },
+        {timeout: 15000},
+      );
 
       if (response.data.status === 'success') {
         return {
@@ -71,7 +75,10 @@ class FederatedClient {
    */
   async discoverNodes(): Promise<any[]> {
     try {
-      const response = await axios.get(`${intelligenceStore.serverUrl}/api/hive/nodes`, { timeout: 5000 });
+      const response = await axios.get(
+        `${intelligenceStore.serverUrl}/api/hive/nodes`,
+        {timeout: 5000},
+      );
       return response.data.nodes || [];
     } catch (e) {
       console.warn('[FederatedClient] Discovery failed:', e);

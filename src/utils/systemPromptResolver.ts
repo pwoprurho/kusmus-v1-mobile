@@ -24,7 +24,7 @@ export function resolveSystemPrompt(
   // If we are in KUSMUS mode (no specific Pal selected), use PersonaStore
   if (!pal) {
     let basePrompt = personaStore.activeSystemPrompt;
-    
+
     // Append Market Intelligence if available
     const trend = intelligenceStore.marketTrend;
     if (trend) {

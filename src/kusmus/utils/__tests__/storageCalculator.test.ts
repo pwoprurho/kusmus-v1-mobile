@@ -1,4 +1,8 @@
-import {getStorageSnapshot, formatBytes, storagePercent} from '../storageCalculator';
+import {
+  getStorageSnapshot,
+  formatBytes,
+  storagePercent,
+} from '../storageCalculator';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {STORAGE_BUDGET} from '../../models/dispatcherModel';
 
@@ -65,14 +69,17 @@ describe('storageCalculator', () => {
       ]);
 
       const snapshot = await getStorageSnapshot();
-      
+
       expect(snapshot.deviceFreeBytes).toBe(10 * 1024 * 1024 * 1024);
       expect(snapshot.modelsUsedBytes).toBe(500 * 1024 * 1024);
-      
-      const expectedAppUsed = (500 * 1024 * 1024) + STORAGE_BUDGET.APP_RESERVED_BYTES;
+
+      const expectedAppUsed =
+        500 * 1024 * 1024 + STORAGE_BUDGET.APP_RESERVED_BYTES;
       expect(snapshot.appUsedBytes).toBe(expectedAppUsed);
-      
-      expect(snapshot.budgetRemainingBytes).toBe(STORAGE_BUDGET.TOTAL_CEILING_BYTES - expectedAppUsed);
+
+      expect(snapshot.budgetRemainingBytes).toBe(
+        STORAGE_BUDGET.TOTAL_CEILING_BYTES - expectedAppUsed,
+      );
     });
 
     it('handles non-existent models directory gracefully', async () => {

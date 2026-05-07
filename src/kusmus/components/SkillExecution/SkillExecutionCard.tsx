@@ -21,18 +21,23 @@ export const SkillExecutionCard: React.FC<SkillExecutionCardProps> = ({
 }) => {
   const isSuccess = result?.success !== false;
   const statusColor = isSuccess ? VOLT.primary : '#FF1744';
-  
+
   // Try to find a human-readable summary in the result
-  const summary = result?.summary || result?.message || (isSuccess ? 'Action completed successfully.' : 'Action failed to execute.');
+  const summary =
+    result?.summary ||
+    result?.message ||
+    (isSuccess
+      ? 'Action completed successfully.'
+      : 'Action failed to execute.');
 
   return (
     <GlassmorphicCard style={styles.card}>
       <View style={styles.header}>
         <View style={[styles.iconBox, {backgroundColor: `${statusColor}15`}]}>
-          <Icon 
-            name={isSuccess ? 'robot-check' : 'robot-dead'} 
-            size={18} 
-            color={statusColor} 
+          <Icon
+            name={isSuccess ? 'robot-check' : 'robot-dead'}
+            size={18}
+            color={statusColor}
           />
         </View>
         <View style={styles.meta}>
@@ -50,18 +55,20 @@ export const SkillExecutionCard: React.FC<SkillExecutionCardProps> = ({
 
       <View style={styles.body}>
         <Text style={styles.summary}>{summary}</Text>
-        
+
         {/* If there are params, show a small key-value summary */}
         {params && Object.keys(params).length > 0 && (
           <View style={styles.paramsBox}>
-            {Object.entries(params).slice(0, 2).map(([key, value]) => (
-              <View key={key} style={styles.paramRow}>
-                <Text style={styles.paramKey}>{key}:</Text>
-                <Text style={styles.paramValue} numberOfLines={1}>
-                  {String(value)}
-                </Text>
-              </View>
-            ))}
+            {Object.entries(params)
+              .slice(0, 2)
+              .map(([key, value]) => (
+                <View key={key} style={styles.paramRow}>
+                  <Text style={styles.paramKey}>{key}:</Text>
+                  <Text style={styles.paramValue} numberOfLines={1}>
+                    {String(value)}
+                  </Text>
+                </View>
+              ))}
           </View>
         )}
       </View>

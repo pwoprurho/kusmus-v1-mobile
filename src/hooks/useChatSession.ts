@@ -418,11 +418,13 @@ export const useChatSession = (
               content: result.text,
             },
             // KUSMUS Action Result
-            kusmusAction: interception.hasAction ? {
-              skillName: interception.skillName,
-              params: interception.params,
-              result: interception.result,
-            } : undefined,
+            kusmusAction: interception.hasAction
+              ? {
+                  skillName: interception.skillName,
+                  params: interception.params,
+                  result: interception.result,
+                }
+              : undefined,
           },
         },
       );

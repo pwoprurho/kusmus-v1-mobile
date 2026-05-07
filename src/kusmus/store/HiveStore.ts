@@ -5,7 +5,7 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import {makePersistable} from 'mobx-persist-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { intelligenceStore } from './IntelligenceStore';
+import {intelligenceStore} from './IntelligenceStore';
 import axios from 'axios';
 
 // ─── Types ───────────────────────────────────────────────
@@ -18,7 +18,12 @@ export interface HiveNode {
   contribution: number; // in TFLOPS or tokens
 }
 
-export type SyncStatus = 'idle' | 'discovering' | 'negotiating' | 'syncing' | 'completed';
+export type SyncStatus =
+  | 'idle'
+  | 'discovering'
+  | 'negotiating'
+  | 'syncing'
+  | 'completed';
 
 // ─── Store ───────────────────────────────────────────────
 
@@ -85,20 +90,25 @@ class HiveStore {
     try {
       // Step 1: Negotiation
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       runInAction(() => {
         this.syncStatus = 'syncing';
       });
 
       // Step 2: Weight Exchange
       // We simulate a local gradient package for V1.0
-      const localGradients = { delta: 'sim_weights_v1.0' };
-      const result = await federatedClient.syncWeights('local-node-primary', localGradients);
+      const localGradients = {delta: 'sim_weights_v1.0'};
+      const result = await federatedClient.syncWeights(
+        'local-node-primary',
+        localGradients,
+      );
 
       if (result.success) {
         // Smooth progress bar for UI feel
         for (let i = 0; i <= 100; i += 10) {
-          runInAction(() => { this.syncProgress = i; });
+          runInAction(() => {
+            this.syncProgress = i;
+          });
           await new Promise(resolve => setTimeout(resolve, 50));
         }
         runInAction(() => {
@@ -115,7 +125,9 @@ class HiveStore {
       });
     } finally {
       setTimeout(() => {
-        runInAction(() => { this.syncStatus = 'idle'; });
+        runInAction(() => {
+          this.syncStatus = 'idle';
+        });
       }, 3000);
     }
   }

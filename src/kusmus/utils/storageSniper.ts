@@ -16,10 +16,7 @@ export async function executeStorageSniper(): Promise<SniperReport> {
   let bytesFreed = 0;
   let filesDeleted = 0;
 
-  const targetDirs = [
-    RNFS.CachesDirectoryPath,
-    RNFS.TemporaryDirectoryPath,
-  ];
+  const targetDirs = [RNFS.CachesDirectoryPath, RNFS.TemporaryDirectoryPath];
 
   for (const dir of targetDirs) {
     try {
@@ -27,7 +24,7 @@ export async function executeStorageSniper(): Promise<SniperReport> {
       if (!exists) continue;
 
       const items = await RNFS.readDir(dir);
-      
+
       for (const item of items) {
         try {
           if (item.isFile()) {

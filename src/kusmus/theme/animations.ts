@@ -45,8 +45,14 @@ export const createPulseAnimation = (
   'worklet';
   return withRepeat(
     withSequence(
-      withTiming(maxScale, {duration: duration / 2, easing: Easing.inOut(Easing.ease)}),
-      withTiming(minScale, {duration: duration / 2, easing: Easing.inOut(Easing.ease)}),
+      withTiming(maxScale, {
+        duration: duration / 2,
+        easing: Easing.inOut(Easing.ease),
+      }),
+      withTiming(minScale, {
+        duration: duration / 2,
+        easing: Easing.inOut(Easing.ease),
+      }),
     ),
     -1, // infinite
     true, // reverse
@@ -64,8 +70,14 @@ export const createGlowPulse = (
   'worklet';
   return withRepeat(
     withSequence(
-      withTiming(maxOpacity, {duration: duration / 2, easing: Easing.inOut(Easing.ease)}),
-      withTiming(minOpacity, {duration: duration / 2, easing: Easing.inOut(Easing.ease)}),
+      withTiming(maxOpacity, {
+        duration: duration / 2,
+        easing: Easing.inOut(Easing.ease),
+      }),
+      withTiming(minOpacity, {
+        duration: duration / 2,
+        easing: Easing.inOut(Easing.ease),
+      }),
     ),
     -1,
     true,
@@ -78,9 +90,7 @@ export const createGlowPulse = (
  * Blink animation for status dots — fast blink when loading,
  * slow pulse when active.
  */
-export const createStatusBlink = (
-  isLoading: boolean = false,
-) => {
+export const createStatusBlink = (isLoading: boolean = false) => {
   'worklet';
   const duration = isLoading ? 600 : 2000;
   return withRepeat(

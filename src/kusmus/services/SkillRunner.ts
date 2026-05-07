@@ -22,46 +22,71 @@ class SkillRunner {
 
     // 1. Check for Native Intents first (WhatsApp, Maps, etc.)
     if (skillName === 'whatsapp_send') {
-      const ok = await nativeIntentService.execute({type: 'whatsapp', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'whatsapp',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'whatsapp'};
     }
-    
+
     if (skillName === 'open_maps') {
-      const ok = await nativeIntentService.execute({type: 'maps', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'maps',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'maps'};
     }
 
     if (skillName === 'sms_send') {
-      const ok = await nativeIntentService.execute({type: 'sms', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'sms',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'sms'};
     }
 
     if (skillName === 'phone_call') {
-      const ok = await nativeIntentService.execute({type: 'phone', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'phone',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'phone'};
     }
 
     if (skillName === 'open_browser') {
-      const ok = await nativeIntentService.execute({type: 'browser', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'browser',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'browser'};
     }
 
     if (skillName === 'email_send') {
-      const ok = await nativeIntentService.execute({type: 'email', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'email',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'email'};
     }
 
     if (skillName === 'calendar_add') {
-      const ok = await nativeIntentService.execute({type: 'calendar', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'calendar',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'calendar'};
     }
 
     // 1b. Dynamic Python Interpreter (AI writing its own code)
     if (skillName === 'python_interpreter') {
       const code = params.code;
-      if (!code) return {success: false, error: 'No code provided for interpreter.'};
-      
-      const result = await pythonBridgeService.executeDynamicPython(code, params.params);
+      if (!code)
+        return {success: false, error: 'No code provided for interpreter.'};
+
+      const result = await pythonBridgeService.executeDynamicPython(
+        code,
+        params.params,
+      );
       return {
         success: result.success,
         data: result.data,
@@ -72,11 +97,12 @@ class SkillRunner {
 
     if (skillName === 'linguistic_learning') {
       const {language, batch_size = 10} = params;
-      if (!language) return {success: false, error: 'No language specified for learning.'};
-      
-      const { linguisticService } = require('./LinguisticService');
+      if (!language)
+        return {success: false, error: 'No language specified for learning.'};
+
+      const {linguisticService} = require('./LinguisticService');
       await linguisticService.curateLinguisticBatch(language, batch_size);
-      
+
       return {
         success: true,
         actionTaken: `linguistic_learning_${language}`,
@@ -84,17 +110,26 @@ class SkillRunner {
     }
 
     if (skillName === 'bluetooth_control') {
-      const ok = await nativeIntentService.execute({type: 'bluetooth', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'bluetooth',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'bluetooth'};
     }
 
     if (skillName === 'wifi_control') {
-      const ok = await nativeIntentService.execute({type: 'wifi', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'wifi',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'wifi'};
     }
 
     if (skillName === 'satellite_burst') {
-      const ok = await nativeIntentService.execute({type: 'satellite', payload: params});
+      const ok = await nativeIntentService.execute({
+        type: 'satellite',
+        payload: params,
+      });
       return {success: ok, actionTaken: 'satellite'};
     }
 
@@ -110,9 +145,12 @@ class SkillRunner {
     return this.executeSkillLogic(skill.id, params);
   }
 
-  private async executeSkillLogic(id: string, params: any): Promise<SkillResult> {
+  private async executeSkillLogic(
+    id: string,
+    params: any,
+  ): Promise<SkillResult> {
     const skill = getSkillById(id);
-    
+
     // If the skill has a Python source, route it via the bridge
     if (skill && skill.source.endsWith('.py')) {
       const result = await pythonBridgeService.executeRemoteSkill(id, params);
@@ -149,7 +187,7 @@ class SkillRunner {
         roi_percentage: roi.toFixed(2),
         annual_yield: ((annualRent / purchase_price) * 100).toFixed(2),
         estimated_appreciation: appreciation,
-      }
+      },
     };
   }
 
@@ -159,9 +197,13 @@ class SkillRunner {
       success: true,
       data: {
         strategy: `Brand strategy for ${brand_name} in ${industry} with a ${tone} tone.`,
-        content_pillars: ['Educational Insights', 'Customer Stories', 'Behind the Scenes'],
+        content_pillars: [
+          'Educational Insights',
+          'Customer Stories',
+          'Behind the Scenes',
+        ],
         recommended_platforms: ['LinkedIn', 'Instagram'],
-      }
+      },
     };
   }
 

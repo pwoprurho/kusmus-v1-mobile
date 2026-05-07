@@ -14,7 +14,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import {STATUS, TEXT} from '../../theme/colors';
 
-type StatusType = 'active' | 'idle' | 'loading' | 'error' | 'downloading' | 'syncing';
+type StatusType =
+  | 'active'
+  | 'idle'
+  | 'loading'
+  | 'error'
+  | 'downloading'
+  | 'syncing';
 
 interface StatusIndicatorProps {
   status: StatusType;
@@ -41,7 +47,8 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
   const color = STATUS_COLORS[status];
-  const shouldAnimate = status === 'active' || status === 'loading' || status === 'downloading';
+  const shouldAnimate =
+    status === 'active' || status === 'loading' || status === 'downloading';
 
   React.useEffect(() => {
     if (shouldAnimate) {
@@ -73,7 +80,8 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
     transform: [{scale: scale.value}],
   }));
 
-  const displayLabel = label || status.charAt(0).toUpperCase() + status.slice(1);
+  const displayLabel =
+    label || status.charAt(0).toUpperCase() + status.slice(1);
 
   return (
     <View style={styles.container}>

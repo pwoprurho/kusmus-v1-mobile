@@ -4,7 +4,7 @@
  */
 import axios from 'axios';
 import Config from 'react-native-config';
-import { intelligenceStore } from '../store/IntelligenceStore';
+import {intelligenceStore} from '../store/IntelligenceStore';
 
 export interface PythonExecutionResult {
   success: boolean;
@@ -17,12 +17,15 @@ class PythonBridgeService {
   /**
    * Execute a Python skill on the KUSMUS backend.
    */
-  async executeRemoteSkill(skillId: string, params: any): Promise<PythonExecutionResult> {
+  async executeRemoteSkill(
+    skillId: string,
+    params: any,
+  ): Promise<PythonExecutionResult> {
     const serverUrl = intelligenceStore.serverUrl;
-    
+
     // In KUSMUS V1.0, we use the Sovereign API Key for authentication
     // This key is typically stored in BrainHubStore or SecureStorage
-    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key'; 
+    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
 
     console.log(`[PythonBridge] Calling ${skillId} on ${serverUrl}...`);
 
@@ -35,11 +38,11 @@ class PythonBridgeService {
         },
         {
           headers: {
-            'Authorization': `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
           timeout: 15000,
-        }
+        },
       );
 
       return response.data;
@@ -56,7 +59,10 @@ class PythonBridgeService {
   /**
    * Execute arbitrary Python code on the KUSMUS backend (Code Interpreter mode).
    */
-  async executeDynamicPython(code: string, params: any = {}): Promise<PythonExecutionResult> {
+  async executeDynamicPython(
+    code: string,
+    params: any = {},
+  ): Promise<PythonExecutionResult> {
     const serverUrl = intelligenceStore.serverUrl;
     const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
 
@@ -71,11 +77,11 @@ class PythonBridgeService {
         },
         {
           headers: {
-            'Authorization': `Bearer ${apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
           },
           timeout: 30000, // Longer timeout for dynamic code
-        }
+        },
       );
 
       return response.data;

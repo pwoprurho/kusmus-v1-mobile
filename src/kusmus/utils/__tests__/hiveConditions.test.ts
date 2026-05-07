@@ -14,20 +14,20 @@ describe('hiveConditions', () => {
     // @ts-ignore
     DeviceInfo.isBatteryCharging.mockResolvedValueOnce(true);
     // Wifi is stubbed to false internally right now, but let's test what the function currently does
-    
+
     const result = await checkHiveConditions(true);
     // Because wifi is hardcoded to false in the stub currently, it will fail:
     expect(result.isCharging).toBe(true);
     expect(result.isWifi).toBe(false); // Stubbed
     expect(result.isOptedIn).toBe(true);
-    expect(result.allConditionsMet).toBe(false); 
+    expect(result.allConditionsMet).toBe(false);
     expect(result.failedConditions).toContain('Not on WiFi');
   });
 
   it('should fail if user has not opted in', async () => {
     // @ts-ignore
     DeviceInfo.isBatteryCharging.mockResolvedValueOnce(true);
-    
+
     const result = await checkHiveConditions(false);
     expect(result.isOptedIn).toBe(false);
     expect(result.allConditionsMet).toBe(false);
@@ -37,7 +37,7 @@ describe('hiveConditions', () => {
   it('should fail if device is not charging', async () => {
     // @ts-ignore
     DeviceInfo.isBatteryCharging.mockResolvedValueOnce(false);
-    
+
     const result = await checkHiveConditions(true);
     expect(result.isCharging).toBe(false);
     expect(result.allConditionsMet).toBe(false);
@@ -46,8 +46,10 @@ describe('hiveConditions', () => {
 
   it('should handle DeviceInfo errors gracefully', async () => {
     // @ts-ignore
-    DeviceInfo.isBatteryCharging.mockRejectedValueOnce(new Error('Device error'));
-    
+    DeviceInfo.isBatteryCharging.mockRejectedValueOnce(
+      new Error('Device error'),
+    );
+
     const result = await checkHiveConditions(true);
     // Defaults to false on error
     expect(result.isCharging).toBe(false);

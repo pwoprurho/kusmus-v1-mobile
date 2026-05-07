@@ -98,33 +98,45 @@ export const Bubble = ({
         <View style={dateHeaderContainer} testID="message-timing">
           {isAssistantText && <PlayButton message={message} />}
           {message.metadata?.kusmusAction && (
-            <View style={{
-              flexDirection: 'row', 
-              alignItems: 'center', 
-              backgroundColor: message.metadata.kusmusAction.result?.success 
-                ? 'rgba(57, 255, 20, 0.08)' 
-                : 'rgba(255, 23, 68, 0.08)',
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 6,
-              marginRight: 10,
-              borderWidth: 1,
-              borderColor: message.metadata.kusmusAction.result?.success 
-                ? 'rgba(57, 255, 20, 0.3)' 
-                : 'rgba(255, 23, 68, 0.3)',
-            }}>
-              <Icon 
-                name={message.metadata.kusmusAction.result?.success ? 'check-decagram' : 'alert-decagram'} 
-                size={12} 
-                color={message.metadata.kusmusAction.result?.success ? '#39FF14' : '#FF1744'} 
-                style={{marginRight: 4}} 
-              />
-              <Text style={{
-                fontSize: 9, 
-                color: message.metadata.kusmusAction.result?.success ? '#39FF14' : '#FF1744', 
-                fontFamily: 'Inter-ExtraBold',
-                letterSpacing: 1,
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: message.metadata.kusmusAction.result?.success
+                  ? 'rgba(57, 255, 20, 0.08)'
+                  : 'rgba(255, 23, 68, 0.08)',
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 6,
+                marginRight: 10,
+                borderWidth: 1,
+                borderColor: message.metadata.kusmusAction.result?.success
+                  ? 'rgba(57, 255, 20, 0.3)'
+                  : 'rgba(255, 23, 68, 0.3)',
               }}>
+              <Icon
+                name={
+                  message.metadata.kusmusAction.result?.success
+                    ? 'check-decagram'
+                    : 'alert-decagram'
+                }
+                size={12}
+                color={
+                  message.metadata.kusmusAction.result?.success
+                    ? '#39FF14'
+                    : '#FF1744'
+                }
+                style={{marginRight: 4}}
+              />
+              <Text
+                style={{
+                  fontSize: 9,
+                  color: message.metadata.kusmusAction.result?.success
+                    ? '#39FF14'
+                    : '#FF1744',
+                  fontFamily: 'Inter-ExtraBold',
+                  letterSpacing: 1,
+                }}>
                 {`${message.metadata.kusmusAction.skillName?.replace(/_/g, ' ').toUpperCase()}`}
               </Text>
             </View>

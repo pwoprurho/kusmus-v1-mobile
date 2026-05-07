@@ -7,6 +7,7 @@
 ## 1. Core Architecture
 
 KUSMUS operates on a **Decentralized Agentic Loop**:
+
 - **PocketPal Mobile (Frontend)**: A React Native application managing the UI, local state (MobX), and hardware-level intents (WhatsApp, Maps, etc.).
 - **Sovereign Node (Backend)**: A high-performance Python environment (Flask/FastAPI) that handles heavy computation, dynamic code execution, and linguistic curation.
 - **Kushub Registry**: An OpenClaw-compliant schema system that defines the AI's skills and tool-calling capabilities.
@@ -32,15 +33,19 @@ The "Brain" of KUSMUS consists of seven specialized AI models, each fine-tuned f
 KUSMUS is designed to improve itself without human intervention through four primary ingestion channels:
 
 ### A. Linguistic Sovereignty
+
 Using the **Linguistic Learning Engine**, the AI audits raw audio/caption pairs. It identifies mismatches and curates a "Gold Standard" dataset (saved to `TTS_GOLD.csv`) to fine-tune its own TTS voices.
 
 ### B. Knowledge Ingestion (Scraping)
+
 The **Sovereign Knowledge Scraper** recursively walks through local folders, ingesting `.md`, `.txt`, and `.py` files into a local **Qdrant Vector Database**.
 
 ### C. Airtight Web Research
+
 The **Web Researcher** performs "Single-Purpose Research Sprints." It fetches online documentation, audits it via the curation engine, and severing the internet connection immediately after ingestion to remain "airtight."
 
 ### D. Environmental Evolution
+
 The Python environment is **self-healing**. When the AI "learns" a new script from its vault that requires a missing library, it autonomously executes `pip install` to upgrade its own capabilities.
 
 ---
@@ -48,6 +53,7 @@ The Python environment is **self-healing**. When the AI "learns" a new script fr
 ## 4. Federated Hive & Proprietary Harvesting
 
 KUSMUS utilizes the **GSP Protocol** (Global Sovereignty Protocol) for federated intelligence:
+
 - **Hive Sync**: Nodes exchange mathematical weight updates (not raw data) to improve the global model.
 - **Hive Harvester**: A proprietary KUSMUS service that captures every weight update from the Hive and stores it in the **Proprietary Vault** for the future training of the "Kusmus Omni-AI."
 
@@ -72,5 +78,5 @@ KUSMUS utilizes the **GSP Protocol** (Global Sovereignty Protocol) for federated
 
 ---
 
-*“Intelligence is not a concordance; it is a Sovereign Asset.”*
+_“Intelligence is not a concordance; it is a Sovereign Asset.”_
 © 2026 KUSMUS Organisation. All Rights Reserved.

@@ -19,7 +19,12 @@ import {Model} from '../../utils/types';
 // ─── Types ───────────────────────────────────────────────
 
 export type BrainStatus = 'idle' | 'loading' | 'active' | 'error';
-export type ModelSlotStatus = 'available' | 'downloading' | 'ready' | 'active' | 'error';
+export type ModelSlotStatus =
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'active'
+  | 'error';
 
 export interface ModelSlot {
   model: KusmusModel;
@@ -67,11 +72,7 @@ class BrainHubStore {
 
     makePersistable(this, {
       name: 'KusmusBrainHubStore',
-      properties: [
-        'downloadedModelIds',
-        'activeEliteRole',
-        'hiveOptIn',
-      ],
+      properties: ['downloadedModelIds', 'activeEliteRole', 'hiveOptIn'],
       storage: AsyncStorage,
     });
   }
@@ -81,30 +82,34 @@ class BrainHubStore {
   /** Get the currently active Elite model definition */
   get activeEliteModel(): KusmusModel | null {
     if (!this.activeEliteRole) return null;
-    return ELITE_7_MODELS.find(
-      m => m.kusmusMeta.kusmusRole === this.activeEliteRole,
-    ) || null;
+    return (
+      ELITE_7_MODELS.find(
+        m => m.kusmusMeta.kusmusRole === this.activeEliteRole,
+      ) || null
+    );
   }
 
   /** Get all downloaded Elite models */
   get downloadedEliteModels(): KusmusModel[] {
-    return ELITE_7_MODELS.filter(m =>
-      this.downloadedModelIds.includes(m.id),
-    );
+    return ELITE_7_MODELS.filter(m => this.downloadedModelIds.includes(m.id));
   }
 
   /** Build the UI model slot list with current statuses */
   get modelSlots(): ModelSlot[] {
     const {modelStore} = require('../../store'); // Lazy import to avoid circular dep issues
-    
+
     return ELITE_7_MODELS.map(model => {
       // Find the model in PocketPal's modelStore to check true native state
       const storeModel = modelStore.models.find((m: any) => m.id === model.id);
-      
+
       const isDownloading = modelStore.isDownloading(model.id);
-      const nativeProgress = isDownloading ? modelStore.getDownloadProgress(model.id) : 0;
-      
-      const isDownloaded = storeModel ? storeModel.isDownloaded : this.downloadedModelIds.includes(model.id);
+      const nativeProgress = isDownloading
+        ? modelStore.getDownloadProgress(model.id)
+        : 0;
+
+      const isDownloaded = storeModel
+        ? storeModel.isDownloaded
+        : this.downloadedModelIds.includes(model.id);
       const isActive = model.kusmusMeta.kusmusRole === this.activeEliteRole;
 
       let status: ModelSlotStatus = 'available';
@@ -139,7 +144,10 @@ class BrainHubStore {
       0,
     );
     const used = dispatcherSize + eliteModelsSize;
-    const available = STORAGE_BUDGET.TOTAL_CEILING_BYTES - used - STORAGE_BUDGET.APP_RESERVED_BYTES;
+    const available =
+      STORAGE_BUDGET.TOTAL_CEILING_BYTES -
+      used -
+      STORAGE_BUDGET.APP_RESERVED_BYTES;
 
     return {
       totalCeiling: STORAGE_BUDGET.TOTAL_CEILING_BYTES,
@@ -192,9 +200,7 @@ class BrainHubStore {
    * Set the active Elite model by role.
    */
   setActiveElite(role: string) {
-    const model = ELITE_7_MODELS.find(
-      m => m.kusmusMeta.kusmusRole === role,
-    );
+    const model = ELITE_7_MODELS.find(m => m.kusmusMeta.kusmusRole === role);
     if (!model) return;
 
     if (!this.downloadedModelIds.includes(model.id)) {

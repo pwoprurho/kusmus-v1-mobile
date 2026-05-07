@@ -24,10 +24,12 @@ class BiometricGate {
         this._isSupported = true;
         switch (supportedType) {
           case Keychain.BIOMETRY_TYPE.FACE_ID:
-            this._biometricType = 'FaceID'; break;
+            this._biometricType = 'FaceID';
+            break;
           case Keychain.BIOMETRY_TYPE.FINGERPRINT:
           case Keychain.BIOMETRY_TYPE.TOUCH_ID:
-            this._biometricType = 'Fingerprint'; break;
+            this._biometricType = 'Fingerprint';
+            break;
           default:
             this._biometricType = 'Fingerprint';
         }
@@ -37,12 +39,16 @@ class BiometricGate {
     }
   }
 
-  get isSupported(): boolean { return this._isSupported; }
-  get biometricType(): BiometricType { return this._biometricType; }
+  get isSupported(): boolean {
+    return this._isSupported;
+  }
+  get biometricType(): BiometricType {
+    return this._biometricType;
+  }
 
   async authenticate(): Promise<BiometricResult> {
     if (!this._isSupported) {
-      return { success: true, biometricType: 'None' };
+      return {success: true, biometricType: 'None'};
     }
     try {
       await Keychain.setGenericPassword('kusmus_user', 'kusmus_auth', {
@@ -73,17 +79,23 @@ class BiometricGate {
 
   getDisplayName(): string {
     switch (this._biometricType) {
-      case 'FaceID': return 'Face ID';
-      case 'Fingerprint': return Platform.OS === 'ios' ? 'Touch ID' : 'Fingerprint';
-      default: return 'Device Passcode';
+      case 'FaceID':
+        return 'Face ID';
+      case 'Fingerprint':
+        return Platform.OS === 'ios' ? 'Touch ID' : 'Fingerprint';
+      default:
+        return 'Device Passcode';
     }
   }
 
   getIconName(): string {
     switch (this._biometricType) {
-      case 'FaceID': return 'face-recognition';
-      case 'Fingerprint': return 'fingerprint';
-      default: return 'lock-outline';
+      case 'FaceID':
+        return 'face-recognition';
+      case 'Fingerprint':
+        return 'fingerprint';
+      default:
+        return 'lock-outline';
     }
   }
 }

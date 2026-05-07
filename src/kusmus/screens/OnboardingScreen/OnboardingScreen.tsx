@@ -21,22 +21,25 @@ const {width, height} = Dimensions.get('window');
 const SLIDES = [
   {
     title: 'Sovereign Intelligence',
-    description: 'Your data never leaves this device. KUSMUS architecture ensures zero-trust privacy with execution-grade security.',
+    description:
+      'Your data never leaves this device. KUSMUS architecture ensures zero-trust privacy with execution-grade security.',
     icon: '🛡️',
     color: ['#0072ff', '#00c6ff'],
   },
   {
     title: 'Federated Hive',
-    description: 'Participate in the global intelligence swarm. Share model weights securely to improve collective performance without leaking private context.',
+    description:
+      'Participate in the global intelligence swarm. Share model weights securely to improve collective performance without leaking private context.',
     icon: '🐝',
     color: ['#FFD700', '#ED8F03'],
   },
   {
     title: 'Agentic Kushub',
-    description: 'Deploy specialized AI agents for real estate, finance, and design. Modular skills executed in a secure physical sandbox.',
+    description:
+      'Deploy specialized AI agents for real estate, finance, and design. Modular skills executed in a secure physical sandbox.',
     icon: '🤖',
     color: ['#6a11cb', '#2575fc'],
-  }
+  },
 ];
 
 export const OnboardingScreen = observer(() => {
@@ -54,13 +57,13 @@ export const OnboardingScreen = observer(() => {
   const slide = SLIDES[currentSlide];
 
   return (
-    <View style={[styles.container, {backgroundColor: theme.colors.background}]}>
+    <View
+      style={[styles.container, {backgroundColor: theme.colors.background}]}>
       <LinearGradient
         colors={slide.color}
         style={styles.gradient}
         start={{x: 0, y: 0}}
-        end={{x: 1, y: 1}}
-      >
+        end={{x: 1, y: 1}}>
         <View style={styles.content}>
           <Text style={styles.icon}>{slide.icon}</Text>
           <Text style={styles.title}>{slide.title}</Text>
@@ -75,7 +78,10 @@ export const OnboardingScreen = observer(() => {
               key={i}
               style={[
                 styles.dot,
-                {backgroundColor: i === currentSlide ? '#fff' : 'rgba(255,255,255,0.3)'},
+                {
+                  backgroundColor:
+                    i === currentSlide ? '#fff' : 'rgba(255,255,255,0.3)',
+                },
               ]}
             />
           ))}
@@ -86,8 +92,7 @@ export const OnboardingScreen = observer(() => {
           onPress={handleNext}
           style={styles.button}
           contentStyle={styles.buttonContent}
-          labelStyle={styles.buttonLabel}
-        >
+          labelStyle={styles.buttonLabel}>
           {currentSlide === SLIDES.length - 1 ? 'ACTIVATE SOVEREIGNTY' : 'NEXT'}
         </Button>
       </View>

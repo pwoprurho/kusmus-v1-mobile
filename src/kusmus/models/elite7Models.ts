@@ -78,7 +78,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'executive',
-      roleDescription: 'Executive Assistant — Tool Use Specialist. Handles intent routing, native action triggers, and structured tool-calling.',
+      roleDescription:
+        'Executive Assistant — Tool Use Specialist. Handles intent routing, native action triggers, and structured tool-calling.',
       priority: 1,
       minRAM_GB: 2,
     },
@@ -130,7 +131,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'speedster',
-      roleDescription: 'Speedster Summarizer. Ultra-fast document summarization, quick extraction, and real-time note condensation.',
+      roleDescription:
+        'Speedster Summarizer. Ultra-fast document summarization, quick extraction, and real-time note condensation.',
       priority: 2,
       minRAM_GB: 2,
     },
@@ -182,7 +184,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'strategist',
-      roleDescription: 'General Business Strategist. Market analysis, competitive intelligence, and strategic planning for business growth.',
+      roleDescription:
+        'General Business Strategist. Market analysis, competitive intelligence, and strategic planning for business growth.',
       priority: 3,
       minRAM_GB: 3,
     },
@@ -228,7 +231,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'analyst',
-      roleDescription: 'The Analyst — Math/Logic Specialist. Financial modeling, data analysis, and logical reasoning with code generation.',
+      roleDescription:
+        'The Analyst — Math/Logic Specialist. Financial modeling, data analysis, and logical reasoning with code generation.',
       priority: 4,
       minRAM_GB: 3,
     },
@@ -276,7 +280,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'creative',
-      roleDescription: 'Creative/Brand Manager — Nigerian Context Specialist. Multi-tone brand writing, cultural adaptation, and content strategy for West African markets.',
+      roleDescription:
+        'Creative/Brand Manager — Nigerian Context Specialist. Multi-tone brand writing, cultural adaptation, and content strategy for West African markets.',
       priority: 5,
       minRAM_GB: 3,
     },
@@ -322,7 +327,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'conversational',
-      roleDescription: 'Conversational Specialist. Natural dialogue, empathetic responses, and human-like conversation flow for client interactions.',
+      roleDescription:
+        'Conversational Specialist. Natural dialogue, empathetic responses, and human-like conversation flow for client interactions.',
       priority: 6,
       minRAM_GB: 3,
     },
@@ -341,7 +347,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     isDownloaded: false,
     downloadUrl:
       'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-    hfUrl: 'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF',
+    hfUrl:
+      'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF',
     progress: 0,
     filename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
     isLocal: false,
@@ -368,7 +375,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     },
     kusmusMeta: {
       kusmusRole: 'corporate',
-      roleDescription: 'Corporate Data Specialist. Enterprise document analysis, compliance checking, structured data extraction, and corporate report generation.',
+      roleDescription:
+        'Corporate Data Specialist. Enterprise document analysis, compliance checking, structured data extraction, and corporate report generation.',
       priority: 7,
       minRAM_GB: 3,
     },

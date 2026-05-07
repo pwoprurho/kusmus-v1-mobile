@@ -3,7 +3,10 @@
  * Manages the "always-loaded" Qwen 2.5 0.5B model for intent routing.
  */
 import {initLlama, LlamaContext} from 'llama.rn';
-import {DISPATCHER_MODEL, DISPATCHER_SYSTEM_PROMPT} from '../models/dispatcherModel';
+import {
+  DISPATCHER_MODEL,
+  DISPATCHER_SYSTEM_PROMPT,
+} from '../models/dispatcherModel';
 import {brainHubStore} from '../store/BrainHubStore';
 import {modelStore} from '../../store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
@@ -69,7 +72,7 @@ class DispatcherService {
 
     try {
       const prompt = `[INST] ${DISPATCHER_SYSTEM_PROMPT}\n\nUSER INPUT: "${userInput}" [/INST]`;
-      
+
       const result = await this.context.completion({
         prompt,
         n_predict: 150,
@@ -80,11 +83,11 @@ class DispatcherService {
       // Cleanup result to extract JSON
       const text = result.text.trim();
       const jsonMatch = text.match(/\{.*\}/s);
-      
+
       if (jsonMatch) {
         return JSON.parse(jsonMatch[0]) as DispatchResponse;
       }
-      
+
       return null;
     } catch (error) {
       console.error('[Dispatcher] Classification failed:', error);

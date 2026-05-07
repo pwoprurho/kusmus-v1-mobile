@@ -2,7 +2,7 @@
  * KUSMUS V1.0 — Sovereign Knowledge Service
  * Provides access to local, private data to ground the AI's intelligence.
  */
-import { PermissionsAndroid, Platform } from 'react-native';
+import {PermissionsAndroid, Platform} from 'react-native';
 import Contacts from 'react-native-contacts';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 
@@ -19,7 +19,7 @@ class SovereignKnowledgeService {
   async getContactContext(query: string): Promise<string> {
     if (Platform.OS === 'android') {
       const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.READ_CONTACTS
+        PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
       );
       if (granted !== PermissionsAndroid.RESULTS.GRANTED) return '';
     }
@@ -27,10 +27,13 @@ class SovereignKnowledgeService {
     try {
       const contacts = await Contacts.getContactsMatchingString(query);
       if (contacts.length === 0) return '';
-      
-      const snippets = contacts.slice(0, 3).map(c => 
-        `Contact: ${c.displayName} (${c.phoneNumbers[0]?.number || 'No number'})`
-      );
+
+      const snippets = contacts
+        .slice(0, 3)
+        .map(
+          c =>
+            `Contact: ${c.displayName} (${c.phoneNumbers[0]?.number || 'No number'})`,
+        );
       return `RELEVANT CONTACTS:\n${snippets.join('\n')}`;
     } catch (e) {
       return '';
@@ -48,8 +51,8 @@ class SovereignKnowledgeService {
 
       const files = await RNFS.readDir(vaultPath);
       // Simple keyword match for V1.0
-      const matches = files.filter(f => 
-        f.name.toLowerCase().includes(query.toLowerCase()) && f.isFile()
+      const matches = files.filter(
+        f => f.name.toLowerCase().includes(query.toLowerCase()) && f.isFile(),
       );
 
       if (matches.length === 0) return '';
@@ -68,15 +71,15 @@ class SovereignKnowledgeService {
   async buildSovereignContext(query: string): Promise<string> {
     const [contactCtx, fileCtx] = await Promise.all([
       this.getContactContext(query),
-      this.getFileContext(query)
+      this.getFileContext(query),
     ]);
 
     let fullCtx = '\n\n─── SOVEREIGN CONTEXT ───\n';
     if (!contactCtx && !fileCtx) return '';
-    
+
     if (contactCtx) fullCtx += contactCtx + '\n';
     if (fileCtx) fullCtx += fileCtx + '\n';
-    
+
     fullCtx += '──────────────────────────\n';
     return fullCtx;
   }

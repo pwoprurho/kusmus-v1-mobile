@@ -65,7 +65,7 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={ONYX.black} />
-      
+
       <View style={styles.content}>
         <View style={styles.logoContainer}>
           <PulseRing size={120} color={VOLT.primary} />
@@ -86,10 +86,12 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
         )}
 
         <TouchableOpacity
-          style={[styles.authButton, isAuthenticating && styles.authButtonDisabled]}
+          style={[
+            styles.authButton,
+            isAuthenticating && styles.authButtonDisabled,
+          ]}
           onPress={handleAuthenticate}
-          disabled={isAuthenticating}
-        >
+          disabled={isAuthenticating}>
           {isAuthenticating ? (
             <ActivityIndicator color={ONYX.black} />
           ) : (

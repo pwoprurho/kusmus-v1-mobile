@@ -3,7 +3,13 @@
  * Registry of available agentic skills and their OpenClaw schemas.
  */
 import React from 'react';
-import {View, Text, ScrollView, StyleSheet, TouchableOpacity} from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+} from 'react-native';
 import {observer} from 'mobx-react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -16,7 +22,7 @@ import {kusmusStore} from '../../store/KusmusStore';
 
 const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
   const isInstalled = kusmusStore.installedSkills.includes(skill.id);
-  
+
   const handleToggle = () => {
     kusmusStore.toggleSkill(skill.id);
   };
@@ -29,7 +35,9 @@ const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
         </View>
         <View style={styles.skillMeta}>
           <Text style={styles.skillName}>{skill.name}</Text>
-          <Text style={styles.skillCategory}>{skill.category.toUpperCase()}</Text>
+          <Text style={styles.skillCategory}>
+            {skill.category.toUpperCase()}
+          </Text>
         </View>
         <StatusIndicator
           status={isInstalled ? 'active' : 'idle'}
@@ -46,17 +54,17 @@ const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
 
       <View style={styles.skillFooter}>
         <Text style={styles.versionText}>v{skill.version}</Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[
-            styles.inspectBtn, 
-            isInstalled ? styles.deactivateBtn : styles.activateBtn
+            styles.inspectBtn,
+            isInstalled ? styles.deactivateBtn : styles.activateBtn,
           ]}
-          onPress={handleToggle}
-        >
-          <Text style={[
-            styles.inspectBtnText,
-            isInstalled ? styles.deactivateText : styles.activateText
-          ]}>
+          onPress={handleToggle}>
+          <Text
+            style={[
+              styles.inspectBtnText,
+              isInstalled ? styles.deactivateText : styles.activateText,
+            ]}>
             {isInstalled ? 'DEACTIVATE' : 'ACTIVATE'}
           </Text>
         </TouchableOpacity>
@@ -72,8 +80,7 @@ export const KushubScreen: React.FC = observer(() => {
     <View style={[styles.screen, {paddingTop: insets.top}]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+        showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.title}>KUSHUB</Text>
           <Text style={styles.subtitle}>AGENTIC SKILLS REGISTRY</Text>
@@ -81,7 +88,8 @@ export const KushubScreen: React.FC = observer(() => {
 
         <View style={styles.registryInfo}>
           <Text style={styles.infoText}>
-            These skills enable KUSMUS specialists to interact with external data and native device features using the OpenClaw standard.
+            These skills enable KUSMUS specialists to interact with external
+            data and native device features using the OpenClaw standard.
           </Text>
         </View>
 

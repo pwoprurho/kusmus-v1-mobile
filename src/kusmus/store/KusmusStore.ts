@@ -8,13 +8,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // ─── Types ───────────────────────────────────────────────
 
-export type KusmusScreen = 'dashboard' | 'brainHub' | 'skills' | 'hive' | 'personas';
+export type KusmusScreen =
+  | 'dashboard'
+  | 'brainHub'
+  | 'skills'
+  | 'hive'
+  | 'personas';
 
-export type ActivePersona =
-  | 'brandManager'
-  | 'finSystem'
-  | 'coach'
-  | 'default';
+export type ActivePersona = 'brandManager' | 'finSystem' | 'coach' | 'default';
 
 export interface SystemHealth {
   cpuUsage: number; // 0-100
@@ -117,7 +118,9 @@ class KusmusStore {
   toggleSkill(skillId: string) {
     runInAction(() => {
       if (this.installedSkills.includes(skillId)) {
-        this.installedSkills = this.installedSkills.filter(id => id !== skillId);
+        this.installedSkills = this.installedSkills.filter(
+          id => id !== skillId,
+        );
       } else {
         this.installedSkills.push(skillId);
       }
@@ -137,11 +140,10 @@ class KusmusStore {
    * - User has opted in
    */
   get canRunHive(): boolean {
-    const hasNetwork = this.systemHealth.isWifi || (this.allowMobileDataSync && !this.systemHealth.isWifi);
-    return (
-      this.systemHealth.isCharging &&
-      hasNetwork
-    );
+    const hasNetwork =
+      this.systemHealth.isWifi ||
+      (this.allowMobileDataSync && !this.systemHealth.isWifi);
+    return this.systemHealth.isCharging && hasNetwork;
   }
 
   /**

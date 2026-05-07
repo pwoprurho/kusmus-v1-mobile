@@ -3,14 +3,29 @@
  * Model download/swap/delete interface for the Elite 7.
  */
 import React from 'react';
-import {View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert} from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+} from 'react-native';
 import {observer} from 'mobx-react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {GlassmorphicCard} from '../../components/GlassmorphicCard/GlassmorphicCard';
 import {StatusIndicator} from '../../components/StatusIndicator/StatusIndicator';
 import {brainHubStore, ModelSlot} from '../../store/BrainHubStore';
-import {ONYX, VOLT, TEXT, ALERT, GLASS, SPACING, RADIUS} from '../../theme/colors';
+import {
+  ONYX,
+  VOLT,
+  TEXT,
+  ALERT,
+  GLASS,
+  SPACING,
+  RADIUS,
+} from '../../theme/colors';
 import {formatBytes} from '../../utils/storageCalculator';
 import {modelStore} from '../../store';
 
@@ -76,17 +91,15 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
 
   return (
     <GlassmorphicCard
-      style={[
-        styles.modelCard,
-        isActive && styles.modelCardActive,
-      ]}
+      style={[styles.modelCard, isActive && styles.modelCardActive]}
       glowColor={
-        isActive ? VOLT.primary :
-        isDownloaded ? 'rgba(0, 255, 136, 0.15)' :
-        GLASS.border
+        isActive
+          ? VOLT.primary
+          : isDownloaded
+            ? 'rgba(0, 255, 136, 0.15)'
+            : GLASS.border
       }
-      glowIntensity={isActive ? 0.15 : 0.05}
-    >
+      glowIntensity={isActive ? 0.15 : 0.05}>
       <View style={styles.modelHeader}>
         <View style={styles.modelMeta}>
           <Text style={styles.modelPriority}>#{model.kusmusMeta.priority}</Text>
@@ -95,20 +108,14 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
           </Text>
         </View>
         <StatusIndicator
-          status={
-            isActive ? 'active' :
-            isDownloaded ? 'idle' :
-            'error'
-          }
+          status={isActive ? 'active' : isDownloaded ? 'idle' : 'error'}
           size={6}
           showLabel={false}
         />
       </View>
 
       <Text style={styles.modelName}>{model.name}</Text>
-      <Text style={styles.modelDesc}>
-        {model.kusmusMeta.roleDescription}
-      </Text>
+      <Text style={styles.modelDesc}>{model.kusmusMeta.roleDescription}</Text>
 
       <View style={styles.modelStats}>
         <Text style={styles.modelStat}>{formatBytes(model.size)}</Text>
@@ -126,29 +133,28 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
         <TouchableOpacity
           style={[
             styles.actionBtn,
-            isActive ? styles.actionBtnRelease :
-            isDownloaded ? styles.actionBtnActivate :
-            styles.actionBtnDownload,
+            isActive
+              ? styles.actionBtnRelease
+              : isDownloaded
+                ? styles.actionBtnActivate
+                : styles.actionBtnDownload,
           ]}
-          onPress={handleAction}
-        >
+          onPress={handleAction}>
           <Text
             style={[
               styles.actionBtnText,
-              isActive ? styles.actionBtnTextRelease :
-              isDownloaded ? styles.actionBtnTextActivate :
-              styles.actionBtnTextDownload,
-            ]}
-          >
+              isActive
+                ? styles.actionBtnTextRelease
+                : isDownloaded
+                  ? styles.actionBtnTextActivate
+                  : styles.actionBtnTextDownload,
+            ]}>
             {isActive ? 'RELEASE' : isDownloaded ? 'ACTIVATE' : 'DOWNLOAD'}
           </Text>
         </TouchableOpacity>
 
         {isDownloaded && !isActive && (
-          <TouchableOpacity
-            style={styles.deleteBtn}
-            onPress={handleDelete}
-          >
+          <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
             <Text style={styles.deleteBtnText}>DELETE</Text>
           </TouchableOpacity>
         )}
@@ -175,7 +181,8 @@ const HiveControlCard: React.FC = observer(() => {
       </View>
 
       <Text style={styles.hiveDesc}>
-        Contribute to the collective intelligence of KUSMUS without sharing raw data. Nodes exchange encrypted weights when charging.
+        Contribute to the collective intelligence of KUSMUS without sharing raw
+        data. Nodes exchange encrypted weights when charging.
       </Text>
 
       <View style={styles.hiveStats}>
@@ -188,7 +195,9 @@ const HiveControlCard: React.FC = observer(() => {
           <Text style={styles.hiveStatLabel}>TFLOPS</Text>
         </View>
         <View style={styles.hiveStatItem}>
-          <Text style={[styles.hiveStatValue, {color: VOLT.primary}]}>ACTIVE</Text>
+          <Text style={[styles.hiveStatValue, {color: VOLT.primary}]}>
+            ACTIVE
+          </Text>
           <Text style={styles.hiveStatLabel}>STATUS</Text>
         </View>
       </View>
@@ -198,12 +207,12 @@ const HiveControlCard: React.FC = observer(() => {
           styles.hiveBtn,
           isOptedIn ? styles.hiveBtnActive : styles.hiveBtnInactive,
         ]}
-        onPress={() => brainHubStore.toggleHiveOptIn()}
-      >
-        <Text style={[
-          styles.hiveBtnText,
-          isOptedIn ? styles.hiveBtnTextActive : styles.hiveBtnTextInactive,
-        ]}>
+        onPress={() => brainHubStore.toggleHiveOptIn()}>
+        <Text
+          style={[
+            styles.hiveBtnText,
+            isOptedIn ? styles.hiveBtnTextActive : styles.hiveBtnTextInactive,
+          ]}>
           {isOptedIn ? 'OPTED-IN TO HIVE' : 'JOIN THE HIVE'}
         </Text>
       </TouchableOpacity>
@@ -221,8 +230,7 @@ export const BrainHubScreen: React.FC = observer(() => {
     <View style={[styles.screen, {paddingTop: insets.top}]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+        showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>BRAIN HUB</Text>
@@ -244,9 +252,11 @@ export const BrainHubScreen: React.FC = observer(() => {
                 {
                   width: `${Math.min(100, budget.percentUsed)}%`,
                   backgroundColor:
-                    budget.percentUsed > 90 ? ALERT.danger :
-                    budget.percentUsed > 70 ? ALERT.warning :
-                    VOLT.primary,
+                    budget.percentUsed > 90
+                      ? ALERT.danger
+                      : budget.percentUsed > 70
+                        ? ALERT.warning
+                        : VOLT.primary,
                 },
               ]}
             />

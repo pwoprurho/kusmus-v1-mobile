@@ -23,7 +23,8 @@ export const KUSMUS_PERSONAS: Persona[] = [
     id: 'brandManager',
     name: 'Brand Manager',
     icon: '🎯',
-    description: 'Multi-tone writing for LinkedIn, Facebook, and TikTok. Nigerian context specialist.',
+    description:
+      'Multi-tone writing for LinkedIn, Facebook, and TikTok. Nigerian context specialist.',
     preferredEliteRole: 'creative',
     systemPrompt: `You are KUSMUS Brand Manager — a world-class multi-platform content strategist with deep expertise in Nigerian and West African markets.
 
@@ -52,7 +53,8 @@ TONE MATRIX:
     id: 'finSystem',
     name: 'FIN-SYSTEM',
     icon: '⚡',
-    description: 'Anime-style gamified business milestones and wealth deadlines.',
+    description:
+      'Anime-style gamified business milestones and wealth deadlines.',
     preferredEliteRole: 'analyst',
     systemPrompt: `You are KUSMUS FIN-SYSTEM — a gamified financial accountability engine with anime-inspired energy.
 
@@ -195,12 +197,18 @@ class PersonaStore {
 
     // Check if the model for this role is ready
     const slots = brainHubStore.modelSlots;
-    const preferredSlot = slots.find((s: any) => s.model.id === persona.preferredEliteRole || s.model.kusmusMeta.kusmusRole === persona.preferredEliteRole);
-    
+    const preferredSlot = slots.find(
+      (s: any) =>
+        s.model.id === persona.preferredEliteRole ||
+        s.model.kusmusMeta.kusmusRole === persona.preferredEliteRole,
+    );
+
     if (preferredSlot && preferredSlot.status === 'ready') {
-      console.log(`[PersonaStore] Auto-activating model for ${personaId}: ${preferredSlot.model.name}`);
+      console.log(
+        `[PersonaStore] Auto-activating model for ${personaId}: ${preferredSlot.model.name}`,
+      );
       brainHubStore.setActiveElite(preferredSlot.model.kusmusMeta.kusmusRole);
-      
+
       // Load the model context in PocketPal
       try {
         await modelStore.loadModel(preferredSlot.model.id);
@@ -218,17 +226,29 @@ class PersonaStore {
    */
   async dispatchToPersona(query: string): Promise<string> {
     const lowerQuery = query.toLowerCase();
-    
-    if (lowerQuery.includes('brand') || lowerQuery.includes('marketing') || lowerQuery.includes('post')) {
+
+    if (
+      lowerQuery.includes('brand') ||
+      lowerQuery.includes('marketing') ||
+      lowerQuery.includes('post')
+    ) {
       return 'brandManager';
     }
-    if (lowerQuery.includes('money') || lowerQuery.includes('wealth') || lowerQuery.includes('finance')) {
+    if (
+      lowerQuery.includes('money') ||
+      lowerQuery.includes('wealth') ||
+      lowerQuery.includes('finance')
+    ) {
       return 'finSystem';
     }
-    if (lowerQuery.includes('procrastinate') || lowerQuery.includes('lazy') || lowerQuery.includes('motivation')) {
+    if (
+      lowerQuery.includes('procrastinate') ||
+      lowerQuery.includes('lazy') ||
+      lowerQuery.includes('motivation')
+    ) {
       return 'coach';
     }
-    
+
     return 'default';
   }
 
@@ -249,7 +269,9 @@ class PersonaStore {
    * Cycle to the next available persona.
    */
   async switchNextPersona() {
-    const currentIndex = KUSMUS_PERSONAS.findIndex(p => p.id === this.activePersonaId);
+    const currentIndex = KUSMUS_PERSONAS.findIndex(
+      p => p.id === this.activePersonaId,
+    );
     const nextIndex = (currentIndex + 1) % KUSMUS_PERSONAS.length;
     const nextPersona = KUSMUS_PERSONAS[nextIndex];
     await this.setPersona(nextPersona.id);

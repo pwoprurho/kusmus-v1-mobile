@@ -22,7 +22,7 @@ class SkillInterceptor {
     // Regex to find JSON blocks with a "call" key
     const jsonRegex = /\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\}/g;
     const matches = [...text.matchAll(jsonRegex)];
-    
+
     if (matches.length === 0) {
       return {hasAction: false, originalText: text, cleanedText: text};
     }

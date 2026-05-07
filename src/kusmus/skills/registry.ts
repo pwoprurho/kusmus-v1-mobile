@@ -45,7 +45,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'real-estate-roi',
     name: 'Real Estate ROI Calculator',
     category: 'Finance',
-    description: 'Calculate return on investment for Nigerian real estate properties. Factors in location premium, rental yield, and capital appreciation.',
+    description:
+      'Calculate return on investment for Nigerian real estate properties. Factors in location premium, rental yield, and capital appreciation.',
     icon: '🏠',
     version: '1.0.0',
     source: 'kushub/skills/real_estate_roi.py',
@@ -64,7 +65,15 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
           location: {
             type: 'string',
             description: 'Property location',
-            enum: ['Lagos-Island', 'Lagos-Mainland', 'Abuja-CBD', 'Abuja-Suburb', 'Port-Harcourt', 'Ibadan', 'Other'],
+            enum: [
+              'Lagos-Island',
+              'Lagos-Mainland',
+              'Abuja-CBD',
+              'Abuja-Suburb',
+              'Port-Harcourt',
+              'Ibadan',
+              'Other',
+            ],
           },
           property_type: {
             type: 'string',
@@ -89,11 +98,17 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
             default: 0,
           },
         },
-        required: ['purchase_price', 'location', 'property_type', 'monthly_rent'],
+        required: [
+          'purchase_price',
+          'location',
+          'property_type',
+          'monthly_rent',
+        ],
       },
       returns: {
         type: 'object',
-        description: 'ROI breakdown with annual yield, capital gains, and total return',
+        description:
+          'ROI breakdown with annual yield, capital gains, and total return',
       },
     },
   },
@@ -101,7 +116,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'sports-modeling',
     name: 'Sports Prediction Model',
     category: 'Analytics',
-    description: 'Statistical modeling for football (soccer) match outcomes. Uses historical performance data and Elo ratings.',
+    description:
+      'Statistical modeling for football (soccer) match outcomes. Uses historical performance data and Elo ratings.',
     icon: '⚽',
     version: '1.0.0',
     source: 'kushub/skills/sports_modeling.py',
@@ -123,7 +139,16 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
           league: {
             type: 'string',
             description: 'League or competition',
-            enum: ['NPFL', 'EPL', 'La-Liga', 'Serie-A', 'Bundesliga', 'Ligue-1', 'Champions-League', 'Other'],
+            enum: [
+              'NPFL',
+              'EPL',
+              'La-Liga',
+              'Serie-A',
+              'Bundesliga',
+              'Ligue-1',
+              'Champions-League',
+              'Other',
+            ],
           },
           home_form: {
             type: 'string',
@@ -148,7 +173,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'brand-logic',
     name: 'Brand Strategy Engine',
     category: 'Marketing',
-    description: 'Generate multi-platform brand content strategies with audience analysis and competitive positioning.',
+    description:
+      'Generate multi-platform brand content strategies with audience analysis and competitive positioning.',
     icon: '🎯',
     version: '1.0.0',
     source: 'kushub/skills/brand_logic.py',
@@ -179,7 +205,13 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
           tone: {
             type: 'string',
             description: 'Desired brand tone',
-            enum: ['Professional', 'Casual', 'Bold', 'Inspirational', 'Humorous'],
+            enum: [
+              'Professional',
+              'Casual',
+              'Bold',
+              'Inspirational',
+              'Humorous',
+            ],
             default: 'Professional',
           },
           region: {
@@ -212,7 +244,11 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       parameters: {
         type: 'object',
         properties: {
-          number: {type: 'string', description: 'Phone number in international format (e.g. 234803...) '},
+          number: {
+            type: 'string',
+            description:
+              'Phone number in international format (e.g. 234803...) ',
+          },
           text: {type: 'string', description: 'Message content'},
         },
         required: ['number', 'text'],
@@ -316,7 +352,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'linguistic_learning',
     name: 'Linguistic Learning Engine',
     category: 'Intelligence',
-    description: 'Autonomous linguistic data curation. Audits audio/caption pairs to build high-fidelity TTS datasets using Kus_org logic.',
+    description:
+      'Autonomous linguistic data curation. Audits audio/caption pairs to build high-fidelity TTS datasets using Kus_org logic.',
     icon: '🗣️',
     version: '1.0.0',
     source: 'kus_org/curation',
@@ -350,7 +387,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'kusmus_omni',
     name: 'KUSMUS Omni-Tool',
     category: 'System',
-    description: 'Proprietary AI capability layer. Integrates multi-modal tools including Python, Batch, MCP, and hardware communication (Bluetooth, WiFi, Satellite).',
+    description:
+      'Proprietary AI capability layer. Integrates multi-modal tools including Python, Batch, MCP, and hardware communication (Bluetooth, WiFi, Satellite).',
     icon: '🔋',
     version: '2.0.0 (Concept)',
     source: 'proprietary/omni',
@@ -363,7 +401,16 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
         properties: {
           protocol: {
             type: 'string',
-            enum: ['python', 'batch', 'mcp', 'api', 'websockets', 'bluetooth', 'wifi', 'satellite'],
+            enum: [
+              'python',
+              'batch',
+              'mcp',
+              'api',
+              'websockets',
+              'bluetooth',
+              'wifi',
+              'satellite',
+            ],
             description: 'The communication or execution protocol to use',
           },
           command: {
@@ -387,14 +434,16 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'knowledge_ingestion',
     name: 'Sovereign Knowledge Scraper',
     category: 'Intelligence',
-    description: 'Recursively scrapes folders to learn from documentation. Automatically updates the Python environment via pip if missing dependencies are detected.',
+    description:
+      'Recursively scrapes folders to learn from documentation. Automatically updates the Python environment via pip if missing dependencies are detected.',
     icon: '📚',
     version: '1.0.0',
     source: 'kusmus/ingestion',
     isInstalled: true,
     schema: {
       name: 'ingest_knowledge_folder',
-      description: 'Scrape a local folder to ingest documentation and update environment',
+      description:
+        'Scrape a local folder to ingest documentation and update environment',
       parameters: {
         type: 'object',
         properties: {
@@ -404,7 +453,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
           },
           auto_install: {
             type: 'boolean',
-            description: 'Whether to automatically run pip install for missing libraries',
+            description:
+              'Whether to automatically run pip install for missing libraries',
             default: true,
           },
         },
@@ -420,7 +470,8 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'web_research',
     name: 'Airtight Web Researcher',
     category: 'Intelligence',
-    description: 'Perform a single-purpose research sprint on the internet. Fetches documentation, audits it via Kus_org, and ingests it into local vault. Airtight security—connection is severed immediately after.',
+    description:
+      'Perform a single-purpose research sprint on the internet. Fetches documentation, audits it via Kus_org, and ingests it into local vault. Airtight security—connection is severed immediately after.',
     icon: '🌐',
     version: '1.0.0',
     source: 'kusmus/research',
@@ -437,7 +488,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
           },
           target_urls: {
             type: 'array',
-            items: { type: 'string' },
+            items: {type: 'string'},
             description: 'Specific documentation URLs to learn from',
           },
         },
@@ -453,14 +504,16 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     id: 'tool_factory',
     name: 'Kushub Tool Factory',
     category: 'Intelligence',
-    description: 'Autonomous tool creation engine. Uses Qwen/Analyst to write, test, and register new Python-based skills into the Kushub Registry.',
+    description:
+      'Autonomous tool creation engine. Uses Qwen/Analyst to write, test, and register new Python-based skills into the Kushub Registry.',
     icon: '🛠️',
     version: '1.0.0',
     source: 'kusmus/factory',
     isInstalled: true,
     schema: {
       name: 'create_custom_tool',
-      description: 'Generate and register a new Python tool based on user requirements',
+      description:
+        'Generate and register a new Python tool based on user requirements',
       parameters: {
         type: 'object',
         properties: {
