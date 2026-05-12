@@ -196,95 +196,9 @@ const App = observer(() => {
                           headerStyle: styles.headerWithoutDivider,
                           title: 'Dev Tools',
                         }}
-                        drawerContent={props => <SidebarContent {...props} />}>
-                        <Drawer.Screen
-                          name={ROUTES.CHAT}
-                          component={gestureHandlerRootHOC(ChatScreen)}
-                          options={{
-                            headerShown: false,
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.PALS}
-                          component={gestureHandlerRootHOC(PalsScreen)}
-                          options={{
-                            headerRight: () => <PalHeaderRight />,
-                            headerStyle: styles.headerWithoutDivider,
-                            title: currentL10n.screenTitles.pals,
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.MODELS}
-                          component={gestureHandlerRootHOC(ModelsScreen)}
-                          options={{
-                            headerRight: () => <ModelsHeaderRight />,
-                            headerStyle: styles.headerWithoutDivider,
-                            title: currentL10n.screenTitles.models,
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.BENCHMARK}
-                          component={gestureHandlerRootHOC(BenchmarkScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: currentL10n.screenTitles.benchmark,
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.SETTINGS}
-                          component={gestureHandlerRootHOC(SettingsScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: currentL10n.screenTitles.settings,
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.APP_INFO}
-                          component={gestureHandlerRootHOC(AboutScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: currentL10n.screenTitles.appInfo,
-                          }}
-                        />
-
-                        {/* KUSMUS V1.0 Screens */}
-                        <Drawer.Screen
-                          name={ROUTES.KUSMUS_DASHBOARD}
-                          component={gestureHandlerRootHOC(DashboardScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: 'KUSMUS',
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.KUSMUS_BRAIN_HUB}
-                          component={gestureHandlerRootHOC(BrainHubScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: 'Brain Hub',
-                          }}
-                        />
-                        <Drawer.Screen
-                          name={ROUTES.KUSMUS_KUSHUB}
-                          component={gestureHandlerRootHOC(KushubScreen)}
-                          options={{
-                            headerStyle: styles.headerWithoutDivider,
-                            title: 'KusHub',
-                          }}
-                        />
-
-                        {/* Only show Dev Tools screen in debug mode */}
-                        {isDebugMode && (
-                          <Drawer.Screen
-                            name={ROUTES.DEV_TOOLS}
-                            component={gestureHandlerRootHOC(DevToolsScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Dev Tools',
-                            }}
-                          />
-                        )}
-                      </Drawer.Navigator>
+                      />
+                    )}
+                  </Drawer.Navigator>
                       <TTSSetupSheet />
                     </BottomSheetModalProvider>
                   </OnboardingWrapper>

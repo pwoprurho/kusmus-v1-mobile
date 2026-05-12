@@ -249,9 +249,6 @@ const EliteStatusRow: React.FC = observer(() => {
   );
 });
 
-    </GlassmorphicCard>
-  );
-});
 
 const HivePreferencesWidget: React.FC = observer(() => {
   const isEnabled = kusmusStore.allowMobileDataSync;
@@ -286,6 +283,25 @@ const HivePreferencesWidget: React.FC = observer(() => {
 });
 
 // ─── Main Screen ─────────────────────────────────────────
+const MaintenanceWidget: React.FC = observer(() => {
+  return (
+    <GlassmorphicCard style={styles.maintenanceCard}>
+      <View style={styles.storageHeader}>
+        <Text style={styles.cardLabel}>MAINTENANCE</Text>
+        <StatusIndicator status="idle" size={6} showLabel={false} />
+      </View>
+      <View style={styles.preferenceRow}>
+        <View style={{flex: 1}}>
+          <Text style={styles.preferenceTitle}>Storage Optimization</Text>
+          <Text style={styles.preferenceSubtext}>Compress old sessions to free up space.</Text>
+        </View>
+        <TouchableOpacity style={styles.actionBtn}>
+          <Text style={styles.actionBtnText}>RUN</Text>
+        </TouchableOpacity>
+      </View>
+    </GlassmorphicCard>
+  );
+});
 
 export const DashboardScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
