@@ -27,7 +27,7 @@ import {
   RADIUS,
 } from '../../theme/colors';
 import {formatBytes} from '../../utils/storageCalculator';
-import {modelStore} from '../../store';
+import {modelStore} from '../../../store';
 
 // ─── Model Card ──────────────────────────────────────────
 
@@ -527,4 +527,10 @@ const styles = StyleSheet.create({
   },
   hiveBtnTextInactive: {color: VOLT.secondary},
   hiveBtnTextActive: {color: VOLT.primary},
+  cardLabel: {
+    fontSize: 9,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.secondary,
+    letterSpacing: 1.5,
+  },
 });

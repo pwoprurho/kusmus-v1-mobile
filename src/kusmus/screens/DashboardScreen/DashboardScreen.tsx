@@ -718,4 +718,17 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
+  actionBtn: {
+    backgroundColor: VOLT.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: RADIUS.md,
+    alignSelf: 'center',
+  },
+  actionBtnText: {
+    color: ONYX.black,
+    fontSize: 12,
+    fontFamily: 'Inter-Bold',
+    letterSpacing: 1,
+  },
 });

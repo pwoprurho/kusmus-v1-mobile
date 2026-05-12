@@ -36,6 +36,7 @@ interface SchemaProperty {
   default?: any;
   minimum?: number;
   maximum?: number;
+  items?: {type: string};
 }
 
 // ─── Skill Definitions ───────────────────────────────────

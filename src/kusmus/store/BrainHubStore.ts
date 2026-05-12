@@ -22,6 +22,7 @@ export type BrainStatus = 'idle' | 'loading' | 'active' | 'error';
 export type ModelSlotStatus =
   | 'available'
   | 'downloading'
+  | 'loading'
   | 'ready'
   | 'active'
   | 'error';

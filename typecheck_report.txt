@@ -1,0 +1,113 @@
+﻿yarn run v1.22.22
+$ tsc --noEmit
+App.tsx(101,24): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: DrawerNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & ... 4 more ... & DrawerNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }, context?: any): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; screenOptions: { headerLeft: () => Element; drawerStyle: { width: number; }; headerStyle: { backgroundColor: string; }; headerTintColor: string; headerTitleStyle: { ...; }; }; drawerContent: (props: DrawerContentComponentProps) => Element; }' but required in type '{ id: string; }'.
+  Overload 2 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: DrawerNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & ... 4 more ... & DrawerNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; screenOptions: { headerLeft: () => Element; drawerStyle: { width: number; }; headerStyle: { backgroundColor: string; }; headerTintColor: string; headerTitleStyle: { ...; }; }; drawerContent: (props: DrawerContentComponentProps) => Element; }' but required in type '{ id: string; }'.
+e2e/helpers/gestures.ts(7,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/gestures.ts(8,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/memory.ts(21,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/model-actions.ts(16,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/selectors.ts(14,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/BasePage.ts(6,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/BasePage.ts(8,43): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ChatPage.ts(18,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/DrawerPage.ts(11,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/HFSearchSheet.ts(11,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/index.ts(1,19): error TS1205: Re-exporting a type when 'isolatedModules' is enabled requires using 'export type'.
+e2e/pages/ModelDetailsSheet.ts(12,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ModelsPage.ts(11,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ModelsPage.ts(12,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/SettingsPage.ts(12,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/SettingsPage.ts(73,47): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(80,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(101,35): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(108,35): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(122,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(136,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(156,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(168,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(192,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(199,37): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/scripts/run-aws-device-farm.ts(37,8): error TS2307: Cannot find module '@aws-sdk/client-device-farm' or its corresponding type declarations.
+e2e/specs/diagnostic.spec.ts(17,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(17,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/draft-autosave.spec.ts(32,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(33,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(47,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/draft-autosave.spec.ts(62,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/language.spec.ts(20,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/language.spec.ts(21,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/language.spec.ts(106,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/remote-server.spec.ts(19,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/remote-server.spec.ts(32,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/remote-server.spec.ts(33,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/remote-server.spec.ts(51,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/remote-server.spec.ts(65,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/thinking.spec.ts(18,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/thinking.spec.ts(28,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/thinking.spec.ts(29,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/thinking.spec.ts(43,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/thinking.spec.ts(61,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/load-stress.spec.ts(24,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/load-stress.spec.ts(25,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/load-stress.spec.ts(191,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/memory-profile.spec.ts(18,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/memory-profile.spec.ts(41,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/memory-profile.spec.ts(42,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/memory-profile.spec.ts(124,53): error TS2339: Property 'metal_allocated' does not exist on type '{ phys_footprint?: number; pss_total?: number; native_heap_allocated?: number; available_memory: number; }'.
+e2e/specs/memory-profile.spec.ts(164,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/quick-smoke.spec.ts(14,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/quick-smoke.spec.ts(29,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/quick-smoke.spec.ts(30,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/quick-smoke.spec.ts(94,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/visual-capture.spec.ts(40,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/visual-capture.spec.ts(41,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/visual-capture.spec.ts(63,3): error TS2304: Cannot find name 'before'.
+e2e/specs/visual-capture.spec.ts(89,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/wdio.android.conf.ts(12,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.android.local.conf.ts(14,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.ios.conf.ts(12,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.ios.local.conf.ts(19,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.shared.conf.ts(6,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+src/api/hf.ts(57,58): error TS2339: Property 'modelsList' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+src/api/hf.ts(101,23): error TS2339: Property 'modelTree' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+src/api/hf.ts(133,23): error TS2339: Property 'modelSpecs' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+src/api/hf.ts(183,15): error TS2339: Property 'modelSpecs' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+src/api/hf.ts(184,12): error TS2339: Property 'modelSpecs' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+src/components/ChatView/ChatView.tsx(911,7): error TS2304: Cannot find name 'setSelectedModel'.
+src/components/ChatView/ChatView.tsx(916,7): error TS2304: Cannot find name 'setSelectedPal'.
+src/components/PalsHub/PalDetailSheet/PalDetailSheet.tsx(56,11): error TS2304: Cannot find name 'setIsFetchingDetails'.
+src/components/PalsHub/PalDetailSheet/PalDetailSheet.tsx(70,11): error TS2304: Cannot find name 'setIsFetchingDetails'.
+src/components/SidebarContent/__tests__/SidebarContent.test.tsx(28,6): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: DrawerNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & ... 4 more ... & DrawerNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }, context?: any): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; drawerContent: (props: DrawerContentComponentProps) => Element; }' but required in type '{ id: string; }'.
+  Overload 2 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: DrawerNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & ... 4 more ... & DrawerNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; drawerContent: (props: DrawerContentComponentProps) => Element; }' but required in type '{ id: string; }'.
+src/kusmus/screens/BrainHubScreen/BrainHubScreen.tsx(30,9): error TS2305: Module '"../../store"' has no exported member 'modelStore'.
+src/kusmus/screens/BrainHubScreen/BrainHubScreen.tsx(173,31): error TS2339: Property 'cardLabel' does not exist on type '{ screen: { flex: number; backgroundColor: "#000000"; }; scrollContent: { padding: 16; paddingBottom: 48; }; header: { marginBottom: 24; }; title: { fontSize: number; fontFamily: string; color: "#39FF14"; letterSpacing: number; }; ... 43 more ...; hiveBtnTextActive: { ...; }; }'.
+src/kusmus/screens/DashboardScreen/DashboardScreen.tsx(298,41): error TS2339: Property 'actionBtn' does not exist on type '{ screen: { flex: number; backgroundColor: "#000000"; }; heroGlow: { position: "absolute"; top: number; left: number; right: number; height: number; }; scroll: { flex: number; }; scrollContent: { padding: 16; paddingBottom: 48; }; ... 50 more ...; toggleDot: { ...; }; }'.
+src/kusmus/screens/DashboardScreen/DashboardScreen.tsx(299,31): error TS2339: Property 'actionBtnText' does not exist on type '{ screen: { flex: number; backgroundColor: "#000000"; }; heroGlow: { position: "absolute"; top: number; left: number; right: number; height: number; }; scroll: { flex: number; }; scrollContent: { padding: 16; paddingBottom: 48; }; ... 50 more ...; toggleDot: { ...; }; }'.
+src/kusmus/services/BiometricGate.ts(57,9): error TS2345: Argument of type '{ accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET; accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY; authenticationType: Keychain.AUTHENTICATION_TYPE; }' is not assignable to parameter of type 'SetOptions'.
+  Object literal may only specify known properties, and 'authenticationType' does not exist in type 'SetOptions'.
+src/kusmus/services/ContextModeService.ts(58,23): error TS2339: Property 'addSessionLog' does not exist on type 'IntelligenceStore'.
+src/kusmus/services/SovereignKnowledgeService.ts(6,22): error TS2307: Cannot find module 'react-native-contacts' or its corresponding type declarations.
+src/kusmus/skills/registry.ts(491,13): error TS2322: Type '{ type: string; items: { type: string; }; description: string; }' is not assignable to type 'SchemaProperty'.
+  Object literal may only specify known properties, and 'items' does not exist in type 'SchemaProperty'.
+src/kusmus/store/BrainHubStore.ts(119,9): error TS2322: Type '"loading"' is not assignable to type 'ModelSlotStatus'.
+src/screens/DevToolsScreen/DevToolsScreen.tsx(207,6): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: StackNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & { ...; } & StackRouterOptions & StackNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }, context?: any): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; initialRouteName: "DevToolsHome"; screenOptions: { headerStyle: { backgroundColor: string; }; headerTintColor: string; headerLeft: (props: any) => Element; }; }' but required in type '{ id: string; }'.
+  Overload 2 of 2, '(props: Omit<DefaultRouterOptions<string> & { children: ReactNode; layout?: (props: { state: StackNavigationState<ParamListBase>; navigation: NavigationHelpers<...>; descriptors: Record<...>; children: ReactNode; }) => ReactElement<...>; ... 4 more ...; UNSTABLE_routeNamesChangeBehavior?: "firstMatch" | "lastUnhandled"; } & { ...; } & StackRouterOptions & StackNavigationConfig, "id" | ... 7 more ... | "UNSTABLE_routeNamesChangeBehavior"> & DefaultRouterOptions<...> & { ...; } & { ...; }): ReactElement<...> | Component<...>', gave the following error.
+    Property 'id' is missing in type '{ children: Element[]; initialRouteName: "DevToolsHome"; screenOptions: { headerStyle: { backgroundColor: string; }; headerTintColor: string; headerLeft: (props: any) => Element; }; }' but required in type '{ id: string; }'.
+src/store/PalStore.ts(24,9): error TS2305: Module '"../config/urls"' has no exported member 'HF_DOMAIN'.
+src/utils/hf.ts(70,15): error TS2339: Property 'modelWebPage' does not exist on type '{ modelDownloadFile: (modelId: string, filename: string) => string; benchmarkSubmit: () => string; feedbackSubmit: () => string; }'.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+node.exe : error Command failed with exit code 2.
+At C:\Users\Administrator\AppData\Roaming\npm\yarn.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/yarn/bin/yarn.js" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error Command failed with exit code 2.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

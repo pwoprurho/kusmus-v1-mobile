@@ -118,6 +118,13 @@ class IntelligenceStore {
       });
     }
   }
+
+  /**
+   * Log session data for Context-Mode persistence.
+   */
+  addSessionLog(data: string) {
+    console.log('[IntelligenceStore] Session log entry:', data.substring(0, 100));
+  }
 }
 
 export const intelligenceStore = new IntelligenceStore();

@@ -3,8 +3,16 @@
  * Provides access to local, private data to ground the AI's intelligence.
  */
 import {PermissionsAndroid, Platform} from 'react-native';
-import Contacts from 'react-native-contacts';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+
+// react-native-contacts is an optional dependency for Phase 2
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+let Contacts: any;
+try {
+  Contacts = require('react-native-contacts').default;
+} catch {
+  Contacts = null;
+}
 
 export interface KnowledgeSnippet {
   source: 'contacts' | 'files' | 'messages';

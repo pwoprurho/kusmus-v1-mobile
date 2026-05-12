@@ -54,7 +54,6 @@ class BiometricGate {
       await Keychain.setGenericPassword('kusmus_user', 'kusmus_auth', {
         accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
         accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
-        authenticationType: Keychain.AUTHENTICATION_TYPE.BIOMETRICS,
       });
       const creds = await Keychain.getGenericPassword({
         authenticationPrompt: {
