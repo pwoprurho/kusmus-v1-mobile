@@ -99,6 +99,7 @@ const App = observer(() => {
                     <DeepLinkHandler />
                     <BottomSheetModalProvider>
                       <Drawer.Navigator
+                    id="MainDrawer"
                     screenOptions={{
                       headerLeft: () => <HeaderLeft />,
                       drawerStyle: {

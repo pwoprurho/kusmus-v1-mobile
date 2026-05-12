@@ -205,6 +205,7 @@ export const DevToolsScreen: React.FC = () => {
 
   return (
     <Stack.Navigator
+      id="DevToolsStack"
       initialRouteName="DevToolsHome"
       screenOptions={screenOptions}>
       <Stack.Screen

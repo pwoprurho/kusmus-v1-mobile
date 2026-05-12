@@ -1,0 +1,76 @@
+﻿yarn run v1.22.22
+$ tsc --noEmit
+e2e/helpers/gestures.ts(7,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/gestures.ts(8,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/memory.ts(21,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/model-actions.ts(16,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/helpers/selectors.ts(14,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/BasePage.ts(6,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/BasePage.ts(8,43): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ChatPage.ts(18,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/DrawerPage.ts(11,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/HFSearchSheet.ts(11,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/index.ts(1,19): error TS1205: Re-exporting a type when 'isolatedModules' is enabled requires using 'export type'.
+e2e/pages/ModelDetailsSheet.ts(12,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ModelsPage.ts(11,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/ModelsPage.ts(12,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/SettingsPage.ts(12,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/pages/SettingsPage.ts(73,47): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(80,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(101,35): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(108,35): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(122,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(136,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(156,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(168,30): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(192,41): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/pages/SettingsPage.ts(199,37): error TS2339: Property 'serverConfig' does not exist on type '{ drawer: { readonly chatTab: string; readonly modelsTab: string; readonly palsTab: string; readonly benchmarkTab: string; readonly settingsTab: string; }; chat: { readonly input: string; ... 10 more ...; readonly inferenceComplete: string; }; ... 11 more ...; serverDetails: { ...; }; }'.
+e2e/scripts/run-aws-device-farm.ts(37,8): error TS2307: Cannot find module '@aws-sdk/client-device-farm' or its corresponding type declarations.
+e2e/specs/diagnostic.spec.ts(17,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(17,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/draft-autosave.spec.ts(32,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(33,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/draft-autosave.spec.ts(47,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/draft-autosave.spec.ts(62,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/language.spec.ts(20,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/language.spec.ts(21,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/language.spec.ts(106,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/remote-server.spec.ts(19,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/remote-server.spec.ts(32,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/remote-server.spec.ts(33,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/remote-server.spec.ts(51,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/remote-server.spec.ts(65,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/features/thinking.spec.ts(18,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/features/thinking.spec.ts(28,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/thinking.spec.ts(29,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/features/thinking.spec.ts(43,3): error TS2304: Cannot find name 'before'.
+e2e/specs/features/thinking.spec.ts(61,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/load-stress.spec.ts(24,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/load-stress.spec.ts(25,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/load-stress.spec.ts(191,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/memory-profile.spec.ts(18,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/memory-profile.spec.ts(41,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/memory-profile.spec.ts(42,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/memory-profile.spec.ts(124,53): error TS2339: Property 'metal_allocated' does not exist on type '{ phys_footprint?: number; pss_total?: number; native_heap_allocated?: number; available_memory: number; }'.
+e2e/specs/memory-profile.spec.ts(164,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/quick-smoke.spec.ts(14,22): error TS2307: Cannot find module '@wdio/globals' or its corresponding type declarations.
+e2e/specs/quick-smoke.spec.ts(29,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/quick-smoke.spec.ts(30,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/quick-smoke.spec.ts(94,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/specs/visual-capture.spec.ts(40,23): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/visual-capture.spec.ts(41,24): error TS2503: Cannot find namespace 'WebdriverIO'.
+e2e/specs/visual-capture.spec.ts(63,3): error TS2304: Cannot find name 'before'.
+e2e/specs/visual-capture.spec.ts(89,35): error TS2503: Cannot find namespace 'Mocha'.
+e2e/wdio.android.conf.ts(12,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.android.local.conf.ts(14,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.ios.conf.ts(12,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.ios.local.conf.ts(19,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+e2e/wdio.shared.conf.ts(6,28): error TS2307: Cannot find module '@wdio/types' or its corresponding type declarations.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+node.exe : error Command failed with exit code 2.
+At C:\Users\Administrator\AppData\Roaming\npm\yarn.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/yarn/bin/yarn.js" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error Command failed with exit code 2.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
