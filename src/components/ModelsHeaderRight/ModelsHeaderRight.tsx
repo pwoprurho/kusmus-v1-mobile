@@ -19,7 +19,7 @@ import {Menu} from '..';
 export const ModelsHeaderRight = observer(() => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [resetDialogVisible, setResetDialogVisible] = useState(false);
-  const [_, setTrigger] = useState<boolean>(false);
+  const [, setTrigger] = useState<boolean>(false);
 
   const l10n = useContext(L10nContext);
 

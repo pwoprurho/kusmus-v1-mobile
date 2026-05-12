@@ -36,7 +36,7 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
       } else {
         setAuthError(result.error || 'Authentication failed');
       }
-    } catch (e) {
+    } catch (_e) {
       setAuthError('An unexpected error occurred');
     } finally {
       setIsAuthenticating(false);

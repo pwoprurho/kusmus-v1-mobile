@@ -41,7 +41,6 @@ export const PalDetailSheet: React.FC<PalDetailSheetProps> = observer(
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [detailedPal, setDetailedPal] = useState<PalsHubPal | null>(null);
-    const [_isFetchingDetails, setIsFetchingDetails] = useState(false);
 
     // Use detailed pal information if available, otherwise fall back to basic pal
     const displayPal = detailedPal || pal;

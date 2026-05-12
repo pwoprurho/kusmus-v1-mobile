@@ -218,10 +218,6 @@ export const ChatView = observer(
     inputTextRef.current = inputText;
     const [inputImages, setInputImages] = React.useState<string[]>([]);
     const [isPickerVisible, setIsPickerVisible] = React.useState(false);
-    const [_selectedModel, setSelectedModel] = React.useState<string | null>(
-      null,
-    );
-    const [_selectedPal, setSelectedPal] = React.useState<string | undefined>();
 
     // Image viewer state
     const [isImageViewVisible, setIsImageViewVisible] = React.useState(false);

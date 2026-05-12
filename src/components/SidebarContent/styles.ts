@@ -115,4 +115,10 @@ export const createStyles = (theme: MD3Theme) =>
       backgroundColor: theme.colors.outline,
       opacity: 0.3,
     },
+    kusmusLabel: {
+      paddingHorizontal: 28,
+      paddingVertical: 12,
+      color: theme.colors.primary,
+      fontWeight: 'bold',
+    },
   });

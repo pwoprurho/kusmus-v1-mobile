@@ -85,6 +85,21 @@ const SessionItem = React.memo<SessionItemProps>(
       }
     };
 
+    const renderEditIcon = React.useCallback(
+      () => <EditIcon stroke={theme.colors.primary} />,
+      [theme.colors.primary],
+    );
+
+    const renderShareIcon = React.useCallback(
+      () => <ShareIcon stroke={theme.colors.primary} />,
+      [theme.colors.primary],
+    );
+
+    const renderTrashIcon = React.useCallback(
+      () => <TrashIcon stroke={theme.colors.error} />,
+      [theme.colors.error],
+    );
+
     return (
       <View style={styles.sessionItemContainer}>
         {isSelectionMode && (
@@ -120,7 +135,7 @@ const SessionItem = React.memo<SessionItemProps>(
                 onMenuDismiss();
               }}
               label={l10n.common.rename}
-              leadingIcon={() => <EditIcon stroke={theme.colors.primary} />}
+              leadingIcon={renderEditIcon}
             />
             <Menu.Item
               onPress={() => {
@@ -128,7 +143,7 @@ const SessionItem = React.memo<SessionItemProps>(
                 onMenuDismiss();
               }}
               label={l10n.common.export}
-              leadingIcon={() => <ShareIcon stroke={theme.colors.primary} />}
+              leadingIcon={renderShareIcon}
             />
             <Menu.Item
               onPress={() => {
@@ -137,7 +152,7 @@ const SessionItem = React.memo<SessionItemProps>(
               }}
               label={l10n.common.delete}
               labelStyle={{color: theme.colors.error}}
-              leadingIcon={() => <TrashIcon stroke={theme.colors.error} />}
+              leadingIcon={renderTrashIcon}
             />
             <Divider style={styles.menuDivider} />
             <Menu.Item
@@ -531,14 +546,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-settings"
             />
             <Divider style={styles.divider} />
-            <Text
-              variant="labelMedium"
-              style={{
-                paddingHorizontal: 28,
-                paddingVertical: 12,
-                color: theme.colors.primary,
-                fontWeight: 'bold',
-              }}>
+            <Text variant="labelMedium" style={styles.kusmusLabel}>
               KUSMUS SOVEREIGN AI
             </Text>
             <Drawer.Item
