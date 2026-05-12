@@ -163,9 +163,39 @@ class BrainHubStore {
 
   /**
    * Check if a model can be downloaded within the 5GB budget.
+   * Triggers "Storage Sniper" if budget is exceeded.
    */
-  canDownloadModel(model: KusmusModel): boolean {
-    return model.size <= this.storageBudget.available;
+  async canDownloadModel(model: KusmusModel): Promise<boolean> {
+    if (model.size <= this.storageBudget.available) return true;
+    
+    // Budget exceeded -> Activate Storage Sniper
+    return await this.runStorageSniper(model.size);
+  }
+
+  /**
+   * Storage Sniper: Automatically prunes the least relevant models to make space.
+   */
+  async runStorageSniper(requiredBytes: number): Promise<boolean> {
+    console.log(`[StorageSniper] Targeting unused models to free ${requiredBytes} bytes...`);
+    
+    // Sort downloaded models by 'least relevant' (e.g., not active, maybe by last used date if we had it)
+    const candidates = this.downloadedEliteModels
+      .filter(m => m.kusmusMeta.kusmusRole !== this.activeEliteRole)
+      .sort((a, b) => a.size - b.size); // Start with smaller ones? Or larger?
+
+    let freed = 0;
+    for (const candidate of candidates) {
+      if (freed >= requiredBytes) break;
+      
+      console.log(`[StorageSniper] Deleting ${candidate.id}...`);
+      const {modelStore} = require('../../store');
+      await modelStore.deleteModel(candidate.id);
+      this.markModelDeleted(candidate.id);
+      
+      freed += candidate.size;
+    }
+
+    return this.storageBudget.available >= requiredBytes;
   }
 
   /**

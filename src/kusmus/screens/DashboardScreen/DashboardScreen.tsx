@@ -11,6 +11,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {GlassmorphicCard} from '../../components/GlassmorphicCard/GlassmorphicCard';
 import {StatusIndicator} from '../../components/StatusIndicator/StatusIndicator';
 import {PulseRing} from '../../components/PulseRing/PulseRing';
+import {HUD} from '../../components/HUD';
 import {brainHubStore} from '../../store/BrainHubStore';
 import {kusmusStore} from '../../store/KusmusStore';
 import {personaStore} from '../../store/PersonaStore';
@@ -303,6 +304,9 @@ export const DashboardScreen: React.FC = observer(() => {
         showsVerticalScrollIndicator={false}
       >
         <HUDHeader />
+        
+        {/* Real-time HUD */}
+        <HUD />
 
         {/* Brain Pulse — Hero Widget */}
         <BrainPulseWidget />

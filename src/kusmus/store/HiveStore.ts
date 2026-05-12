@@ -5,8 +5,6 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import {makePersistable} from 'mobx-persist-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {intelligenceStore} from './IntelligenceStore';
-import axios from 'axios';
 
 // ─── Types ───────────────────────────────────────────────
 
@@ -32,15 +30,20 @@ class HiveStore {
   syncStatus: SyncStatus = 'idle';
   syncProgress: number = 0; // 0-100
   totalHivePower: number = 12.4; // TFLOPS
+  hiveToggle: boolean = false; // Opt-out by default
 
   constructor() {
     makeAutoObservable(this);
 
     makePersistable(this, {
       name: 'KusmusHiveStore',
-      properties: ['discoveredNodes'],
+      properties: ['discoveredNodes', 'hiveToggle'],
       storage: AsyncStorage,
     });
+  }
+
+  setHiveToggle(value: boolean) {
+    this.hiveToggle = value;
   }
 
   // ─── Actions ─────────────────────────────────────────

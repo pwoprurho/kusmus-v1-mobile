@@ -10,6 +10,7 @@ import {
 import {brainHubStore} from '../store/BrainHubStore';
 import {modelStore} from '../../store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import {rufloOrchestrator, AgentRole} from './RufloOrchestrator';
 
 export interface DispatchResponse {
   route: string;
@@ -85,7 +86,14 @@ class DispatcherService {
       const jsonMatch = text.match(/\{.*\}/s);
 
       if (jsonMatch) {
-        return JSON.parse(jsonMatch[0]) as DispatchResponse;
+        const response = JSON.parse(jsonMatch[0]) as DispatchResponse;
+        
+        // Hand off to Ruflo Orchestrator if a specialized route is found
+        if (['Brand', 'Finance', 'Technical'].includes(response.route)) {
+          await rufloOrchestrator.dispatchTask(response.route as AgentRole, userInput);
+        }
+
+        return response;
       }
 
       return null;

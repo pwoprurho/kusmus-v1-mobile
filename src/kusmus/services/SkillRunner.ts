@@ -5,6 +5,7 @@
 import {getSkillById} from '../skills/registry';
 import {nativeIntentService} from './NativeIntentService';
 import {pythonBridgeService} from './PythonBridgeService';
+import {contextModeService} from './ContextModeService';
 
 export interface SkillResult {
   success: boolean;
@@ -135,14 +136,17 @@ class SkillRunner {
 
     // 2. Check for Kushub Skills in registry
     const skill = getSkillById(skillName);
-    if (!skill) {
-      // Handle generic mapping if not in registry
-      return this.handleFallbackSkill(skillName, params);
-    }
+    const rawResult = skill 
+      ? await this.executeSkillLogic(skill.id, params)
+      : await this.handleFallbackSkill(skillName, params);
 
-    // 3. Simulate "Python" execution for specific skills
-    // In a production KUSMUS, this would call a local Python bridge
-    return this.executeSkillLogic(skill.id, params);
+    // 3. Wrap EVERYTHING in ContextMode Sandbox for token optimization
+    const summary = await contextModeService.processInSandbox(rawResult);
+    
+    return {
+      ...rawResult,
+      data: summary, // Only summary reaches the LLM context
+    };
   }
 
   private async executeSkillLogic(

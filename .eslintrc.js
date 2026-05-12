@@ -13,6 +13,7 @@ module.exports = {
     'build/',
     'dist/',
     'e2e/',
+    '__mocks__/',
   ],
   rules: {
     'prettier/prettier': 'warn',

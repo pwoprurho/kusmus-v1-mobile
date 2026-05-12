@@ -26,7 +26,6 @@ import {
   TEXT,
   ALERT,
   GLASS,
-  GRADIENTS,
   SPACING,
   RADIUS,
 } from '../../theme/colors';
@@ -73,6 +72,7 @@ export const HiveScreen: React.FC = observer(() => {
     } else {
       spinValue.setValue(0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncStatus, spinValue]);
 
   const spin = spinValue.interpolate({
@@ -104,6 +104,25 @@ export const HiveScreen: React.FC = observer(() => {
               </Text>
               <Text style={styles.statLabel}>EXAFLOPS TOTAL</Text>
             </View>
+          </View>
+        </GlassmorphicCard>
+
+        {/* Hive Toggle — Privacy First */}
+        <GlassmorphicCard style={styles.toggleCard}>
+          <View style={styles.preferenceRow}>
+            <View style={{flex: 1}}>
+              <Text style={styles.preferenceTitle}>HIVE PROTOCOL</Text>
+              <Text style={styles.preferenceSubtext}>Opt-in to GSP federated weight exchange.</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => hiveStore.setHiveToggle(!hiveStore.hiveToggle)}
+              style={[
+                styles.toggleBtn,
+                {backgroundColor: hiveStore.hiveToggle ? VOLT.primary : 'rgba(255,255,255,0.1)'}
+              ]}
+            >
+              <View style={[styles.toggleDot, {alignSelf: hiveStore.hiveToggle ? 'flex-end' : 'flex-start'}]} />
+            </TouchableOpacity>
           </View>
         </GlassmorphicCard>
 
@@ -346,5 +365,39 @@ const styles = StyleSheet.create({
     color: TEXT.tertiary,
     textAlign: 'center',
     marginTop: SPACING.xl,
+  },
+  toggleCard: {
+    marginBottom: SPACING.lg,
+    padding: SPACING.md,
+  },
+  preferenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 15,
+  },
+  preferenceTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.primary,
+  },
+  preferenceSubtext: {
+    fontSize: 11,
+    fontFamily: 'Inter-Regular',
+    color: TEXT.tertiary,
+    marginTop: 2,
+  },
+  toggleBtn: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  toggleDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#fff',
   },
 });
