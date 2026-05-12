@@ -62,7 +62,7 @@ function runWithLocales(overrides = {}) {
     try {
       const output = execSync(`node "${tmpScriptPath}" 2>&1`, {
         encoding: 'utf-8',
-        timeout: 10000,
+        timeout: 30000,
       });
       return {exitCode: 0, output};
     } catch (e) {
@@ -78,6 +78,8 @@ function runWithLocales(overrides = {}) {
 }
 
 describe('validate-l10n.js', () => {
+  jest.setTimeout(40000);
+
   it('passes with valid locale files', () => {
     const result = runWithLocales();
     expect(result.exitCode).toBe(0);

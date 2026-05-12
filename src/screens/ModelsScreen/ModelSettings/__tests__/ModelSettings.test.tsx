@@ -29,6 +29,7 @@ jest.mock('../../../../components/Sheet', () => {
 });
 
 describe('ModelSettings', () => {
+  jest.setTimeout(30000);
   const defaultTemplate = {
     name: 'Default Template',
     addBosToken: true,

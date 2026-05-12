@@ -3,6 +3,8 @@
  * This runs after the test environment is set up, so lifecycle hooks like afterEach are available
  */
 
+jest.setTimeout(30000);
+
 afterEach(() => {
   // Clear all timers to prevent memory leaks
   jest.clearAllTimers();

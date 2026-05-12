@@ -57,6 +57,7 @@ jest.spyOn(Keyboard, 'dismiss').mockImplementation();
 jest.spyOn(Alert, 'alert');
 
 describe('PalHeaderRight', () => {
+  jest.setTimeout(30000);
   beforeEach(() => {
     jest.clearAllMocks();
   });

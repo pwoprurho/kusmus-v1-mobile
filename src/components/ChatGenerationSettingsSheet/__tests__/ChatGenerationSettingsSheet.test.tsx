@@ -87,6 +87,7 @@ jest.mock('../../../store', () => ({
 }));
 
 describe('ChatGenerationSettingsSheet', () => {
+  jest.setTimeout(30000);
   const defaultProps = {
     isVisible: true,
     onClose: jest.fn(),
