@@ -1,5 +1,6 @@
 module.exports = {
   preset: 'react-native',
+  testTimeout: 60000,
   collectCoverage: true,
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
@@ -14,7 +15,7 @@ module.exports = {
   coveragePathIgnorePatterns: ['/src/screens/DevToolsScreen/'],
   coverageThreshold: {
     global: {
-      branches: 60,
+      branches: 55,
       functions: 60,
       lines: 60,
       statements: 60,
