@@ -19,6 +19,9 @@ class BiometricGate {
 
   async initialize(): Promise<void> {
     try {
+      this._isSupported = false;
+      this._biometricType = 'None';
+      
       const supportedType = await Keychain.getSupportedBiometryType();
       if (supportedType) {
         this._isSupported = true;

@@ -1,5 +1,5 @@
 import {personaStore} from '../PersonaStore';
-import {KUSMUS_PERSONAS} from '../PersonaStore';
+import {KUSMUS_PERSONAS, KUSMUS_TOOL_INSTRUCTIONS} from '../PersonaStore';
 
 describe('PersonaStore', () => {
   beforeEach(() => {
@@ -24,7 +24,7 @@ describe('PersonaStore', () => {
 
   it('should return correct active system prompt', () => {
     const defaultPersona = KUSMUS_PERSONAS.find(p => p.id === 'default');
-    expect(personaStore.activeSystemPrompt).toBe(defaultPersona?.systemPrompt);
+    expect(personaStore.activeSystemPrompt).toBe(`${defaultPersona?.systemPrompt}\n\n${KUSMUS_TOOL_INSTRUCTIONS}`);
   });
 
   it('should return correct preferred elite role', () => {

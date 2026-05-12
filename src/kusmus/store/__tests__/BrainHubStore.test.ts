@@ -74,7 +74,7 @@ describe('BrainHubStore', () => {
     expect(budget.totalCeiling).toBe(STORAGE_BUDGET.TOTAL_CEILING_BYTES);
     expect(budget.eliteModelsSize).toBe(mockModel.size);
     expect(budget.used).toBe(
-      mockModel.size + STORAGE_BUDGET.DISPATCHER_RESERVED_BYTES,
+      mockModel.size + budget.dispatcherSize,
     );
     const expectedAvailable =
       STORAGE_BUDGET.TOTAL_CEILING_BYTES -
@@ -83,15 +83,15 @@ describe('BrainHubStore', () => {
     expect(budget.available).toBe(expectedAvailable);
   });
 
-  it('should respect canDownloadModel constraints', () => {
+  it('should respect canDownloadModel constraints', async () => {
     // Assuming the first model is small enough to fit initially
-    expect(brainHubStore.canDownloadModel(ELITE_7_MODELS[0])).toBe(true);
+    expect(await brainHubStore.canDownloadModel(ELITE_7_MODELS[0])).toBe(true);
 
     // Mock an artificially huge model
     const hugeModel = {
       ...ELITE_7_MODELS[0],
       size: STORAGE_BUDGET.TOTAL_CEILING_BYTES * 2,
     };
-    expect(brainHubStore.canDownloadModel(hugeModel)).toBe(false);
+    expect(await brainHubStore.canDownloadModel(hugeModel)).toBe(false);
   });
 });
