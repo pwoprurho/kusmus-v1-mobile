@@ -68,7 +68,7 @@ describe('systemPromptResolver', () => {
       expect(result).toBe('Model default system prompt');
     });
 
-    it('should fallback to model chat template when pal is null', () => {
+    it('should fallback to KUSMUS persona prompt when pal is null', () => {
       const activeModel: Partial<Model> = {
         chatTemplate: {
           systemPrompt: 'Model default system prompt',
@@ -85,19 +85,20 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toBe('Model default system prompt');
+      // It should now return the KUSMUS persona prompt, not the model prompt
+      expect(result).toContain('KUSMUS');
     });
 
-    it('should return empty string when no pal and no model system prompt', () => {
+    it('should return KUSMUS prompt when no pal and no model system prompt', () => {
       const result = resolveSystemPrompt({
         pal: null,
         model: null,
       });
 
-      expect(result).toBe('');
+      expect(result).toContain('KUSMUS');
     });
 
-    it('should return empty string when model has no chat template', () => {
+    it('should return KUSMUS prompt when model has no chat template', () => {
       const activeModel: Partial<Model> = {
         chatTemplate: undefined,
       };
@@ -107,7 +108,7 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toBe('');
+      expect(result).toContain('KUSMUS');
     });
 
     it('should prioritize pal system prompt over model system prompt', () => {
@@ -153,16 +154,18 @@ describe('systemPromptResolver', () => {
       ]);
     });
 
-    it('should return empty array when system prompt is empty', () => {
+    it('should return system message array with KUSMUS prompt when system prompt is empty', () => {
       const result = resolveSystemMessages({
         pal: null,
         model: null,
       });
 
-      expect(result).toEqual([]);
+      expect(result.length).toBe(1);
+      expect(result[0].role).toBe('system');
+      expect(result[0].content).toContain('KUSMUS');
     });
 
-    it('should return empty array when system prompt is whitespace only', () => {
+    it('should return system message array with KUSMUS prompt when model chat template is whitespace only', () => {
       const activeModel: Partial<Model> = {
         chatTemplate: {
           systemPrompt: '   \n\t  ',
@@ -179,7 +182,9 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toEqual([]);
+      expect(result.length).toBe(1);
+      expect(result[0].role).toBe('system');
+      expect(result[0].content).toContain('KUSMUS');
     });
 
     it('should return system message array for parametrized pal', () => {

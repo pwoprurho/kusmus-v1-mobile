@@ -420,6 +420,3 @@ const createTheme = (appTheme: AppTheme): Theme => {
 export const lightTheme = createTheme(AppTheme.Light);
 export const darkTheme = createTheme(AppTheme.Dark);
 export const x1Theme = createTheme(AppTheme.X1);
-
-// KUSMUS V1.0 — Onyx & Volt theme
-export {onyxVoltTheme} from '../kusmus/theme/onyxVoltTheme';

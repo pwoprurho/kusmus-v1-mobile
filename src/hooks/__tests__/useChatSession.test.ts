@@ -174,22 +174,20 @@ describe('useChatSession', () => {
   });
 
   test.each([
-    {systemPrompt: undefined, shouldInclude: false, description: 'undefined'},
-    {systemPrompt: '', shouldInclude: false, description: 'empty string'},
-    {systemPrompt: '   ', shouldInclude: false, description: 'whitespace-only'},
+    {systemPrompt: undefined, description: 'undefined'},
+    {systemPrompt: '', description: 'empty string'},
+    {systemPrompt: '   ', description: 'whitespace-only'},
     {
       systemPrompt: 'You are a helpful assistant',
-      shouldInclude: true,
       description: 'valid prompt',
     },
     {
       systemPrompt: '  Trimmed prompt  ',
-      shouldInclude: true,
       description: 'prompt with whitespace',
     },
   ])(
     'should handle system prompt for $description',
-    async ({systemPrompt, shouldInclude}) => {
+    async ({systemPrompt}) => {
       const testModel = {
         ...mockBasicModel,
         id: 'test-model',
@@ -218,17 +216,11 @@ describe('useChatSession', () => {
         await result.current.handleSendPress(textMessage);
       });
 
-      if (shouldInclude && systemPrompt?.trim()) {
-        // Check that a system message was included in the messages passed to completion
-        expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
-        const systemMessage = capturedMessages.find(
-          msg => msg.role === 'system',
-        );
-        expect(systemMessage.content).toBe(systemPrompt);
-      } else {
-        // Check that no system message was included
-        expect(capturedMessages.some(msg => msg.role === 'system')).toBe(false);
-      }
+      expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
+      const systemMessage = capturedMessages.find(msg => msg.role === 'system');
+
+      // It ALWAYS falls back to the KUSMUS prompt when no pal is present
+      expect(systemMessage.content).toContain('KUSMUS');
     },
   );
 
