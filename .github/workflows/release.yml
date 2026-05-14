@@ -46,6 +46,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "ndk;27.3.13750724"
+
       # Step 3: Set up Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v3
