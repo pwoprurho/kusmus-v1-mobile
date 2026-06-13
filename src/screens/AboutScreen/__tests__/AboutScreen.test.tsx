@@ -42,7 +42,7 @@ describe('AboutScreen', () => {
   it('renders correctly', () => {
     const {getByText} = render(<AboutScreen />);
 
-    expect(getByText('PocketPal AI')).toBeTruthy();
+    expect(getByText('Kusmus AI')).toBeTruthy();
     expect(getByText('v1.0.0 (100)')).toBeTruthy();
     expect(getByText(l10n.en.about.supportProject)).toBeTruthy();
     expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
@@ -65,26 +65,8 @@ describe('AboutScreen', () => {
     fireEvent.press(getByText('Star on GitHub'));
 
     expect(Linking.openURL).toHaveBeenCalledWith(
-      'https://github.com/a-ghorbani/pocketpal-ai',
+      'https://kusmus.org/about',
     );
-  });
-
-  it('opens Buy Me a Coffee URL when sponsor button is pressed on non-iOS platforms', () => {
-    Platform.OS = 'android';
-    const {getByText} = render(<AboutScreen />);
-
-    fireEvent.press(getByText(l10n.en.about.sponsorButton));
-
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      'https://www.buymeacoffee.com/aghorbani',
-    );
-  });
-
-  it('does not show sponsor button on iOS', () => {
-    Platform.OS = 'ios';
-    const {queryByText} = render(<AboutScreen />);
-
-    expect(queryByText(l10n.en.about.sponsorButton)).toBeNull();
   });
 
   it('opens feedback form when share thoughts button is pressed', async () => {

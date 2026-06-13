@@ -143,7 +143,7 @@ export const AboutScreen: React.FC = () => {
             <Button
               mode="outlined"
               onPress={() =>
-                Linking.openURL('https://github.com/pwoprurho/kusmus-v1-mobile')
+                Linking.openURL('https://kusmus.org/about')
               }
               style={styles.actionButton}
               icon={GithubButtonIcon}>
