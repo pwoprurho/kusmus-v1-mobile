@@ -133,7 +133,10 @@ class BrainHubStore {
       }
 
       return {
-        model,
+        model: {
+          ...model,
+          size: storeModel?.size || model.size,
+        },
         status,
         downloadProgress: nativeProgress || 0,
       };

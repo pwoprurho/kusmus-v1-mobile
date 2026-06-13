@@ -55,7 +55,7 @@ export const ModelNotAvailable = observer(
 
     const handleNavigateToModels = () => {
       closeSheet();
-      navigation.navigate('Models');
+      navigation.navigate('Brain Hub');
     };
 
     if (!hasAnyDownloadedModel && !model) {

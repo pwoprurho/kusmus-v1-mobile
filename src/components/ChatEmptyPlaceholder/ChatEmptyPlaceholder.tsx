@@ -32,7 +32,7 @@ export const ChatEmptyPlaceholder = observer(
           description: l10n.components.chatEmptyPlaceholder.noModelsDescription,
           buttonText: l10n.components.chatEmptyPlaceholder.noModelsButton,
           onPress: () => {
-            navigation.navigate('Models');
+            navigation.navigate('Brain Hub');
           },
         };
       }

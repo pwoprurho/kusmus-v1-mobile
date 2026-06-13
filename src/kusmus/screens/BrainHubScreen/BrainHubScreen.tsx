@@ -49,6 +49,11 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
       return;
     }
 
+    if (status === 'downloading') {
+      modelStore.cancelDownload(model.id).catch(console.error);
+      return;
+    }
+
     if (isActive) {
       brainHubStore.releaseElite();
     } else if (isDownloaded) {
@@ -148,6 +153,17 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
         </Text>
       </View>
 
+      {status === 'downloading' && (
+        <View style={{marginBottom: 12}}>
+          <View style={{height: 6, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden'}}>
+            <View style={{height: '100%', backgroundColor: VOLT.primary, width: `${slot.downloadProgress}%`}} />
+          </View>
+          <Text style={{fontSize: 10, fontFamily: 'Inter-Regular', color: TEXT.secondary, marginTop: 4, textAlign: 'right'}}>
+            Downloading... {slot.downloadProgress.toFixed(0)}%
+          </Text>
+        </View>
+      )}
+
       <View style={styles.modelActions}>
         <TouchableOpacity
           style={[
@@ -156,7 +172,9 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
               ? styles.actionBtnRelease
               : isDownloaded
                 ? styles.actionBtnActivate
-                : styles.actionBtnDownload,
+                : status === 'downloading'
+                  ? styles.deleteBtn
+                  : styles.actionBtnDownload,
           ]}
           onPress={handleAction}>
           <Text
@@ -166,9 +184,11 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
                 ? styles.actionBtnTextRelease
                 : isDownloaded
                   ? styles.actionBtnTextActivate
-                  : styles.actionBtnTextDownload,
+                  : status === 'downloading'
+                    ? {color: ALERT.danger}
+                    : styles.actionBtnTextDownload,
             ]}>
-            {isActive ? 'RELEASE' : isDownloaded ? 'ACTIVATE' : 'DOWNLOAD'}
+            {isActive ? 'RELEASE' : isDownloaded ? 'ACTIVATE' : status === 'downloading' ? 'CANCEL' : 'DOWNLOAD'}
           </Text>
         </TouchableOpacity>
 

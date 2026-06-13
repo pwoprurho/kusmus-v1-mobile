@@ -199,7 +199,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Phi-4 Mini — Analyst',
     type: 'Phi',
     capabilities: ['reasoning', 'code', 'math', 'multilingual'],
-    size: 2400000000, // ~2.4GB estimated Q4_K_M
+    size: 2424620000,
     params: 3800000000,
     isDownloaded: false,
     downloadUrl:
@@ -246,7 +246,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Gemma 4 E4B — Creative',
     type: 'Gemma',
     capabilities: ['questionAnswering', 'summarization', 'reasoning'],
-    size: 2500000000, // ~2.5GB estimated Q4_K_M
+    size: 2640000000,
     params: 4000000000,
     isDownloaded: false,
     downloadUrl:
@@ -275,7 +275,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'gemma-4-e4b-it-Q4_K_M.gguf',
       url: 'https://huggingface.co/google/gemma-4-e4b-it-GGUF/resolve/main/gemma-4-e4b-it-Q4_K_M.gguf',
-      size: 2500000000,
+      size: 2640000000,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -295,7 +295,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Ministral 3B — Conversational',
     type: 'Mistral',
     capabilities: ['instructions', 'roleplay', 'multilingual'],
-    size: 2500000000,
+    size: 2410000000,
     params: 3000000000,
     isDownloaded: false,
     downloadUrl:
@@ -311,7 +311,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       ...defaultCompletionParams,
       n_predict: 500,
       temperature: 0.7,
-    },
+      radius: undefined, // removed unused
+    } as any,
     completionSettings: {
       ...defaultCompletionParams,
       n_predict: 500,
@@ -322,7 +323,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'Ministral-3B-Instruct-Q4_K_M.gguf',
       url: 'https://huggingface.co/bartowski/Ministral-3B-Instruct-GGUF/resolve/main/Ministral-3B-Instruct-Q4_K_M.gguf',
-      size: 2500000000,
+      size: 2410000000,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -342,7 +343,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'IBM Granite 3.0 — Corporate',
     type: 'Granite',
     capabilities: ['instructions', 'reasoning', 'code'],
-    size: 2500000000,
+    size: 2040000000,
     params: 3000000000,
     isDownloaded: false,
     downloadUrl:
@@ -370,7 +371,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
       url: 'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-      size: 2500000000,
+      size: 2040000000,
       canFitInStorage: true,
     },
     kusmusMeta: {

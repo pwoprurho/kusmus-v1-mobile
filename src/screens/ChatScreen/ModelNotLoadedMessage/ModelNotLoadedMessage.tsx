@@ -45,7 +45,7 @@ export const ModelNotLoadedMessage: React.FC = () => {
   };
 
   const navigateToModelsPage = () => {
-    navigation.navigate('Models');
+    navigation.navigate('Brain Hub');
   };
 
   const onDismiss = () => {

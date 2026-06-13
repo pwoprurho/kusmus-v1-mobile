@@ -206,6 +206,11 @@ jobs:
             -keypass dummy-ci-password \
             -dname "CN=CI Build, OU=CI, O=PocketPal, L=CI, S=CI, C=US"
 
+      - name: Pre-download KUSMUS Dispatcher model
+        run: |
+          mkdir -p android/app/src/main/assets
+          curl -L "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf" -o android/app/src/main/assets/qwen2.5-0.5b-instruct-q8_0.gguf
+
       - name: Build Android Release
         working-directory: android
         env:

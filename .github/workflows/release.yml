@@ -130,6 +130,11 @@ jobs:
           KUSMUS_API_KEY=${{ secrets.KUSMUS_API_KEY }}
           EOL
 
+      - name: Pre-download KUSMUS Dispatcher model
+        run: |
+          mkdir -p android/app/src/main/assets
+          curl -L "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf" -o android/app/src/main/assets/qwen2.5-0.5b-instruct-q8_0.gguf
+
       # Step 10: Build and upload Android app to Alpha track (includes building APK and Bundle)
       - name: Build and upload Android app
         working-directory: android
