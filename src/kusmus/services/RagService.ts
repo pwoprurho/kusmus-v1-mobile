@@ -2,7 +2,7 @@
  * KUSMUS V1.0 — Sovereign RAG, OCR & Voice Cloning Service
  * Backs Kushub skills for students to ingest folders of PDFs, extract image text, and clone voices.
  */
-import * as RNFS from '@ dr.pogodin/react-native-fs';
+import * as RNFS from '@dr.pogodin/react-native-fs';
 
 export interface RagContextResult {
   success: boolean;
