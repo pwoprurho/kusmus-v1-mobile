@@ -19,10 +19,7 @@ const engineChipKey = {
   system: 'engineChipSystem',
 } as const satisfies Record<EngineId, string>;
 
-// `showSelectedCheck=false` + per-button `minWidth:0` lets the row shrink
-// to fit small screens. Without these RNP forces ~60pt per button, which
-// overflows on iPhone SE width with 6 cells.
-const STEPS_BUTTONS = [1, 2, 3, 5, 10, 20].map(v => ({
+const STEPS_BUTTONS = [1, 2, 3, 5, 10, 20, 30, 50].map(v => ({
   value: String(v),
   label: String(v),
   style: {minWidth: 0},

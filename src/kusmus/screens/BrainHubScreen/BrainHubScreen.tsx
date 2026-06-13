@@ -36,7 +36,19 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
   const isDownloaded = status === 'ready' || status === 'active';
   const isActive = status === 'active';
 
+  const isDispatcher = model.kusmusMeta.kusmusRole === 'dispatcher';
+
   const handleAction = () => {
+    if (isDispatcher) {
+      const {dispatcherService} = require('../../services/DispatcherService');
+      if (isActive) {
+        dispatcherService.release().catch(console.error);
+      } else {
+        dispatcherService.initialize().catch(console.error);
+      }
+      return;
+    }
+
     if (isActive) {
       brainHubStore.releaseElite();
     } else if (isDownloaded) {
@@ -75,6 +87,7 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
   };
 
   const handleDelete = () => {
+    if (isDispatcher) return;
     Alert.alert(
       'Delete Model',
       `Remove ${model.name}? The GGUF file will be deleted from device storage.`,
@@ -153,7 +166,7 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
           </Text>
         </TouchableOpacity>
 
-        {isDownloaded && !isActive && (
+        {isDownloaded && !isActive && !isDispatcher && (
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
             <Text style={styles.deleteBtnText}>DELETE</Text>
           </TouchableOpacity>

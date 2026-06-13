@@ -6,6 +6,8 @@ import {Model, ModelOrigin} from '../../utils/types';
 import {chatTemplates} from '../../utils/chat';
 import {defaultCompletionParams} from '../../utils/completionSettingsVersions';
 
+import {KusmusModel} from './elite7Models';
+
 /**
  * The Resident Dispatcher — Qwen 2.5 0.5B
  *
@@ -17,7 +19,7 @@ import {defaultCompletionParams} from '../../utils/completionSettingsVersions';
  *
  * At ~350MB, it fits comfortably alongside any Elite 7 model.
  */
-export const DISPATCHER_MODEL: Model = {
+export const DISPATCHER_MODEL: KusmusModel = {
   id: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q8_0.gguf',
   author: 'Qwen',
   repo: 'Qwen2.5-0.5B-Instruct-GGUF',
@@ -26,14 +28,20 @@ export const DISPATCHER_MODEL: Model = {
   capabilities: ['instructions', 'multilingual'],
   size: 531000000, // ~531 MB Q8_0
   params: 494032768,
-  isDownloaded: false,
+  isDownloaded: true,
   downloadUrl:
     'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
   hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF',
-  progress: 0,
+  progress: 1,
   filename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
   isLocal: false,
   origin: ModelOrigin.PRESET,
+  kusmusMeta: {
+    kusmusRole: 'dispatcher',
+    roleDescription: 'Resident Dispatcher. Handles routing, intent classification, and quick responses.',
+    priority: 0,
+    minRAM_GB: 1,
+  },
   defaultChatTemplate: {...chatTemplates.qwen25},
   chatTemplate: chatTemplates.qwen25,
   defaultCompletionSettings: {

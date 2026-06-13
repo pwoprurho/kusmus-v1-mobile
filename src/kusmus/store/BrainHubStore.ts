@@ -99,34 +99,37 @@ class BrainHubStore {
   get modelSlots(): ModelSlot[] {
     const {modelStore} = require('../../store'); // Lazy import to avoid circular dep issues
 
-    return ELITE_7_MODELS.map(model => {
+    const allModels = [DISPATCHER_MODEL, ...ELITE_7_MODELS];
+    return allModels.map(model => {
+      const isDispatcher = model.id === DISPATCHER_MODEL.id;
+
       // Find the model in PocketPal's modelStore to check true native state
       const storeModel = modelStore.models.find((m: any) => m.id === model.id);
 
-      const isDownloading = modelStore.isDownloading(model.id);
+      const isDownloading = !isDispatcher && modelStore.isDownloading(model.id);
       const nativeProgress = isDownloading
         ? modelStore.getDownloadProgress(model.id)
-        : 0;
+        : (isDispatcher ? 1 : 0);
 
-      const isDownloaded = storeModel
+      const isDownloaded = isDispatcher || (storeModel
         ? storeModel.isDownloaded
-        : this.downloadedModelIds.includes(model.id);
-      const isActive = model.kusmusMeta.kusmusRole === this.activeEliteRole;
+        : this.downloadedModelIds.includes(model.id));
+
+      const isActive = isDispatcher 
+        ? this.isDispatcherLoaded 
+        : model.kusmusMeta.kusmusRole === this.activeEliteRole;
 
       let status: ModelSlotStatus = 'available';
-      if (isActive && this.activeEliteStatus === 'active') {
+      if (isDispatcher) {
+        status = this.dispatcherStatus === 'active' ? 'active' : (this.dispatcherStatus === 'loading' ? 'loading' : 'ready');
+      } else if (isActive && this.activeEliteStatus === 'active') {
         status = 'active';
       } else if (isActive && this.activeEliteStatus === 'loading') {
-        status = 'loading'; // Using 'loading' instead of 'downloading' for context init
+        status = 'loading';
       } else if (isDownloading) {
         status = 'downloading';
       } else if (isDownloaded) {
         status = 'ready';
-      }
-
-      // Keep our persistant list in sync
-      if (isDownloaded && !this.downloadedModelIds.includes(model.id)) {
-        // We can't mutate inside a computed directly, but this is handled by ModelStore syncing later
       }
 
       return {

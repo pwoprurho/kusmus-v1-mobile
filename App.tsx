@@ -80,10 +80,17 @@ const App = observer(() => {
     });
   }, []);
 
-  // Initialize KUSMUS BrainHub into PocketPal's ecosystem
+  // Initialize KUSMUS BrainHub into PocketPal's ecosystem & start metrics tracking
   React.useEffect(() => {
     const {initializeBrainHubWithPocketPal} = require('./src/kusmus/store/initBrainHub');
     initializeBrainHubWithPocketPal();
+
+    const {systemHealthService} = require('./src/kusmus/services/SystemHealthService');
+    systemHealthService.start();
+
+    return () => {
+      systemHealthService.stop();
+    };
   }, []);
 
   return (
@@ -117,24 +124,6 @@ const App = observer(() => {
                       component={gestureHandlerRootHOC(ChatScreen)}
                       options={{
                         headerShown: false,
-                      }}
-                    />
-                    <Drawer.Screen
-                      name={ROUTES.PALS}
-                      component={gestureHandlerRootHOC(PalsScreen)}
-                      options={{
-                        headerRight: () => <PalHeaderRight />,
-                        headerStyle: styles.headerWithoutDivider,
-                        title: currentL10n.screenTitles.pals,
-                      }}
-                    />
-                    <Drawer.Screen
-                      name={ROUTES.MODELS}
-                      component={gestureHandlerRootHOC(ModelsScreen)}
-                      options={{
-                        headerRight: () => <ModelsHeaderRight />,
-                        headerStyle: styles.headerWithoutDivider,
-                        title: currentL10n.screenTitles.models,
                       }}
                     />
                     <Drawer.Screen

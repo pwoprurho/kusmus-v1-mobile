@@ -49,7 +49,7 @@ export const SkillExecutionCard: React.FC<SkillExecutionCardProps> = ({
           </Text>
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>OPENCLAW V1.0</Text>
+          <Text style={styles.badgeText}>KUSHUB V1.0</Text>
         </View>
       </View>
 

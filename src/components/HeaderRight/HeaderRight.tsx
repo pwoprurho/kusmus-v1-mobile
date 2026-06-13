@@ -33,8 +33,12 @@ import {
 import {RenameModal, UsageStats} from '..';
 import {ChatGenerationSettingsSheet} from '..';
 
+import {useNavigation} from '@react-navigation/native';
+import {ROUTES} from '../../utils/navigationConstants';
+
 export const HeaderRight: React.FC = observer(() => {
   const theme = useTheme();
+  const navigation = useNavigation<any>();
   const [menuVisible, setMenuVisible] = React.useState(false);
   const [renameModalVisible, setRenameModalVisible] = React.useState(false);
   const [chatGenerationSettingsVisible, setChatGenerationSettingsVisible] =
@@ -171,31 +175,10 @@ export const HeaderRight: React.FC = observer(() => {
           leadingIcon={() => <SettingsIcon stroke={theme.colors.primary} />}
         />
         <Menu.Item
-          disabled={models.length === 0}
-          submenu={models.map(model => (
-            <Menu.Item
-              label={
-                model.origin === ModelOrigin.REMOTE
-                  ? `${model.name} (${model.serverName})`
-                  : model.name
-              }
-              onPress={() => onSelectModel(model)}
-              key={model.id}
-              selectable
-              selected={model.id === activeModelId}
-              leadingIcon={
-                model.origin === ModelOrigin.REMOTE
-                  ? () => (
-                      <Icon
-                        source="cloud-outline"
-                        size={16}
-                        color={theme.colors.secondary}
-                      />
-                    )
-                  : undefined
-              }
-            />
-          ))}
+          onPress={() => {
+            closeMenu();
+            navigation.navigate(ROUTES.KUSMUS_BRAIN_HUB);
+          }}
           label={l10n.components.headerRight.model}
           leadingIcon={() => <GridIcon stroke={theme.colors.primary} />}
         />

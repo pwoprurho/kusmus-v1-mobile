@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>PocketPal</string>
+	<string>Kusmus AI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -34,10 +34,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.pocketpalai.deeplink</string>
+			<string>org.kusmus.ai.deeplink</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>pocketpal</string>
+				<string>kusmus</string>
 			</array>
 		</dict>
 	</array>

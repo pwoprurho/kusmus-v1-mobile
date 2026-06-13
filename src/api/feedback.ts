@@ -1,8 +1,6 @@
-import {Platform} from 'react-native';
-
+import {Linking, Platform} from 'react-native';
 import axios from 'axios';
 import DeviceInfo from 'react-native-device-info';
-
 import {urls} from '../config';
 import {feedbackStore} from '../store';
 import {
@@ -21,6 +19,22 @@ type FeedbackData = {
   usageFrequency: string;
   appFeedbackId: string;
 };
+
+export async function submitFeedbackViaEmail(
+  feedbackData: Omit<FeedbackData, 'appFeedbackId'>,
+): Promise<void> {
+  const subject = encodeURIComponent('Kusmus AI Feedback');
+  const body = encodeURIComponent(
+    `Use Case: ${feedbackData.useCase}\n\nFeature Requests: ${feedbackData.featureRequests}\n\nGeneral Feedback: ${feedbackData.generalFeedback}\n\nUsage Frequency: ${feedbackData.usageFrequency}`,
+  );
+  const url = `mailto:akporurho@proton.me?subject=${subject}&body=${body}`;
+  try {
+    await Linking.openURL(url);
+  } catch (e) {
+    console.error('Failed to open email client:', e);
+    throw new Error('Could not open email client. Please mail akporurho@proton.me directly.');
+  }
+}
 
 export type ContentReportData = {
   category: string;
@@ -167,12 +181,15 @@ export async function submitFeedback(
       await initializeAppCheck();
       appCheckToken = await getAppCheckToken();
     } catch (error) {
-      console.error('App Check error:', error);
-      throw new AppCheckError(errMessage);
+      console.error('App Check error, falling back to email:', error);
+      await submitFeedbackViaEmail(feedbackData);
+      return {message: 'Email client opened.'};
     }
 
     if (!appCheckToken) {
-      throw new AppCheckError(errMessage);
+      console.warn('App Check token missing, falling back to email');
+      await submitFeedbackViaEmail(feedbackData);
+      return {message: 'Email client opened.'};
     }
 
     try {

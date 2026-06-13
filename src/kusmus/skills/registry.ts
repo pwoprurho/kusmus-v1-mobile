@@ -11,11 +11,11 @@ export interface KushubSkill {
   icon: string;
   version: string;
   source: string; // repo path
-  schema: OpenClawSchema;
+  schema: KusHubSchema;
   isInstalled: boolean;
 }
 
-export interface OpenClawSchema {
+export interface KusHubSchema {
   name: string;
   description: string;
   parameters: {
@@ -537,6 +537,105 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       returns: {
         type: 'object',
         description: 'Status of the tool creation and registration',
+      },
+    },
+  },
+  {
+    id: 'pdf_rag_ingest',
+    name: 'Sovereign PDF RAG Reader',
+    category: 'Intelligence',
+    description:
+      'Point to a local folder or upload a PDF to extract knowledge chunks and execute RAG search for the SLM model.',
+    icon: '📄',
+    version: '1.0.0',
+    source: 'kusmus/rag',
+    isInstalled: true,
+    schema: {
+      name: 'pdf_rag_ingest',
+      description: 'Ingest PDF documents from a folder or file path and query them',
+      parameters: {
+        type: 'object',
+        properties: {
+          folder_path: {
+            type: 'string',
+            description: 'Absolute path to folder containing PDFs',
+          },
+          file_uri: {
+            type: 'string',
+            description: 'Direct file URI of uploaded PDF',
+          },
+          query: {
+            type: 'string',
+            description: 'The search query or student question',
+          },
+        },
+        required: ['query'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Relevant search context retrieved from the PDFs',
+      },
+    },
+  },
+  {
+    id: 'image_ocr_extract',
+    name: 'Sovereign Image OCR Reader',
+    category: 'Intelligence',
+    description:
+      'Extract printed or handwritten text from uploaded images/screenshots and feed it to the specialist.',
+    icon: '📷',
+    version: '1.0.0',
+    source: 'kusmus/ocr',
+    isInstalled: true,
+    schema: {
+      name: 'image_ocr_extract',
+      description: 'Run OCR extraction on an image file path',
+      parameters: {
+        type: 'object',
+        properties: {
+          image_uri: {
+            type: 'string',
+            description: 'The local URI or path to the image file',
+          },
+        },
+        required: ['image_uri'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Extracted raw text content',
+      },
+    },
+  },
+  {
+    id: 'voice_cloning_profile',
+    name: 'Sovereign Voice Cloner',
+    category: 'Intelligence',
+    description:
+      'Clone reference voice style vectors from short audio clips to customize the TTS engine voice profile.',
+    icon: '🗣️',
+    version: '1.0.0',
+    source: 'kusmus/cloner',
+    isInstalled: true,
+    schema: {
+      name: 'clone_user_voice',
+      description: 'Load an audio reference file and generate a voice cloning profile',
+      parameters: {
+        type: 'object',
+        properties: {
+          audio_uri: {
+            type: 'string',
+            description: 'Path to user recorded audio file (WAV format)',
+          },
+          voice_name: {
+            type: 'string',
+            description: 'Desired display name for the cloned voice',
+          },
+        },
+        required: ['audio_uri', 'voice_name'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Status of cloning profile output',
       },
     },
   },
