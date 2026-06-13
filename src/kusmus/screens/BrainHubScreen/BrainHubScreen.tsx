@@ -53,8 +53,14 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
       brainHubStore.releaseElite();
     } else if (isDownloaded) {
       brainHubStore.setActiveElite(model.kusmusMeta.kusmusRole);
-      // In Phase 2, this will trigger actual model context init via ModelStore
-      setTimeout(() => brainHubStore.setEliteActive(), 1500);
+      modelStore.initContext(model)
+        .then(() => {
+          brainHubStore.setEliteActive();
+        })
+        .catch(err => {
+          console.error('[BrainHub] Failed to initialize model context:', err);
+          brainHubStore.setEliteError();
+        });
     } else {
       // Check budget before download
       if (!brainHubStore.canDownloadModel(model)) {

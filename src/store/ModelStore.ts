@@ -555,9 +555,9 @@ class ModelStore {
   };
 
   mergeModelLists = () => {
-    // Start with persisted models, but filter out non-downloaded preset models
+    // Start with persisted models, but filter out non-downloaded preset models (except KUSMUS models)
     const mergedModels = [...this.models].filter(
-      model => model.origin !== ModelOrigin.PRESET || model.isDownloaded,
+      model => model.origin !== ModelOrigin.PRESET || model.isDownloaded || (model as any).kusmusMeta,
     );
 
     // Handle PRESET models using defaultModels as reference
