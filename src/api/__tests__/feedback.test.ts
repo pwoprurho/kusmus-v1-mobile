@@ -117,12 +117,12 @@ describe('submitFeedback', () => {
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
 
-  it('should throw AppCheckError when AppCheck token is not available', async () => {
+  it('should fallback to email when AppCheck token is not available', async () => {
     mockedUtils.getAppCheckToken.mockResolvedValue('');
 
-    await expect(submitFeedback(mockFeedbackData)).rejects.toThrowError(
-      utils.AppCheckError,
-    );
+    await expect(submitFeedback(mockFeedbackData)).resolves.toEqual({
+      message: 'Email client opened.',
+    });
 
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
@@ -202,33 +202,33 @@ describe('submitFeedback', () => {
     );
   });
 
-  it('should handle AppCheck initialization errors', async () => {
-    mockedUtils.initializeAppCheck.mockImplementation(() => {
+  it('should fallback to email on AppCheck initialization errors', async () => {
+    mockedUtils.initializeAppCheck.mockImplementationOnce(() => {
       throw new Error('AppCheck init error');
     });
 
-    await expect(submitFeedback(mockFeedbackData)).rejects.toThrowError(
-      utils.AppCheckError,
-    );
+    await expect(submitFeedback(mockFeedbackData)).resolves.toEqual({
+      message: 'Email client opened.',
+    });
   });
 
-  it('should propagate unknown errors', async () => {
+  it('should propagate unknown errors from API call', async () => {
     const unknownError = new Error('Unknown error');
     mockedAxios.post.mockRejectedValue(unknownError);
     mockedAxios.isAxiosError.mockReturnValue(false);
 
     await expect(submitFeedback(mockFeedbackData)).rejects.toThrow(
-      'App verification failed. Feedback submission is only available for official builds from Apple App Store.',
+      'Failed to submit feedback: Unknown error',
     );
   });
 
-  it('should handle different platform messages', async () => {
+  it('should fallback to email for different platform messages', async () => {
     Platform.OS = 'android';
     mockedUtils.getAppCheckToken.mockResolvedValue('');
 
-    await expect(submitFeedback(mockFeedbackData)).rejects.toThrowError(
-      utils.AppCheckError,
-    );
+    await expect(submitFeedback(mockFeedbackData)).resolves.toEqual({
+      message: 'Email client opened.',
+    });
   });
 });
 
@@ -356,7 +356,7 @@ describe('submitContentReport', () => {
   });
 
   it('should handle AppCheck initialization errors', async () => {
-    mockedUtils.initializeAppCheck.mockImplementation(() => {
+    mockedUtils.initializeAppCheck.mockImplementationOnce(() => {
       throw new Error('AppCheck init error');
     });
 

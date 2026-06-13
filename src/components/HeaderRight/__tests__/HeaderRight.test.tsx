@@ -31,6 +31,12 @@ jest.mock(
   }),
 );
 
+jest.mock('@react-navigation/core', () => ({
+  useNavigation: () => ({
+    navigate: jest.fn(),
+  }),
+}));
+
 const renderWithI18n = (ui: React.ReactElement) => {
   return render(
     <L10nContext.Provider value={l10n.en as any}>{ui}</L10nContext.Provider>,
