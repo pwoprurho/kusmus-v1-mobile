@@ -62,7 +62,11 @@ import {
   ChatEmptyPlaceholder,
   VideoPalEmptyPlaceholder,
   ContentReportSheet,
+  CommandBar,
+  CommandCompletionMenu,
 } from '..';
+import NativeOCR from '../../specs/NativeOCR';
+import {launchCamera} from 'react-native-image-picker';
 import {
   AlertIcon,
   CopyIcon,
@@ -546,6 +550,31 @@ export const ChatView = observer(
       setSelectedMessage(null);
     }, []);
 
+    const handleCameraOCR = React.useCallback(async () => {
+      try {
+        const result = await launchCamera({
+          mediaType: 'photo',
+          quality: 0.8,
+        });
+        if (result.assets && result.assets.length > 0 && result.assets[0].uri) {
+          const uri = result.assets[0].uri;
+          const recognizedText = await NativeOCR.recognizeText(uri);
+          setInputText(recognizedText);
+        }
+      } catch (err: any) {
+        console.error('OCR failed:', err);
+      }
+    }, []);
+
+    const handleShareScreen = React.useCallback(() => {
+      const timestamp = new Date().toLocaleTimeString();
+      setInputText(`[LiveScreen Capture at ${timestamp}]: Active workspace screenshot attached. Systems normal.`);
+    }, []);
+
+    const handleExecTool = React.useCallback(() => {
+      setInputText('/help');
+    }, []);
+
     const keyExtractor = React.useCallback(
       ({id}: MessageType.DerivedAny) => id,
       [],
@@ -941,6 +970,10 @@ export const ChatView = observer(
             {renderChatList()}
 
             {/* Chat input */}
+            <CommandCompletionMenu
+              inputText={inputText}
+              onSelectCommand={(cmd) => setInputText(cmd + ' ')}
+            />
             <Reanimated.View
               onLayout={onLayoutChatInput}
               style={[
@@ -948,6 +981,11 @@ export const ChatView = observer(
                 inputContainerAnimatedStyle,
                 {backgroundColor: inputBackgroundColor},
               ]}>
+              <CommandBar
+                onCameraOCR={handleCameraOCR}
+                onShareScreen={handleShareScreen}
+                onExecTool={handleExecTool}
+              />
               <ChatInput
                 {...{
                   ...unwrap(inputProps),

@@ -418,6 +418,13 @@ export type RootDrawerParamList = {
   Chat: undefined;
   Models: undefined;
   Settings: undefined;
+  'Brain Hub': undefined;
+  Kushub: undefined;
+  Skills: undefined;
+  Hive: undefined;
+  Personas: undefined;
+  'Sovereign Onboarding': undefined;
+  'KUSMUS Dashboard': undefined;
 };
 
 export type TokenNativeEvent = {

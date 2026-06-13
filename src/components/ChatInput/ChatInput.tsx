@@ -509,7 +509,7 @@ export const ChatInput = observer(
                     },
                   ]}
                   onPress={onPalBtnPress}
-                  accessibilityLabel="Select Pal"
+                  accessibilityLabel="Select Brain Hub"
                   accessibilityRole="button">
                   <Animated.View
                     style={{
@@ -528,7 +528,7 @@ export const ChatInput = observer(
                         color: onSurfaceColor,
                       },
                     ]}>
-                    Pal:{' '}
+                    Brain Hub:{' '}
                     <Text
                       style={[
                         styles.palNameValueCompact,

@@ -3,6 +3,7 @@ import React, {useRef} from 'react';
 import {toJS, runInAction} from 'mobx';
 
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
+import {skillRunner} from '../kusmus/services/SkillRunner';
 
 import {randId} from '../utils';
 import {L10nContext} from '../utils';
@@ -189,6 +190,82 @@ export const useChatSession = (
   };
 
   const handleSendPress = async (message: MessageType.PartialText) => {
+    // Intercept slash commands
+    if (message.text.startsWith('/')) {
+      const trimmed = message.text.trim();
+      
+      // Add user message to UI
+      const textMessage: MessageType.Text = {
+        author: user,
+        createdAt: Date.now(),
+        id: '', // Will be set by the database
+        text: message.text,
+        type: 'text',
+        imageUris: message.imageUris,
+        metadata: {
+          contextId: 'system',
+          conversationId: conversationIdRef.current,
+          copyable: true,
+        },
+      };
+      await addMessage(textMessage);
+      
+      modelStore.setInferencing(true);
+      chatSessionStore.setIsGenerating(true);
+      
+      let reply = '';
+      try {
+        if (trimmed.startsWith('/rag ')) {
+          const query = trimmed.substring(5);
+          const result = await skillRunner.runSkill('pdf_rag_ingest', { query });
+          reply = result.success ? `[RAG System Result]\n${result.data}` : `[RAG Error]\n${result.error}`;
+        } else if (trimmed.startsWith('/python ')) {
+          const code = trimmed.substring(8);
+          const result = await skillRunner.runSkill('python_interpreter', { code });
+          reply = result.success ? `[Python Console Output]\n${JSON.stringify(result.data, null, 2)}` : `[Python Error]\n${result.error}`;
+        } else if (trimmed === '/ocr') {
+          reply = "To run OCR, click the 'Camera OCR' button in the toolbar, or type `/ocr` and attach an image.";
+        } else if (trimmed.startsWith('/ocr ')) {
+          const imgUri = message.imageUris && message.imageUris.length > 0 ? message.imageUris[0] : trimmed.substring(5).trim();
+          if (imgUri) {
+            const result = await skillRunner.runSkill('image_ocr_extract', { image_uri: imgUri });
+            reply = result.success ? `[OCR Result]\n${result.data}` : `[OCR Error]\n${result.error}`;
+          } else {
+            reply = "Please attach an image or provide an image URI after /ocr command.";
+          }
+        } else if (trimmed === '/help') {
+          reply = `[Active Agent Capabilities]
+Available offline commands:
+- /rag <query> : Run Retrieval-Augmented Generation on local university lecture notes/PDF files.
+- /python <code> : Execute local Python scripts via embedded interpreter.
+- /ocr : Extract printed/handwritten text from an image natively.
+- /help : View active agent workspace capabilities.`;
+        } else {
+          reply = `Unknown command: ${trimmed}. Type /help to list available offline commands.`;
+        }
+      } catch (err: any) {
+        reply = `Error executing command: ${err.message}`;
+      }
+      
+      const assistantMessage: MessageType.Text = {
+        author: assistant,
+        createdAt: Date.now(),
+        id: '',
+        text: reply,
+        type: 'text',
+        metadata: {
+          contextId: 'system',
+          conversationId: conversationIdRef.current,
+          copyable: true,
+        },
+      };
+      await chatSessionStore.addMessageToCurrentSession(assistantMessage);
+      
+      modelStore.setInferencing(false);
+      chatSessionStore.setIsGenerating(false);
+      return;
+    }
+
     // Guard on engine instead of context -- supports both local and remote models
     const engine = modelStore.engine;
     if (!engine) {

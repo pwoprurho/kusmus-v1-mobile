@@ -86,17 +86,14 @@ export const ChatPalModelPickerSheet = observer(
       () => [
         {
           id: 'pals' as Tab,
-          label: l10n.components.chatPalModelPickerSheet.palsTab,
+          label: 'Brain Hub Specialists',
         },
         {
           id: 'models' as Tab,
-          label: l10n.components.chatPalModelPickerSheet.modelsTab,
+          label: 'Brain Hub Models',
         },
       ],
-      [
-        l10n.components.chatPalModelPickerSheet.palsTab,
-        l10n.components.chatPalModelPickerSheet.modelsTab,
-      ],
+      [],
     );
 
     // Dismiss keyboard when sheet becomes visible

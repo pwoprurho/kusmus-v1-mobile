@@ -60,7 +60,7 @@ describe('ModelNotLoadedMessage', () => {
 
     fireEvent.press(getByText(l10n.en.chat.goToModels));
 
-    expect(mockNavigate).toHaveBeenCalledWith('Models');
+    expect(mockNavigate).toHaveBeenCalledWith('Brain Hub');
   });
 
   it('loads last used model when available', async () => {

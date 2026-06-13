@@ -60,3 +60,6 @@ export * from './MemoryRequirement';
 export * from './MemorySnapshotTrigger';
 export * from './RemoteModelSheet';
 export * from './ServerDetailsSheet';
+export * from './CommandBar/CommandBar';
+export * from './CommandBar/CommandCompletionMenu';
+

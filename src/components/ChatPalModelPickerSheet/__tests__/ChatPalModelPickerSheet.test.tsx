@@ -205,10 +205,10 @@ describe('ChatPalModelPickerSheet', () => {
     );
 
     expect(
-      getByText(l10n.en.components.chatPalModelPickerSheet.modelsTab),
+      getByText('Brain Hub Models'),
     ).toBeTruthy();
     expect(
-      getByText(l10n.en.components.chatPalModelPickerSheet.palsTab),
+      getByText('Brain Hub Specialists'),
     ).toBeTruthy();
   });
 
@@ -222,7 +222,7 @@ describe('ChatPalModelPickerSheet', () => {
     );
 
     const palsTab = getByText(
-      l10n.en.components.chatPalModelPickerSheet.palsTab,
+      'Brain Hub Specialists',
     );
     fireEvent.press(palsTab);
 
@@ -261,7 +261,7 @@ describe('ChatPalModelPickerSheet', () => {
 
     // Switch to pals tab first
     const palsTab = getByText(
-      l10n.en.components.chatPalModelPickerSheet.palsTab,
+      'Brain Hub Specialists',
     );
     fireEvent.press(palsTab);
 
@@ -287,7 +287,7 @@ describe('ChatPalModelPickerSheet', () => {
 
     // Switch to pals tab
     const palsTab = getByText(
-      l10n.en.components.chatPalModelPickerSheet.palsTab,
+      'Brain Hub Specialists',
     );
     fireEvent.press(palsTab);
 
