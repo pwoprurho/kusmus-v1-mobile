@@ -28,17 +28,13 @@ try {
 
   if (failed.length > 0) {
     console.log('\n======================================================================');
-    console.log(' ❌  DETAILED SUMMARY OF FAILED JEST TESTS (LISTED AT THE BOTTOM)');
+    console.log(' ❌  SUMMARY OF FAILED TESTS');
     console.log('======================================================================\n');
     
     failed.forEach((f, idx) => {
-      console.log(`[${idx + 1}] 📄 Test Suite: ${f.suite}`);
-      console.log(`    🛑 Test Name:  ${f.title}`);
-      console.log('    🚨 Failure Details:');
-      console.log(f.messages.split('\n').map(line => '      ' + line).join('\n'));
-      console.log('\n----------------------------------------------------------------------\n');
+      console.log(`[${idx + 1}] ${f.suite} -> ${f.title}`);
     });
-    console.log(`Total: ${failed.length} failed tests.`);
+    console.log(`\nTotal: ${failed.length} failed tests.`);
   } else {
     console.log('All tests passed successfully.');
   }
