@@ -217,7 +217,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/Kusmus-AI.apk
 
   # Job for iOS build
   build-ios:
@@ -354,8 +354,11 @@ jobs:
             exit $EXIT_CODE
           fi
 
+      - name: Rename iOS App
+        run: mv ios/build/Build/Products/Release-iphonesimulator/PocketPal.app ios/build/Build/Products/Release-iphonesimulator/Kusmus-AI.app
+
       - name: Upload iOS App
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-app
-          path: ios/build/Build/Products/Release-iphonesimulator/PocketPal.app
+          name: Kusmus-AI-iOS
+          path: ios/build/Build/Products/Release-iphonesimulator/Kusmus-AI.app
