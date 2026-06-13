@@ -99,7 +99,10 @@ jobs:
 
       # Step 6: Run unit tests (Jest)
       - name: Run unit tests
-        run: yarn test --coverage
+        run: |
+          yarn test --coverage --json --outputFile=test-results.json || TEST_EXIT=$?
+          node scripts/print-failed-tests.js
+          if [ -n "$TEST_EXIT" ]; then exit $TEST_EXIT; fi
 
   # Job for Android build
   build-android:
