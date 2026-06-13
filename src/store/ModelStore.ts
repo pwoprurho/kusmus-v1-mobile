@@ -996,7 +996,7 @@ class ModelStore {
 
     try {
       const destinationPath = await this.getModelFullPath(model);
-      const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
+      const authToken = hfStore.shouldUseToken ? hfStore.activeToken : null;
       await downloadManager.startDownload(model, destinationPath, authToken);
 
       // For vision models, automatically download the projection model

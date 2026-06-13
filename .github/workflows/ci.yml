@@ -335,6 +335,7 @@ jobs:
             -scheme PocketPal \
             -configuration Release \
             -sdk iphonesimulator \
+            -derivedDataPath build \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -349,3 +350,9 @@ jobs:
             echo "::endgroup::"
             exit $EXIT_CODE
           fi
+
+      - name: Upload iOS App
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: ios/build/Build/Products/Release-iphonesimulator/PocketPal.app

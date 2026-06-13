@@ -73,8 +73,20 @@ class HFStore {
     }
   }
 
+  get activeToken(): string | null {
+    if (this.hfToken && this.hfToken.trim().length > 0) {
+      return this.hfToken;
+    }
+    try {
+      const Config = require('react-native-config').default;
+      return Config.HF_ACCESS_TOKEN || null;
+    } catch {
+      return null;
+    }
+  }
+
   get isTokenPresent(): boolean {
-    return !!this.hfToken && this.hfToken.trim().length > 0;
+    return !!this.activeToken;
   }
 
   get shouldUseToken(): boolean {
@@ -163,7 +175,7 @@ class HFStore {
   // such as number of parameters, context length, chat template, etc.
   async fetchAndSetGGUFSpecs(modelId: string) {
     try {
-      const authToken = this.shouldUseToken ? this.hfToken : null;
+      const authToken = this.shouldUseToken ? this.activeToken : null;
       const specs = await fetchGGUFSpecs(modelId, authToken);
       const model = this.models.find(m => m.id === modelId);
       if (model) {
@@ -211,7 +223,7 @@ class HFStore {
   async fetchModelFileDetails(modelId: string) {
     try {
       console.log('Fetching model file details for', modelId);
-      const authToken = this.shouldUseToken ? this.hfToken : null;
+      const authToken = this.shouldUseToken ? this.activeToken : null;
       const fileDetails = await fetchModelFilesDetails(modelId, authToken);
       const model = this.models.find(m => m.id === modelId);
 
@@ -308,7 +320,7 @@ class HFStore {
     this.lastFetchMoreAttempt = 0;
 
     try {
-      const authToken = this.shouldUseToken ? this.hfToken : null;
+      const authToken = this.shouldUseToken ? this.activeToken : null;
       const sortParams = this.getSortParams();
 
       const {models, nextLink} = await fetchModels({
@@ -373,7 +385,7 @@ class HFStore {
     this.error = null;
 
     try {
-      const authToken = this.shouldUseToken ? this.hfToken : null;
+      const authToken = this.shouldUseToken ? this.activeToken : null;
       const {models, nextLink} = await fetchModels({
         nextPageUrl: this.nextPageLink,
         authToken: authToken,
