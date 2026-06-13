@@ -5,7 +5,7 @@ import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import com.facebook.react.uimanager.DisplayMetricsHolder
-import androidx.core.view.WindowCompat   // for edge-to-edge pre API 35
+import androidx.activity.enableEdgeToEdge
 import android.content.res.Configuration
 import android.os.Bundle
 
@@ -33,7 +33,7 @@ class MainActivity : ReactActivity() {
 
       fixExternalDisplayDensity()
 
-      WindowCompat.enableEdgeToEdge(window)  // enable E2E pre-Android 15
+      enableEdgeToEdge()
     // Optional: fully transparent nav bar (can reduce contrast on 3-button nav)
     // window.isNavigationBarContrastEnforced = false
   }
