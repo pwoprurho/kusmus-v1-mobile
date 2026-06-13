@@ -100,3 +100,8 @@ android_build_log*.txt
 hs_err_pid*.log
 replay_pid*.log
 test_report*.txt
+
+# KUSMUS Roadmap / Plans
+combined_ota_firewall_rag_plan.md
+future_updates_priority_list.md
+combined_ota_firewall_rag_plan.md
