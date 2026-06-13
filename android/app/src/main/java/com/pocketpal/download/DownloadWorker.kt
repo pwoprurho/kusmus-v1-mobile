@@ -20,6 +20,9 @@ class DownloadWorker(
 
     private val downloadDao = DownloadDatabase.getInstance(context).downloadDao()
     private val client = OkHttpClient.Builder()
+        .connectTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
+        .readTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
+        .writeTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
         .addInterceptor(ProgressInterceptor())
         .build()
     private var lastProgressUpdate = 0L

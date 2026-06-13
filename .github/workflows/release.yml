@@ -149,7 +149,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: android/app/build/outputs/apk/release/Kusmus-AI.apk
           tag_name: "v${{ env.VERSION }}"
           name: "Release v${{ env.VERSION }}"
           draft: false
@@ -274,3 +274,13 @@ jobs:
           path: ios/build/PocketPal.app.dSYM.zip
           retention-days: 90
           if-no-files-found: warn
+
+      # Step 11: Upload iOS IPA to GitHub Release
+      - name: Upload iOS IPA to GitHub Release
+        if: always() && steps.version.outputs.marketing_version != ''
+        uses: softprops/action-gh-release@v1
+        with:
+          files: ios/build/*.ipa
+          tag_name: "v${{ steps.version.outputs.marketing_version }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -6,6 +6,7 @@ import {getSkillById} from '../skills/registry';
 import {nativeIntentService} from './NativeIntentService';
 import {pythonBridgeService} from './PythonBridgeService';
 import {contextModeService} from './ContextModeService';
+import {ragService} from './RagService';
 
 export interface SkillResult {
   success: boolean;
@@ -171,9 +172,46 @@ class SkillRunner {
         return this.runRealEstateROI(params);
       case 'brand-logic':
         return this.runBrandLogic(params);
+      case 'pdf_rag_ingest':
+        return this.runPdfRag(params);
+      case 'image_ocr_extract':
+        return this.runImageOcr(params);
+      case 'voice_cloning_profile':
+        return this.runVoiceCloning(params);
       default:
         return {success: false, error: 'Skill implementation pending.'};
     }
+  }
+
+  private async runPdfRag(params: any): Promise<SkillResult> {
+    const res = await ragService.ingestAndQueryPdf(
+      params.query,
+      params.folder_path,
+      params.file_uri,
+    );
+    return {
+      success: res.success,
+      data: res.context,
+      error: res.success ? undefined : res.message,
+    };
+  }
+
+  private async runImageOcr(params: any): Promise<SkillResult> {
+    const res = await ragService.extractTextFromImage(params.image_uri);
+    return {
+      success: res.success,
+      data: res.text,
+      error: res.success ? undefined : res.message,
+    };
+  }
+
+  private async runVoiceCloning(params: any): Promise<SkillResult> {
+    const res = await ragService.cloneVoice(params.audio_uri, params.voice_name);
+    return {
+      success: res.success,
+      data: { voiceId: res.voiceId, message: res.message },
+      error: res.success ? undefined : res.message,
+    };
   }
 
   private runRealEstateROI(params: any): SkillResult {
