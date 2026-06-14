@@ -130,5 +130,21 @@ export default schemaMigrations({
         }),
       ],
     },
+    // Migration to version 7: Add document_chunks table
+    {
+      toVersion: 7,
+      steps: [
+        createTable({
+          name: 'document_chunks',
+          columns: [
+            {name: 'document_name', type: 'string', isIndexed: true},
+            {name: 'chunk_index', type: 'number'},
+            {name: 'content_text', type: 'string'},
+            {name: 'embedding_vector', type: 'string'},
+            {name: 'created_at', type: 'number'},
+          ],
+        }),
+      ],
+    },
   ],
 });

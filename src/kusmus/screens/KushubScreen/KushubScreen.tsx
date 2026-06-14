@@ -24,7 +24,7 @@ import {ONYX, VOLT, TEXT, GLASS, SPACING, RADIUS} from '../../theme/colors';
 
 import {kusmusStore} from '../../store/KusmusStore';
 import {ragService} from '../../services/RagService';
-import {pick, types} from '@react-native-documents/picker';
+import {pick, pickDirectory, types} from '@react-native-documents/picker';
 
 const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
   const isInstalled = kusmusStore.installedSkills.includes(skill.id);
@@ -88,9 +88,9 @@ export const KushubScreen: React.FC = observer(() => {
   const [webrtcCompanion, setWebrtcCompanion] = useState(false);
 
   // RAG States
-  const [pdfFolder, setPdfFolder] = useState('/sdcard/Documents/PDFs');
-  const [pdfQuery, setPdfQuery] = useState('neural networks');
-  const [ragResult, setRagResult] = useState('');
+  const [selectedRagPaths, setSelectedRagPaths] = useState<string[]>([]);
+  const [isFolderSelected, setIsFolderSelected] = useState(false);
+  const [ragStatus, setRagStatus] = useState('');
 
   // OCR States
   const [ocrImageUri, setOcrImageUri] = useState('/sdcard/Pictures/screenshot_01.png');
@@ -101,15 +101,42 @@ export const KushubScreen: React.FC = observer(() => {
   const [clonerVoiceName, setClonerVoiceName] = useState('Specialist Voice A');
   const [voiceResult, setVoiceResult] = useState('');
 
-  const triggerRAGSearch = async () => {
-    if (!pdfQuery.trim()) {
-      Alert.alert('RAG Search', 'Please enter a query.');
+  const triggerRAGIndexing = async () => {
+    if (selectedRagPaths.length === 0) {
+      Alert.alert('RAG Indexing', 'Please select folder or file(s) first.');
       return;
     }
-    const res = await ragService.ingestAndQueryPdf(pdfQuery, pdfFolder);
+    setRagStatus('Processing and chunking files offline...');
+    
+    // Resolve files from selected paths
+    let filesToIngest: string[] = [];
+    if (isFolderSelected) {
+      try {
+        const folder = selectedRagPaths[0];
+        const exists = await RNFS.exists(folder);
+        if (exists) {
+          const files = await RNFS.readDir(folder);
+          const allowed = files.filter(f => f.name.toLowerCase().endsWith('.pdf') || f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md'));
+          filesToIngest = allowed.map(f => f.path);
+        }
+      } catch (err) {
+        console.warn('Failed to read folder contents:', err);
+      }
+    } else {
+      filesToIngest = selectedRagPaths;
+    }
+
+    if (filesToIngest.length === 0) {
+      const msg = 'No supported documents (.pdf, .txt, .md) found to index.';
+      setRagStatus(msg);
+      Alert.alert('RAG Indexing', msg);
+      return;
+    }
+
+    const res = await ragService.ingestFiles(filesToIngest);
+    setRagStatus(res.message);
     if (res.success) {
-      setRagResult(res.context);
-      Alert.alert('Success', `Indexed ${res.sourceFiles.length} file(s) and retrieved context.`);
+      Alert.alert('Success', res.message);
     } else {
       Alert.alert('RAG Error', res.message);
     }
@@ -143,16 +170,33 @@ export const KushubScreen: React.FC = observer(() => {
     }
   };
 
-  const selectPdfFile = async () => {
+  const selectPdfFolder = async () => {
     try {
-      const res = await pick({
-        type: [types.pdf],
-      });
-      if (res && res.length > 0) {
-        setPdfFolder(res[0].uri);
+      const res = await pickDirectory();
+      if (res && res.uri) {
+        setSelectedRagPaths([res.uri]);
+        setIsFolderSelected(true);
+        setRagStatus(`Selected Folder: ${res.uri}`);
       }
     } catch (err) {
-      console.warn('PDF picker failed:', err);
+      console.warn('Folder picker failed:', err);
+    }
+  };
+
+  const selectMultiplePdfs = async () => {
+    try {
+      const res = await pick({
+        type: [types.pdf, types.plainText, types.allFiles],
+        allowMultiSelection: true,
+      });
+      if (res && res.length > 0) {
+        const uris = res.map(f => f.uri);
+        setSelectedRagPaths(uris);
+        setIsFolderSelected(false);
+        setRagStatus(`Selected ${res.length} file(s)`);
+      }
+    } catch (err) {
+      console.warn('Files picker failed:', err);
     }
   };
 
@@ -267,40 +311,36 @@ export const KushubScreen: React.FC = observer(() => {
 
         {/* PDF RAG indexing card */}
         <GlassmorphicCard style={styles.toolTriggerCard}>
-          <Text style={styles.toolCardTitle}>📄 Sovereign PDF RAG indexing</Text>
-          <Text style={styles.toolCardDesc}>Index college/school PDFs in a directory and retrieve search context.</Text>
+          <Text style={styles.toolCardTitle}>📄 Sovereign PDF RAG Indexing</Text>
+          <Text style={styles.toolCardDesc}>Index college/school PDFs or text files to retrieve offline context during chat.</Text>
           
-          <Text style={styles.inputLabel}>Folder or File Path</Text>
+          <Text style={styles.inputLabel}>Select Source Documents</Text>
           <View style={styles.rowContainer}>
-            <TextInput
-              style={[styles.textInput, styles.rowInput]}
-              value={pdfFolder}
-              onChangeText={setPdfFolder}
-              placeholder="e.g. /sdcard/Documents/PDFs"
-              placeholderTextColor={TEXT.tertiary}
-            />
-            <TouchableOpacity style={styles.selectButton} onPress={selectPdfFile}>
-              <Text style={styles.selectButtonText}>SELECT</Text>
+            <TouchableOpacity style={[styles.selectButton, {flex: 1}]} onPress={selectPdfFolder}>
+              <Text style={styles.selectButtonText}>SELECT FOLDER</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.selectButton, {flex: 1}]} onPress={selectMultiplePdfs}>
+              <Text style={styles.selectButtonText}>SELECT FILES</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.inputLabel}>Query / Search term</Text>
-          <TextInput
-            style={styles.textInput}
-            value={pdfQuery}
-            onChangeText={setPdfQuery}
-            placeholder="e.g. quantum mechanics"
-            placeholderTextColor={TEXT.tertiary}
-          />
+          {selectedRagPaths.length > 0 ? (
+            <View style={styles.resultContainer}>
+              <Text style={styles.resultTitle}>Selected Paths:</Text>
+              <Text style={styles.resultText} numberOfLines={3}>
+                {selectedRagPaths.join('\n')}
+              </Text>
+            </View>
+          ) : null}
 
-          <TouchableOpacity style={styles.triggerButton} onPress={triggerRAGSearch}>
-            <Text style={styles.triggerBtnText}>EXECUTE RAG INDEX</Text>
+          <TouchableOpacity style={styles.triggerButton} onPress={triggerRAGIndexing}>
+            <Text style={styles.triggerBtnText}>INDEX CHUNKS INTO OFFLINE DB</Text>
           </TouchableOpacity>
 
-          {ragResult ? (
+          {ragStatus ? (
             <View style={styles.resultContainer}>
-              <Text style={styles.resultTitle}>RAG Output Context Preview:</Text>
-              <Text style={styles.resultText} numberOfLines={4}>{ragResult}</Text>
+              <Text style={styles.resultTitle}>RAG Status:</Text>
+              <Text style={styles.resultText}>{ragStatus}</Text>
             </View>
           ) : null}
         </GlassmorphicCard>

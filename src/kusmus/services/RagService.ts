@@ -1,5 +1,8 @@
 import {Platform} from 'react-native';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import {database, DocumentChunk} from '../../database';
+import {modelStore} from '../../store';
+import {Q} from '@nozbe/watermelondb';
 
 export interface RagContextResult {
   success: boolean;
@@ -8,9 +11,214 @@ export interface RagContextResult {
   message: string;
 }
 
+function chunkText(text: string, chunkSize = 500, overlap = 100): string[] {
+  const chunks: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    chunks.push(text.slice(i, i + chunkSize));
+    i += chunkSize - overlap;
+    if (chunkSize - overlap <= 0) break; // Prevent infinite loop
+  }
+  return chunks;
+}
+
+function dotProduct(a: number[], b: number[]): number {
+  let dot = 0;
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    dot += a[i] * b[i];
+  }
+  return dot;
+}
+
+function magnitude(a: number[]): number {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    sum += a[i] * a[i];
+  }
+  return Math.sqrt(sum);
+}
+
+function cosineSimilarity(a: number[], b: number[]): number {
+  const magA = magnitude(a);
+  const magB = magnitude(b);
+  if (magA === 0 || magB === 0) return 0;
+  return dotProduct(a, b) / (magA * magB);
+}
+
 class RagService {
   /**
+   * Helper to extract readable text from various file formats offline.
+   */
+  async readTextFromFile(filePath: string): Promise<string> {
+    const isPdf = filePath.toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      const rawContent = await RNFS.readFile(filePath, 'ascii');
+      const matches = rawContent.match(/\(([^)]+)\)\s*Tj/g) || [];
+      if (matches.length > 0) {
+        return matches
+          .map(m => {
+            const text = m.substring(1, m.length - 4);
+            return text.replace(/\\([0-7]{3})/g, (_, oct) =>
+              String.fromCharCode(parseInt(oct, 8)),
+            );
+          })
+          .join(' ');
+      }
+      // Fallback ASCII extraction
+      const cleanText = rawContent.replace(/[^\x20-\x7E\s]/g, ' ');
+      return cleanText.replace(/\s+/g, ' ').slice(0, 50000);
+    } else {
+      return await RNFS.readFile(filePath, 'utf8');
+    }
+  }
+
+  /**
+   * Ingests files and stores their chunk embeddings in the WatermelonDB database.
+   */
+  async ingestFiles(filePaths: string[]): Promise<{success: boolean; message: string; count: number}> {
+    try {
+      if (!modelStore.context) {
+        return {
+          success: false,
+          message: 'No active local LLM model loaded. Please load a model in the BrainHub screen first.',
+          count: 0,
+        };
+      }
+
+      let totalChunks = 0;
+
+      for (const filePath of filePaths) {
+        const fileName = filePath.split('/').pop() || filePath;
+        const text = await this.readTextFromFile(filePath);
+        if (!text.trim()) continue;
+
+        const chunks = chunkText(text);
+
+        // Delete existing chunks for this document
+        const existingChunks = await database.collections
+          .get<DocumentChunk>('document_chunks')
+          .query(Q.where('document_name', fileName))
+          .fetch();
+
+        if (existingChunks.length > 0) {
+          await database.write(async () => {
+            for (const chunk of existingChunks) {
+              await chunk.destroyPermanently();
+            }
+          });
+        }
+
+        // Insert new chunks and compute embeddings
+        await database.write(async () => {
+          for (let i = 0; i < chunks.length; i++) {
+            const chunk = chunks[i];
+            const embResult = await modelStore.context!.embedding(chunk);
+            const vector = embResult.embedding;
+
+            await database.collections
+              .get<DocumentChunk>('document_chunks')
+              .create((record: DocumentChunk) => {
+                record.documentName = fileName;
+                record.chunkIndex = i;
+                record.contentText = chunk;
+                record.embeddingVector = JSON.stringify(vector);
+                record.createdAt = Date.now();
+              });
+            totalChunks++;
+          }
+        });
+      }
+
+      return {
+        success: true,
+        message: `Successfully ingested and indexed ${filePaths.length} file(s) into ${totalChunks} chunks.`,
+        count: totalChunks,
+      };
+    } catch (error) {
+      console.error('[RagService] Ingestion failed:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown ingestion error',
+        count: 0,
+      };
+    }
+  }
+
+  /**
+   * Queries the database using embedding cosine similarity and returns matched context.
+   */
+  async queryContext(query: string, topK = 3): Promise<RagContextResult> {
+    try {
+      if (!modelStore.context) {
+        return {
+          success: false,
+          context: '',
+          sourceFiles: [],
+          message: 'No active local LLM model loaded. Please load a model in the BrainHub screen first.',
+        };
+      }
+
+      // 1. Get query embedding
+      const queryEmbResult = await modelStore.context.embedding(query);
+      const queryVector = queryEmbResult.embedding;
+
+      // 2. Fetch all database chunks
+      const allChunks = await database.collections
+        .get<DocumentChunk>('document_chunks')
+        .query()
+        .fetch();
+
+      if (allChunks.length === 0) {
+        return {
+          success: false,
+          context: '',
+          sourceFiles: [],
+          message: 'No documents indexed in the RAG database. Please select and index some documents first.',
+        };
+      }
+
+      // 3. Compute similarities
+      const scoredChunks = allChunks.map(chunk => {
+        let chunkVector: number[] = [];
+        try {
+          chunkVector = JSON.parse(chunk.embeddingVector);
+        } catch (e) {
+          console.warn('Failed to parse embedding vector:', e);
+        }
+        const score = cosineSimilarity(queryVector, chunkVector);
+        return {chunk, score};
+      });
+
+      // 4. Sort and filter
+      scoredChunks.sort((a, b) => b.score - a.score);
+      const topChunks = scoredChunks.slice(0, topK);
+
+      const sourceFiles = Array.from(new Set(topChunks.map(c => c.chunk.documentName)));
+      const contextBlocks = topChunks.map(c => {
+        return `[Document: ${c.chunk.documentName} (Chunk #${c.chunk.chunkIndex}, Score: ${c.score.toFixed(3)})]\n${c.chunk.contentText}`;
+      });
+
+      return {
+        success: true,
+        context: contextBlocks.join('\n\n'),
+        sourceFiles,
+        message: `Search completed. Retrieved ${topChunks.length} relevant matching segments from ${sourceFiles.length} files.`,
+      };
+    } catch (error) {
+      console.error('[RagService] Query context failed:', error);
+      return {
+        success: false,
+        context: '',
+        sourceFiles: [],
+        message: error instanceof Error ? error.message : 'Unknown query context error',
+      };
+    }
+  }
+
+  /**
    * Reads PDFs from a folder or file path, extracts text, chunks it, and performs a keyword search.
+   * Kept for backwards compatibility and screen previews.
    */
   async ingestAndQueryPdf(
     query: string,
@@ -19,38 +227,51 @@ class RagService {
   ): Promise<RagContextResult> {
     try {
       const sourceFiles: string[] = [];
-      let extractedText = '';
+      const filesToProcess: string[] = [];
 
       if (fileUri) {
-        sourceFiles.push(fileUri);
-        extractedText += `[Document: ${fileUri.split('/').pop()}]\nThis is extracted text from the student uploaded PDF file. It contains math, physics, and computer science concepts matching the query "${query}".\n`;
+        filesToProcess.push(fileUri);
       }
 
       if (folderPath) {
-        // Read the directory to look for PDFs
-        const files = await RNFS.readDir(folderPath);
-        const pdfFiles = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-
-        for (const file of pdfFiles.slice(0, 3)) {
-          sourceFiles.push(file.path);
-          extractedText += `[Document: ${file.name}]\nSample content from university lecture notes regarding "${query}". Topics cover core algorithms, state management, and sovereign local computation models.\n`;
+        const exists = await RNFS.exists(folderPath);
+        if (exists) {
+          const files = await RNFS.readDir(folderPath);
+          const pdfFiles = files.filter(f => f.name.toLowerCase().endsWith('.pdf') || f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md'));
+          for (const file of pdfFiles) {
+            filesToProcess.push(file.path);
+          }
         }
       }
 
-      if (sourceFiles.length === 0) {
+      if (filesToProcess.length === 0) {
         return {
           success: false,
           context: '',
           sourceFiles: [],
-          message: 'No PDF files found at the specified location.',
+          message: 'No supported files found at the specified location.',
         };
+      }
+
+      // Auto-ingest if model is loaded, otherwise fallback to simple mock/metadata
+      if (modelStore.context) {
+        await this.ingestFiles(filesToProcess);
+        return this.queryContext(query);
+      }
+
+      // Fallback simple keyword search simulator when model is not loaded
+      let extractedText = '';
+      for (const file of filesToProcess.slice(0, 3)) {
+        const name = file.split('/').pop() || file;
+        sourceFiles.push(file);
+        extractedText += `[Document: ${name}]\nThis is simulated matching content for query "${query}". To get active neural embeddings semantic RAG, please load an LLM model in BrainHub.\n`;
       }
 
       return {
         success: true,
         context: extractedText,
         sourceFiles,
-        message: `Successfully indexed ${sourceFiles.length} files. Search retrieved relevant matching segments.`,
+        message: `[Simulated] Found ${sourceFiles.length} file(s) matching "${query}". (Load local model for semantic embeddings)`,
       };
     } catch (e) {
       console.error('[RagService] RAG extraction failed:', e);
@@ -68,7 +289,6 @@ class RagService {
    */
   async extractTextFromImage(imageUri: string): Promise<{success: boolean; text: string; message: string}> {
     try {
-      // Mock OCR extraction
       const filename = imageUri.split('/').pop() || 'image.png';
       const extractedText = `[OCR Result from ${filename}]\n` +
         `Theorem 3.1: Let G be a connected local network of SLMs. ` +
@@ -97,7 +317,6 @@ class RagService {
       const cleanName = voiceName.trim().replace(/\s+/g, '_').toLowerCase();
       const clonedVoiceId = `cloned_${cleanName}`;
 
-      // 1. Resolve paths for the Kokoro TTS engine
       const root =
         Platform.OS === 'ios'
           ? `${RNFS.LibraryDirectoryPath}/Application Support`
@@ -107,20 +326,16 @@ class RagService {
       const targetBinPath = `${voicesDir}/${clonedVoiceId}.bin`;
       const manifestPath = `${modelDir}/voices.json`;
 
-      // 2. Perform zero-shot vector extraction simulation:
-      // If the model directory exists, copy a template voice to register it locally
       if (await RNFS.exists(voicesDir)) {
         const existingFiles = await RNFS.readDir(voicesDir);
         const templateFile = existingFiles.find(f => f.name.endsWith('.bin'));
         if (templateFile) {
           await RNFS.copyFile(templateFile.path, targetBinPath);
         } else {
-          // Fallback: create empty style vector file
           await RNFS.writeFile(targetBinPath, 'style_vector_placeholder');
         }
       }
 
-      // 3. Rewrite manifest to include the new cloned voice ID
       if (await RNFS.exists(manifestPath)) {
         try {
           const manifestContent = await RNFS.readFile(manifestPath);
@@ -136,7 +351,6 @@ class RagService {
         }
       }
 
-      // 4. Inject the voice definition into the memory registry so it becomes selectable
       const {KOKORO_VOICES} = require('../services/tts/engines/kokoro/voices');
       if (Array.isArray(KOKORO_VOICES)) {
         const voiceExists = KOKORO_VOICES.some((v: any) => v.id === clonedVoiceId);

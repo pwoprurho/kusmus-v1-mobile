@@ -1,8 +1,18 @@
 import {appSchema, tableSchema} from '@nozbe/watermelondb';
 
 export default appSchema({
-  version: 6,
+  version: 7,
   tables: [
+    tableSchema({
+      name: 'document_chunks',
+      columns: [
+        {name: 'document_name', type: 'string', isIndexed: true},
+        {name: 'chunk_index', type: 'number'},
+        {name: 'content_text', type: 'string'},
+        {name: 'embedding_vector', type: 'string'},
+        {name: 'created_at', type: 'number'},
+      ],
+    }),
     tableSchema({
       name: 'chat_sessions',
       columns: [

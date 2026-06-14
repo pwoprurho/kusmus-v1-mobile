@@ -382,6 +382,52 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       minRAM_GB: 3,
     },
   },
+  // 8. SmolVLM 500M — Vision Specialist (Multi-modal offline image/camera analyzer)
+  {
+    id: 'ggml-org/SmolVLM-500M-Instruct-GGUF/SmolVLM-500M-Instruct-Q8_0.gguf',
+    author: 'ggml-org',
+    repo: 'SmolVLM-500M-Instruct-GGUF',
+    name: 'SmolVLM 500M — Vision',
+    type: 'SmolVLM',
+    capabilities: ['questionAnswering', 'multimodal'],
+    size: 500000000,
+    params: 500000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
+    hfUrl: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF',
+    progress: 0,
+    filename: 'SmolVLM-500M-Instruct-Q8_0.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: chatTemplates.smolLM,
+    chatTemplate: chatTemplates.smolLM,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 400,
+      temperature: 0.2,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 400,
+      temperature: 0.2,
+    },
+    defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
+    stopWords: ['<|im_end|>', '<|endoftext|>'],
+    hfModelFile: {
+      rfilename: 'SmolVLM-500M-Instruct-Q8_0.gguf',
+      url: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
+      size: 500000000,
+      canFitInStorage: true,
+    },
+    kusmusMeta: {
+      kusmusRole: 'vision',
+      roleDescription:
+        'Vision Specialist — Offline Image Analyzer. Handles multi-modal inputs, OCR, and crop disease detection.',
+      priority: 8,
+      minRAM_GB: 2,
+    },
+  },
 ];
 
 /**

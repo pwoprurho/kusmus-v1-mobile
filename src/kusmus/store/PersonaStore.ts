@@ -193,6 +193,9 @@ class PersonaStore {
   }
 
   updateLocation() {
+    if (process.env.NODE_ENV === 'test') {
+      return;
+    }
     try {
       const Geolocation = require('@react-native-community/geolocation').default;
       Geolocation.getCurrentPosition(
