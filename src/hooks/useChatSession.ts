@@ -318,278 +318,271 @@ Available offline commands:
       // Continue with chat even if keep awake fails
     }
 
-    const activeSession = chatSessionStore.sessions.find(
-      s => s.id === chatSessionStore.activeSessionId,
-    );
-
-    // Resolve system messages using utility function
-    const pal = activeSession?.activePalId
-      ? palStore.pals.find(p => p.id === activeSession.activePalId)
-      : null;
-
-    const systemMessages = resolveSystemMessages({
-      pal,
-      model: modelStore.activeModel,
-    });
-
-    // Prepare completion parameters and create message record
-    const {cleanCompletionParams, messageInfo} = await prepareCompletion({
-      imageUris: imageUris || [],
-      message,
-      systemMessages,
-      contextId,
-      assistant,
-      conversationIdRef: conversationIdRef.current,
-      isMultimodalEnabled,
-      l10n,
-      currentMessages,
-    });
-
-    currentMessageInfo.current = messageInfo;
-
     try {
-      // Track time to first token
-      const completionStartTime = Date.now();
-      let timeToFirstToken: number | null = null;
-
-      // TTS streaming: notify the store on first token so it can open a
-      // StreamingHandle, then feed each delta via onAssistantMessageChunk.
-      // `content` in the streaming data is cumulative, so we diff against
-      // what we've already pushed.
-      let ttsStarted = false;
-      let prevSpokenContent = '';
-      // Case A (enable_thinking ON): reasoning is streamed on a separate
-      // channel. We diff it against the previous cumulative reasoning and
-      // forward the delta so TTS can emit the thinking placeholder during
-      // the silent gap before real content starts.
-      let prevSpokenReasoning = '';
-
-      // Create the completion promise using the engine interface
-      // This works for both local (LlamaContext wrapper) and remote (OpenAI SSE) models
-      const completionPromise = engine.completion(
-        cleanCompletionParams,
-        data => {
-          if (currentMessageInfo.current) {
-            // Capture time to first token on the first token received
-            if (timeToFirstToken === null && (data.token || data.content)) {
-              timeToFirstToken = Date.now() - completionStartTime;
-            }
-
-            // Fire TTS streaming hooks. Start once per message on first
-            // content seen; chunk with the new substring beyond what we've
-            // already forwarded.
-            const streamContent = data.content ?? '';
-            const streamReasoning = data.reasoning_content ?? '';
-            // TTS hooks are wrapped defensively — a failure in the UI
-            // path must never kill the completion stream.
-            try {
-              if (
-                !ttsStarted &&
-                (data.token || streamContent || streamReasoning)
-              ) {
-                ttsStarted = true;
-                ttsStore.onAssistantMessageStart(currentMessageInfo.current.id);
-              }
-              const contentDelta =
-                streamContent.length > prevSpokenContent.length
-                  ? streamContent.slice(prevSpokenContent.length)
-                  : '';
-              const reasoningDelta =
-                streamReasoning.length > prevSpokenReasoning.length
-                  ? streamReasoning.slice(prevSpokenReasoning.length)
-                  : '';
-              if (contentDelta || reasoningDelta) {
-                prevSpokenContent = streamContent;
-                prevSpokenReasoning = streamReasoning;
-                ttsStore.onAssistantMessageChunk(
-                  currentMessageInfo.current.id,
-                  contentDelta,
-                  reasoningDelta || undefined,
-                );
-              }
-            } catch (ttsErr) {
-              console.warn('[useChatSession] TTS stream hook failed:', ttsErr);
-            }
-
-            if (!modelStore.isStreaming) {
-              modelStore.setIsStreaming(true);
-            }
-
-            // Use content and reasoning_content from the streaming data
-            // llama.rn already separates these for us when enable_thinking is true
-            const {content = '', reasoning_content: reasoningContent} = data;
-
-            // Update message with the separated content
-            if (content || reasoningContent) {
-              // Build the update object
-              const update: any = {
-                metadata: {
-                  partialCompletionResult: {
-                    reasoning_content: reasoningContent,
-                    content: content.replace(/^\s+/, ''),
-                  },
-                },
-              };
-
-              // Only update text if we have actual content
-              if (content) {
-                update.text = content.replace(/^\s+/, '');
-              }
-
-              // Use the store's streaming update method which properly triggers reactivity
-              chatSessionStore.updateMessageStreaming(
-                currentMessageInfo.current.id,
-                currentMessageInfo.current.sessionId,
-                update,
-              );
-            }
-          }
-        },
+      const activeSession = chatSessionStore.sessions.find(
+        s => s.id === chatSessionStore.activeSessionId,
       );
 
-      // Only register completion promise for local models -- protects native context from being freed mid-completion
-      // For remote models, stopCompletion() via AbortController handles cleanup
-      if (modelStore.context) {
-        modelStore.registerCompletionPromise(completionPromise);
-      }
+      // Resolve system messages using utility function
+      const pal = activeSession?.activePalId
+        ? palStore.pals.find(p => p.id === activeSession.activePalId)
+        : null;
 
-      // Await the completion
-      const result = await completionPromise;
-
-      // Clear the promise after completion finishes
-      modelStore.clearCompletionPromise();
-
-      // Log completion result with time to first token for debugging
-      if (__DEV__) {
-        console.log('Completion result:', {
-          ...result.timings,
-          time_to_first_token_ms: timeToFirstToken,
-          reasoning_content: result.reasoning_content,
-          content: result.content,
-          text: result.text,
-        });
-        console.log('result', result);
-      }
-
-      // KUSMUS V1.0: Intercept tool calls in the result
-      const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
-      const interception = await skillInterceptor.intercept(result.text);
-
-      // Update final completion metadata
-      await chatSessionStore.updateMessage(
-        currentMessageInfo.current.id,
-        currentMessageInfo.current.sessionId,
-        {
-          text: interception.hasAction ? interception.cleanedText : result.text,
-          metadata: {
-            timings: {
-              ...result.timings,
-              time_to_first_token_ms: timeToFirstToken,
-            },
-            copyable: true,
-            // Add multimodal flag if this was a multimodal completion
-            multimodal: hasImages && isMultimodalEnabled,
-            // Save the final completion result with reasoning_content
-            completionResult: {
-              reasoning_content: result.reasoning_content,
-              content: result.text,
-            },
-            // KUSMUS Action Result
-            kusmusAction: interception.hasAction
-              ? {
-                  skillName: interception.skillName,
-                  params: interception.params,
-                  result: interception.result,
-                }
-              : undefined,
-          },
-        },
-      );
-      modelStore.setInferencing(false);
-      modelStore.setIsStreaming(false);
-      chatSessionStore.setIsGenerating(false);
-
-      // Fire TTS auto-speak after the final completionResult is written.
-      // Store enforces auto-speak / voice / idempotency gating internally.
-      // Wrapped defensively — UI-path errors must not bubble.
-      try {
-        ttsStore.onAssistantMessageComplete(
-          currentMessageInfo.current.id,
-          result.text,
-          {
-            hadReasoning: !!result.reasoning_content?.trim(),
-          },
-        );
-      } catch (ttsErr) {
-        console.warn('[useChatSession] TTS complete hook failed:', ttsErr);
-      }
-    } catch (error) {
-      // Clear the promise on error too
-      modelStore.clearCompletionPromise();
-      console.error('Completion error:', error);
-      modelStore.setInferencing(false);
-      modelStore.setIsStreaming(false);
-      chatSessionStore.setIsGenerating(false);
-
-      // Stop any in-flight TTS — the completion errored, so buffered
-      // audio should not keep playing.
-      ttsStore.stop().catch(ttsErr => {
-        console.warn('[useChatSession] TTS stop on error failed:', ttsErr);
+      const systemMessages = resolveSystemMessages({
+        pal,
+        model: modelStore.activeModel,
       });
 
-      // For remote models: preserve partial message if tokens were already streamed
-      // Instead of deleting the message, keep what we have and show error toast
-      if (currentMessageInfo.current) {
-        const session = chatSessionStore.sessions.find(
-          s => s.id === currentMessageInfo.current!.sessionId,
-        );
-        const currentMsg = session?.messages.find(
-          msg => msg.id === currentMessageInfo.current!.id,
-        );
-        const hasPartialContent =
-          currentMsg && 'text' in currentMsg && currentMsg.text;
+      let loopCount = 0;
+      const maxLoops = 3;
+      let currentInputText = message.text;
+      let currentImageUris = imageUris || [];
 
-        if (hasPartialContent) {
-          // Partial content exists -- keep it and add error metadata
+      while (loopCount < maxLoops) {
+        const currentMessages = toJS(chatSessionStore.currentSessionMessages);
+
+        const {cleanCompletionParams, messageInfo} = await prepareCompletion({
+          imageUris: currentImageUris,
+          message: { text: currentInputText },
+          systemMessages,
+          contextId,
+          assistant,
+          conversationIdRef: conversationIdRef.current,
+          isMultimodalEnabled,
+          l10n,
+          currentMessages,
+        });
+
+        currentMessageInfo.current = messageInfo;
+
+        try {
+          const completionStartTime = Date.now();
+          let timeToFirstToken: number | null = null;
+
+          let ttsStarted = false;
+          let prevSpokenContent = '';
+          let prevSpokenReasoning = '';
+
+          const completionPromise = engine.completion(
+            cleanCompletionParams,
+            data => {
+              if (currentMessageInfo.current) {
+                if (timeToFirstToken === null && (data.token || data.content)) {
+                  timeToFirstToken = Date.now() - completionStartTime;
+                }
+
+                const streamContent = data.content ?? '';
+                const streamReasoning = data.reasoning_content ?? '';
+                try {
+                  if (
+                    !ttsStarted &&
+                    (data.token || streamContent || streamReasoning)
+                  ) {
+                    ttsStarted = true;
+                    ttsStore.onAssistantMessageStart(currentMessageInfo.current.id);
+                  }
+                  const contentDelta =
+                    streamContent.length > prevSpokenContent.length
+                      ? streamContent.slice(prevSpokenContent.length)
+                      : '';
+                  const reasoningDelta =
+                    streamReasoning.length > prevSpokenReasoning.length
+                      ? streamReasoning.slice(prevSpokenReasoning.length)
+                      : '';
+                  if (contentDelta || reasoningDelta) {
+                    prevSpokenContent = streamContent;
+                    prevSpokenReasoning = streamReasoning;
+                    ttsStore.onAssistantMessageChunk(
+                      currentMessageInfo.current.id,
+                      contentDelta,
+                      reasoningDelta || undefined,
+                    );
+                  }
+                } catch (ttsErr) {
+                  console.warn('[useChatSession] TTS stream hook failed:', ttsErr);
+                }
+
+                if (!modelStore.isStreaming) {
+                  modelStore.setIsStreaming(true);
+                }
+
+                const {content = '', reasoning_content: reasoningContent} = data;
+
+                if (content || reasoningContent) {
+                  const update: any = {
+                    metadata: {
+                      partialCompletionResult: {
+                        reasoning_content: reasoningContent,
+                        content: content.replace(/^\s+/, ''),
+                      },
+                    },
+                  };
+
+                  if (content) {
+                    update.text = content.replace(/^\s+/, '');
+                  }
+
+                  chatSessionStore.updateMessageStreaming(
+                    currentMessageInfo.current.id,
+                    currentMessageInfo.current.sessionId,
+                    update,
+                  );
+                }
+              }
+            },
+          );
+
+          if (modelStore.context) {
+            modelStore.registerCompletionPromise(completionPromise);
+          }
+
+          const result = await completionPromise;
+
+          modelStore.clearCompletionPromise();
+
+          if (__DEV__) {
+            console.log('Completion result:', {
+              ...result.timings,
+              time_to_first_token_ms: timeToFirstToken,
+              reasoning_content: result.reasoning_content,
+              content: result.content,
+              text: result.text,
+            });
+            console.log('result', result);
+          }
+
+          const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
+          const interception = await skillInterceptor.intercept(result.text);
+
           await chatSessionStore.updateMessage(
             currentMessageInfo.current.id,
             currentMessageInfo.current.sessionId,
             {
+              text: interception.hasAction ? interception.cleanedText : result.text,
               metadata: {
-                interrupted: true,
+                timings: {
+                  ...result.timings,
+                  time_to_first_token_ms: timeToFirstToken,
+                },
                 copyable: true,
+                multimodal: currentImageUris.length > 0 && isMultimodalEnabled,
+                completionResult: {
+                  reasoning_content: result.reasoning_content,
+                  content: result.text,
+                },
+                kusmusAction: interception.hasAction
+                  ? {
+                      skillName: interception.skillName,
+                      params: interception.params,
+                      result: interception.result,
+                    }
+                  : undefined,
               },
             },
           );
-        } else {
-          // No content was streamed -- clean up the empty assistant message
+
           try {
-            await chatSessionRepository.deleteMessage(
+            ttsStore.onAssistantMessageComplete(
               currentMessageInfo.current.id,
+              interception.hasAction ? interception.cleanedText : result.text,
+              {
+                hadReasoning: !!result.reasoning_content?.trim(),
+              },
             );
-            // Also remove from local state
-            if (session) {
-              runInAction(() => {
-                session.messages = session.messages.filter(
-                  msg => msg.id !== currentMessageInfo.current!.id,
-                );
-              });
-            }
-          } catch (cleanupError) {
-            console.error(
-              'Failed to clean up empty message after error:',
-              cleanupError,
-            );
+          } catch (ttsErr) {
+            console.warn('[useChatSession] TTS complete hook failed:', ttsErr);
           }
+
+          if (interception.hasAction) {
+            const toolOutputStr = `[SYSTEM TOOL RESULT] Executed '${interception.skillName}'. Result:\n${JSON.stringify(interception.result, null, 2)}`;
+            
+            const toolResultMessage: MessageType.Text = {
+              author: user,
+              createdAt: Date.now(),
+              id: randId(),
+              text: toolOutputStr,
+              type: 'text',
+              metadata: {
+                system: true,
+                contextId,
+                conversationId: conversationIdRef.current,
+              },
+            };
+            await addMessage(toolResultMessage);
+
+            currentInputText = `Formulate your final response to the user based on the tool result: ${toolOutputStr}`;
+            currentImageUris = [];
+            loopCount++;
+          } else {
+            break;
+          }
+
+        } catch (error) {
+          modelStore.clearCompletionPromise();
+          console.error('Completion error:', error);
+          modelStore.setInferencing(false);
+          modelStore.setIsStreaming(false);
+          chatSessionStore.setIsGenerating(false);
+
+          ttsStore.stop().catch(ttsErr => {
+            console.warn('[useChatSession] TTS stop on error failed:', ttsErr);
+          });
+
+          if (currentMessageInfo.current) {
+            const session = chatSessionStore.sessions.find(
+              s => s.id === currentMessageInfo.current!.sessionId,
+            );
+            const currentMsg = session?.messages.find(
+              msg => msg.id === currentMessageInfo.current!.id,
+            );
+            const hasPartialContent =
+              currentMsg && 'text' in currentMsg && currentMsg.text;
+
+            if (hasPartialContent) {
+              await chatSessionStore.updateMessage(
+                currentMessageInfo.current.id,
+                currentMessageInfo.current.sessionId,
+                {
+                  metadata: {
+                    interrupted: true,
+                    copyable: true,
+                  },
+                },
+              );
+            } else {
+              try {
+                await chatSessionRepository.deleteMessage(
+                  currentMessageInfo.current.id,
+                );
+                if (session) {
+                  runInAction(() => {
+                    session.messages = session.messages.filter(
+                      msg => msg.id !== currentMessageInfo.current!.id,
+                    );
+                  });
+                }
+              } catch (cleanupError) {
+                console.error(
+                  'Failed to clean up empty message after error:',
+                  cleanupError,
+                );
+              }
+            }
+          }
+
+          const errorMessage = (error as Error).message;
+          if (errorMessage.includes('network')) {
+            await addSystemMessage(l10n.common.networkError);
+          } else {
+            await addSystemMessage(`${l10n.chat.completionFailed}${errorMessage}`);
+          }
+          break;
         }
       }
 
-      const errorMessage = (error as Error).message;
-      if (errorMessage.includes('network')) {
-        await addSystemMessage(l10n.common.networkError);
-      } else {
-        await addSystemMessage(`${l10n.chat.completionFailed}${errorMessage}`);
-      }
+      modelStore.setInferencing(false);
+      modelStore.setIsStreaming(false);
+      chatSessionStore.setIsGenerating(false);
     } finally {
       // Always try to deactivate keep awake in finally block
       try {

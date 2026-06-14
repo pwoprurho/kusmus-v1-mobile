@@ -195,7 +195,8 @@ class PersonaStore {
   get activeSystemPrompt(): string {
     const today = new Date().toISOString().split('T')[0];
     const dateContext = `[SYSTEM DATE] Today's date is ${today}. Always reference this date when asked about "today", current date, or current year. Do NOT guess or use any tools (like real-estate-roi) to figure out the date.`;
-    return `${dateContext}\n\n${this.activePersona.systemPrompt}\n\n${KUSMUS_TOOL_INSTRUCTIONS}`;
+    const locationContext = `[SYSTEM LOCATION] Current location is Lagos, Nigeria. Always reference this location when asked about the user's location, current city, state, or country.`;
+    return `${dateContext}\n${locationContext}\n\n${this.activePersona.systemPrompt}\n\n${KUSMUS_TOOL_INSTRUCTIONS}`;
   }
 
   get preferredEliteRole(): string {
