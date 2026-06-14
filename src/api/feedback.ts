@@ -23,7 +23,7 @@ type FeedbackData = {
 export async function submitFeedbackViaEmail(
   feedbackData: Omit<FeedbackData, 'appFeedbackId'>,
 ): Promise<void> {
-  const subject = encodeURIComponent('Kusmus AI Feedback');
+  const subject = encodeURIComponent('Kusmus Feedback');
   const body = encodeURIComponent(
     `Use Case: ${feedbackData.useCase}\n\nFeature Requests: ${feedbackData.featureRequests}\n\nGeneral Feedback: ${feedbackData.generalFeedback}\n\nUsage Frequency: ${feedbackData.usageFrequency}`,
   );

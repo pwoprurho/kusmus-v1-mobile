@@ -63,6 +63,9 @@ class BrainHubStore {
   // Hive opt-in (persisted)
   hiveOptIn: boolean = false;
 
+  // KUSMUS Storage Ceiling in GB (persisted)
+  storageCeilingGB: number = 10;
+
   constructor() {
     makeAutoObservable(this, {
       modelSlots: computed,
@@ -73,7 +76,7 @@ class BrainHubStore {
 
     makePersistable(this, {
       name: 'KusmusBrainHubStore',
-      properties: ['downloadedModelIds', 'activeEliteRole', 'hiveOptIn'],
+      properties: ['downloadedModelIds', 'activeEliteRole', 'hiveOptIn', 'storageCeilingGB'],
       storage: AsyncStorage,
     });
   }
@@ -151,18 +154,19 @@ class BrainHubStore {
       0,
     );
     const used = dispatcherSize + eliteModelsSize;
+    const ceilingBytes = this.storageCeilingGB * 1024 * 1024 * 1024;
     const available =
-      STORAGE_BUDGET.TOTAL_CEILING_BYTES -
+      ceilingBytes -
       used -
       STORAGE_BUDGET.APP_RESERVED_BYTES;
 
     return {
-      totalCeiling: STORAGE_BUDGET.TOTAL_CEILING_BYTES,
+      totalCeiling: ceilingBytes,
       used,
       available: Math.max(0, available),
       dispatcherSize,
       eliteModelsSize,
-      percentUsed: (used / STORAGE_BUDGET.TOTAL_CEILING_BYTES) * 100,
+      percentUsed: (used / ceilingBytes) * 100,
     };
   }
 
@@ -313,6 +317,12 @@ class BrainHubStore {
     const usedGB = (budget.used / (1024 * 1024 * 1024)).toFixed(1);
     const totalGB = (budget.totalCeiling / (1024 * 1024 * 1024)).toFixed(1);
     return `${usedGB} / ${totalGB} GB`;
+  }
+
+  setStorageCeilingGB(gb: number) {
+    runInAction(() => {
+      this.storageCeilingGB = gb;
+    });
   }
 }
 

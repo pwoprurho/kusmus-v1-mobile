@@ -69,11 +69,16 @@ jest.mock('../../StopButton', () => ({
   StopButton: 'StopButton',
 }));
 
-jest.mock('../../Menu', () => ({
-  Menu: {
-    Item: 'MenuItem',
-  },
-}));
+jest.mock('../../Menu', () => {
+  const React = require('react');
+  const MockMenu = ({children}: {children?: React.ReactNode}) => <>{children}</>;
+  MockMenu.Item = () => null;
+  MockMenu.GroupSeparator = () => null;
+  MockMenu.Separator = () => null;
+  return {
+    Menu: MockMenu,
+  };
+});
 
 const mockUser = {
   id: 'test-user',

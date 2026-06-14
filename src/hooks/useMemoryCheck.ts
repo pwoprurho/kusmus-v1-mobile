@@ -62,6 +62,11 @@ export const hasEnoughMemory = async (
     );
   }
 
+  // Enforce a sensible minimum available memory ceiling if the metrics resolved to 0 or invalid
+  if (ceiling <= 0) {
+    ceiling = 1.5 * 1e9; // 1.5 GB fallback
+  }
+
   const memoryRequirement = getModelMemoryRequirement(
     modelForCalc,
     projectionModel,

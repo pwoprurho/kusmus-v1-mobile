@@ -24,6 +24,7 @@ import {ONYX, VOLT, TEXT, GLASS, SPACING, RADIUS} from '../../theme/colors';
 
 import {kusmusStore} from '../../store/KusmusStore';
 import {ragService} from '../../services/RagService';
+import {pick, types} from '@react-native-documents/picker';
 
 const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
   const isInstalled = kusmusStore.installedSkills.includes(skill.id);
@@ -142,6 +143,45 @@ export const KushubScreen: React.FC = observer(() => {
     }
   };
 
+  const selectPdfFile = async () => {
+    try {
+      const res = await pick({
+        type: [types.pdf],
+      });
+      if (res && res.length > 0) {
+        setPdfFolder(res[0].uri);
+      }
+    } catch (err) {
+      console.warn('PDF picker failed:', err);
+    }
+  };
+
+  const selectOcrImage = async () => {
+    try {
+      const res = await pick({
+        type: [types.images],
+      });
+      if (res && res.length > 0) {
+        setOcrImageUri(res[0].uri);
+      }
+    } catch (err) {
+      console.warn('Image picker failed:', err);
+    }
+  };
+
+  const selectVoiceWav = async () => {
+    try {
+      const res = await pick({
+        type: [types.audio],
+      });
+      if (res && res.length > 0) {
+        setClonerWavPath(res[0].uri);
+      }
+    } catch (err) {
+      console.warn('Audio picker failed:', err);
+    }
+  };
+
   return (
     <View style={[styles.screen, {paddingTop: insets.top}]}>
       <ScrollView
@@ -230,14 +270,19 @@ export const KushubScreen: React.FC = observer(() => {
           <Text style={styles.toolCardTitle}>📄 Sovereign PDF RAG indexing</Text>
           <Text style={styles.toolCardDesc}>Index college/school PDFs in a directory and retrieve search context.</Text>
           
-          <Text style={styles.inputLabel}>Folder Path</Text>
-          <TextInput
-            style={styles.textInput}
-            value={pdfFolder}
-            onChangeText={setPdfFolder}
-            placeholder="e.g. /sdcard/Documents/PDFs"
-            placeholderTextColor={TEXT.tertiary}
-          />
+          <Text style={styles.inputLabel}>Folder or File Path</Text>
+          <View style={styles.rowContainer}>
+            <TextInput
+              style={[styles.textInput, styles.rowInput]}
+              value={pdfFolder}
+              onChangeText={setPdfFolder}
+              placeholder="e.g. /sdcard/Documents/PDFs"
+              placeholderTextColor={TEXT.tertiary}
+            />
+            <TouchableOpacity style={styles.selectButton} onPress={selectPdfFile}>
+              <Text style={styles.selectButtonText}>SELECT</Text>
+            </TouchableOpacity>
+          </View>
 
           <Text style={styles.inputLabel}>Query / Search term</Text>
           <TextInput
@@ -266,13 +311,18 @@ export const KushubScreen: React.FC = observer(() => {
           <Text style={styles.toolCardDesc}>Extract raw text/formulas from screenshot image paths.</Text>
           
           <Text style={styles.inputLabel}>Screenshot File Uri / Path</Text>
-          <TextInput
-            style={styles.textInput}
-            value={ocrImageUri}
-            onChangeText={setOcrImageUri}
-            placeholder="e.g. /sdcard/Pictures/screenshot.png"
-            placeholderTextColor={TEXT.tertiary}
-          />
+          <View style={styles.rowContainer}>
+            <TextInput
+              style={[styles.textInput, styles.rowInput]}
+              value={ocrImageUri}
+              onChangeText={setOcrImageUri}
+              placeholder="e.g. /sdcard/Pictures/screenshot.png"
+              placeholderTextColor={TEXT.tertiary}
+            />
+            <TouchableOpacity style={styles.selectButton} onPress={selectOcrImage}>
+              <Text style={styles.selectButtonText}>SELECT</Text>
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity style={styles.triggerButton} onPress={triggerOCRExtract}>
             <Text style={styles.triggerBtnText}>RUN OCR EXTRACTION</Text>
@@ -292,13 +342,18 @@ export const KushubScreen: React.FC = observer(() => {
           <Text style={styles.toolCardDesc}>Clone style vectors from audio recordings to customize TTS profiles.</Text>
           
           <Text style={styles.inputLabel}>Audio WAV Reference Path</Text>
-          <TextInput
-            style={styles.textInput}
-            value={clonerWavPath}
-            onChangeText={setClonerWavPath}
-            placeholder="e.g. /sdcard/Recordings/sample.wav"
-            placeholderTextColor={TEXT.tertiary}
-          />
+          <View style={styles.rowContainer}>
+            <TextInput
+              style={[styles.textInput, styles.rowInput]}
+              value={clonerWavPath}
+              onChangeText={setClonerWavPath}
+              placeholder="e.g. /sdcard/Recordings/sample.wav"
+              placeholderTextColor={TEXT.tertiary}
+            />
+            <TouchableOpacity style={styles.selectButton} onPress={selectVoiceWav}>
+              <Text style={styles.selectButtonText}>SELECT</Text>
+            </TouchableOpacity>
+          </View>
 
           <Text style={styles.inputLabel}>Profile Voice Name</Text>
           <TextInput
@@ -575,6 +630,33 @@ const styles = StyleSheet.create({
   },
   deactivateText: {
     color: '#FF1744',
+  },
+  rowContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: SPACING.md,
+  },
+  rowInput: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  selectButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: GLASS.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: 40,
+  },
+  selectButtonText: {
+    fontSize: 10,
+    fontFamily: 'Inter-Bold',
+    color: VOLT.tertiary,
+    letterSpacing: 1,
   },
 });
 

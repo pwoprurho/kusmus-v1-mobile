@@ -38,8 +38,17 @@ class SkillInterceptor {
 
       console.log(`[SkillInterceptor] Detected: ${skillName}`, params);
 
-      // Execute the skill via the runner
-      const result = await skillRunner.runSkill(skillName, params);
+      let result: SkillResult;
+      try {
+        // Execute the skill via the runner
+        result = await skillRunner.runSkill(skillName, params);
+      } catch (runErr: any) {
+        console.error(`[SkillInterceptor] Skill execution failed:`, runErr);
+        result = {
+          success: false,
+          error: runErr?.message || String(runErr),
+        };
+      }
 
       // Remove the JSON from the text for cleaner UI display
       // We remove ALL detected JSON blocks to keep the chat clean
@@ -48,16 +57,18 @@ class SkillInterceptor {
       });
       cleanedText = cleanedText.replace(/\n\n+/g, '\n\n').trim();
 
+      const errorSuffix = !result.success ? `\n\n[KUSMUS Exec Error] Failed to run ${skillName}: ${result.error}` : '';
+
       return {
         hasAction: true,
         skillName,
         params,
         result,
         originalText: text,
-        cleanedText: cleanedText || `[KUSMUS] Executed ${skillName}...`,
+        cleanedText: (cleanedText || `[KUSMUS] Executed ${skillName}...`) + errorSuffix,
       };
     } catch (e) {
-      console.warn('[SkillInterceptor] Failed to parse/run tool call:', e);
+      console.warn('[SkillInterceptor] Failed to parse tool call:', e);
       return {hasAction: false, originalText: text, cleanedText: text};
     }
   }

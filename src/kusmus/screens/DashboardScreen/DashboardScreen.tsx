@@ -203,9 +203,14 @@ const StorageWidget: React.FC = observer(() => {
       </View>
 
       <View style={styles.storageDetails}>
-        <Text style={styles.storageText}>
-          {usedGB} / {totalGB} GB
-        </Text>
+        <View>
+          <Text style={styles.storageText}>
+            {usedGB} / {totalGB} GB
+          </Text>
+          <Text style={styles.storageExplain}>
+            Model Storage Quota ({totalGB}GB budget)
+          </Text>
+        </View>
         <Text style={styles.storageSubtext}>
           {brainHubStore.downloadedEliteModels.length}/7 modules loaded
         </Text>
@@ -337,7 +342,7 @@ export const DashboardScreen: React.FC = observer(() => {
             percent={health.cpuUsage}
           />
           <SystemMetricCard
-            label="MEMORY"
+            label="RAM"
             value={
               health.memoryTotal > 0
                 ? `${((health.memoryUsed / health.memoryTotal) * 100).toFixed(0)}`
@@ -590,10 +595,17 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Medium',
     color: TEXT.primary,
   },
+  storageExplain: {
+    fontSize: 10,
+    fontFamily: 'Inter-Regular',
+    color: TEXT.tertiary,
+    marginTop: 2,
+  },
   storageSubtext: {
     fontSize: 11,
     fontFamily: 'Inter-Regular',
     color: TEXT.secondary,
+    alignSelf: 'flex-end',
   },
 
   // Market Card

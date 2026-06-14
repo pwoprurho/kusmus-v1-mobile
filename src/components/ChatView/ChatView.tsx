@@ -9,6 +9,7 @@ import {
   View,
   TouchableOpacity,
   Keyboard,
+  Alert,
 } from 'react-native';
 
 import dayjs from 'dayjs';
@@ -575,6 +576,39 @@ export const ChatView = observer(
       setInputText('/help');
     }, []);
 
+    const handleDocumentSelect = React.useCallback(
+      async (file: { name: string; uri: string }) => {
+        try {
+          const {ragService} = require('../../kusmus/services/RagService');
+          const res = await ragService.ingestAndQueryPdf("general", undefined, file.uri);
+          
+          if (res.success) {
+            const systemMsg = {
+              id: require('uuid').v4(),
+              author: {id: 'system', name: 'KUSMUS System'},
+              text: `[KUSMUS RAG] Document ingested: ${file.name}. Offline RAG system has indexed this document into memory.`,
+              type: 'text' as const,
+              createdAt: Date.now(),
+            };
+            await chatSessionStore.addMessageToCurrentSession(systemMsg);
+          } else {
+            const errorMsg = {
+              id: require('uuid').v4(),
+              author: {id: 'system', name: 'KUSMUS System'},
+              text: `[KUSMUS RAG Error] Failed to ingest ${file.name}: ${res.message}`,
+              type: 'text' as const,
+              createdAt: Date.now(),
+            };
+            await chatSessionStore.addMessageToCurrentSession(errorMsg);
+          }
+        } catch (error: any) {
+          console.error('[ChatView] Document ingestion failed:', error);
+          Alert.alert('Ingestion Failed', error?.message || 'Failed to ingest document.');
+        }
+      },
+      [],
+    );
+
     const keyExtractor = React.useCallback(
       ({id}: MessageType.DerivedAny) => id,
       [],
@@ -1003,6 +1037,7 @@ export const ChatView = observer(
                   isVisionEnabled,
                   defaultImages: inputImages,
                   onDefaultImagesChange: setInputImages,
+                  onDocumentSelect: handleDocumentSelect,
                   textInputProps: {
                     ...textInputProps,
                     // Only override value and onChangeText if not using promptText

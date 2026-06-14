@@ -46,6 +46,7 @@ import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 
 import {modelStore, uiStore, hfStore} from '../../store';
+import {brainHubStore} from '../../kusmus/store/BrainHubStore';
 import {languageDisplayNames} from '../../locales';
 
 import {CacheType} from '../../utils/types';
@@ -807,6 +808,34 @@ export const SettingsScreen: React.FC = observer(() => {
               <Text variant="labelSmall" style={styles.textDescription}>
                 {l10n.settings.modelReloadNotice}
               </Text>
+            </Card.Content>
+          </Card>
+
+          {/* KUSMUS Storage Settings */}
+          <Card elevation={0} style={styles.card}>
+            <Card.Title title="KUSMUS Storage Settings" />
+            <Card.Content>
+              <View style={styles.settingItemContainer}>
+                <Text variant="titleMedium" style={styles.textLabel}>
+                  Model Quota Budget (GB)
+                </Text>
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  Set the maximum local storage allocated for specialist models (Default: 10 GB).
+                </Text>
+                <InputSlider
+                  testID="kusmus-storage-slider"
+                  value={brainHubStore.storageCeilingGB}
+                  onValueChange={value =>
+                    brainHubStore.setStorageCeilingGB(Math.round(value))
+                  }
+                  min={2}
+                  max={30}
+                  step={1}
+                />
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  Current Quota: {brainHubStore.storageCeilingGB} GB
+                </Text>
+              </View>
             </Card.Content>
           </Card>
 

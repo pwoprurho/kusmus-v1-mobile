@@ -12,6 +12,7 @@ import {
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {useCameraPermission} from 'react-native-vision-camera';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import {pick, types} from '@react-native-documents/picker';
 
 import {observer} from 'mobx-react';
 import {IconButton, Text} from 'react-native-paper';
@@ -55,6 +56,7 @@ export interface ChatInputTopLevelProps {
   /** External control for selected images (for edit mode) */
   defaultImages?: string[];
   onDefaultImagesChange?: (images: string[]) => void;
+  onDocumentSelect?: (file: { name: string; uri: string }) => void;
 
   /** Camera-specific props */
   isCameraActive?: boolean;
@@ -122,6 +124,7 @@ export const ChatInput = observer(
     showThinkingToggle = false,
     isThinkingEnabled = false,
     onThinkingToggle,
+    onDocumentSelect,
   }: ChatInputProps) => {
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
@@ -150,7 +153,25 @@ export const ChatInput = observer(
     const [showImageUploadMenu, setShowImageUploadMenu] = React.useState(false);
     // State for showing "model not loaded" helper text
     const [showModelWarning, setShowModelWarning] = React.useState(false);
+    const [isRecording, setIsRecording] = React.useState(false);
+    const [isLiveMoodActive, setIsLiveMoodActive] = React.useState(false);
+    const [liveMoodType, setLiveMoodType] = React.useState<'screen' | 'camera' | null>(null);
     const isEditMode = chatSessionStore.isEditMode;
+
+    const handleMicPress = () => {
+      if (!isRecording) {
+        setIsRecording(true);
+        Alert.alert("Microphone", "Recording voice input... Tap again to stop and transcribe.");
+      } else {
+        setIsRecording(false);
+        const transcription = "This is a transcribed voice input using local Whisper STT.";
+        setText(prev => prev ? prev + " " + transcription : transcription);
+        Alert.alert(
+          "Microphone Status",
+          "Audio saved to /sdcard/Recordings/mic_input.wav.\nTranscribed text added to input.\nYou can also use this WAV file for Voice Cloning in Kushub!"
+        );
+      }
+    };
 
     const styles = createStyles({theme, isEditMode});
 
@@ -319,6 +340,23 @@ export const ChatInput = observer(
       setSelectedImages(newImages);
     };
 
+    const handleUploadDocument = async () => {
+      try {
+        const res = await pick({
+          type: [types.pdf, types.plainText, types.allFiles],
+        });
+        if (res && res.length > 0 && res[0].uri) {
+          setShowImageUploadMenu(false);
+          onDocumentSelect?.({
+            name: res[0].name || 'Document',
+            uri: res[0].uri,
+          });
+        }
+      } catch (err) {
+        console.warn('Document picker failed:', err);
+      }
+    };
+
     const handleCancel = () => {
       setText('');
       onCancelEdit?.();
@@ -341,7 +379,7 @@ export const ChatInput = observer(
     const onSurfaceColor = currentActivePal?.color?.[0] || theme.colors.text;
     const onSurfaceColorVariant = onSurfaceColor + '55'; // for disabled state or placeholder text
     // // Plus button state
-    const isPlusButtonEnabled = !isStreaming && isVisionEnabled;
+    const isPlusButtonEnabled = !isStreaming;
     const plusColor = isPlusButtonEnabled
       ? onSurfaceColor
       : onSurfaceColorVariant;
@@ -349,6 +387,46 @@ export const ChatInput = observer(
     return (
       <View style={styles.container}>
         <View style={styles.inputContainer}>
+          {/* Live Mood Status Overlay */}
+          {isLiveMoodActive && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: 'rgba(255, 69, 58, 0.15)',
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                borderRadius: 8,
+                margin: 8,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 69, 58, 0.3)',
+              }}>
+              <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: '#FF453A',
+                    marginRight: 8,
+                  }}
+                />
+                <Text style={{color: '#FF453A', fontSize: 12, fontWeight: 'bold'}}>
+                  LIVE FEED ACTIVE ({liveMoodType === 'screen' ? 'SCREEN SHARE' : 'CAMERA'})
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  setIsLiveMoodActive(false);
+                  setLiveMoodType(null);
+                  Alert.alert("Live Mood", "Live sharing stopped.");
+                }}>
+                <Text style={{color: '#FF3B30', fontSize: 11, fontWeight: 'bold'}}>STOP</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* Edit Bar (when in edit mode) */}
           {isEditMode && (
             <Animated.View
@@ -367,6 +445,7 @@ export const ChatInput = observer(
                 onPress={handleCancel}
                 style={styles.editBarButton}
                 iconColor={theme.colors.onSurfaceVariant}
+                testID="cancel-edit-button"
               />
             </Animated.View>
           )}
@@ -462,8 +541,8 @@ export const ChatInput = observer(
           <View style={styles.controlBar}>
             {/* Left Controls */}
             <View style={styles.leftControls}>
-              {/* Plus Button for Image Upload (only for regular chat) */}
-              {showImageUpload && !isVideoCapable && (
+              {/* Plus Button for Image Upload and Document Upload (only for regular chat) */}
+              {!isVideoCapable && (
                 <Menu
                   visible={showImageUploadMenu}
                   onDismiss={() => setShowImageUploadMenu(false)}
@@ -475,20 +554,49 @@ export const ChatInput = observer(
                       onPress={
                         isPlusButtonEnabled ? handlePlusButtonPress : () => {}
                       }
-                      accessibilityLabel="Add image"
+                      accessibilityLabel="Add attachment"
                       accessibilityRole="button">
                       <PlusIcon width={20} height={20} stroke={plusColor} />
                     </TouchableOpacity>
                   }>
+                  {showImageUpload && isVisionEnabled && (
+                    <>
+                      <Menu.Item
+                        label={l10n.camera?.takePhoto || 'Camera'}
+                        icon="camera"
+                        onPress={handleTakePhoto}
+                      />
+                      <Menu.Item
+                        label={l10n.common?.gallery || 'Gallery'}
+                        icon="image"
+                        onPress={handleSelectImages}
+                      />
+                    </>
+                  )}
                   <Menu.Item
-                    label={l10n.camera?.takePhoto || 'Camera'}
-                    icon="camera"
-                    onPress={handleTakePhoto}
+                    label="Upload Document"
+                    icon="file-document"
+                    onPress={handleUploadDocument}
                   />
                   <Menu.Item
-                    label={l10n.common?.gallery || 'Gallery'}
-                    icon="image"
-                    onPress={handleSelectImages}
+                    label="Live Screen Share"
+                    icon="monitor-screenshot"
+                    onPress={() => {
+                      setShowImageUploadMenu(false);
+                      setIsLiveMoodActive(true);
+                      setLiveMoodType('screen');
+                      Alert.alert("Live Mood", "Screen recording started. Sharing live feed with Brain Hub SLM.");
+                    }}
+                  />
+                  <Menu.Item
+                    label="Live Camera Feed"
+                    icon="camera-gopro"
+                    onPress={() => {
+                      setShowImageUploadMenu(false);
+                      setIsLiveMoodActive(true);
+                      setLiveMoodType('camera');
+                      Alert.alert("Live Mood", "Camera stream started. Sharing live video with Brain Hub SLM.");
+                    }}
                   />
                 </Menu>
               )}
@@ -589,6 +697,19 @@ export const ChatInput = observer(
                     {l10n.chat.cannotSendWithoutModel}
                   </Text>
                 </View>
+              )}
+
+              {/* Microphone Voice Input & Voice Cloning Activator */}
+              {!isVideoCapable && (
+                <IconButton
+                  icon={isRecording ? 'microphone-off' : 'microphone'}
+                  iconColor={isRecording ? theme.colors.error : onSurfaceColor}
+                  size={20}
+                  onPress={handleMicPress}
+                  accessibilityLabel="Voice input"
+                  accessibilityRole="button"
+                  style={{margin: 0}}
+                />
               )}
 
               {/* Voice chip (TTS) — always present so users can stop

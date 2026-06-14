@@ -439,7 +439,7 @@
     "screenTitle": "App Info",
     "description": "An app that brings language models directly to your phone. Sits on the shoulders of llama.cpp and llama.rn.",
     "supportProject": "Support the Project",
-    "supportProjectDescription": "If you enjoy using Kusmus AI, please consider supporting the project by:",
+    "supportProjectDescription": "If you enjoy using Kusmus, please consider supporting the project by:",
     "githubButton": "Star on GitHub",
     "orText": "or",
     "orBy": "or by",
@@ -451,10 +451,10 @@
   },
   "feedback": {
     "title": "Send Feedback",
-    "description": "Your voice matters! Tell us how Kusmus AI is helping you and what we can do to make it even more useful.",
+    "description": "Your voice matters! Tell us how Kusmus is helping you and what we can do to make it even more useful.",
     "shareThoughtsButton": "Sharing your thoughts",
     "useCase": {
-      "label": "What are you using Kusmus AI for?",
+      "label": "What are you using Kusmus for?",
       "placeholder": "e.g., summarization, roleplay, etc."
     },
     "featureRequests": {
@@ -466,7 +466,7 @@
       "placeholder": "Share any other thoughts you may have."
     },
     "usageFrequency": {
-      "label": "How often do you use Kusmus AI? (Optional)",
+      "label": "How often do you use Kusmus? (Optional)",
       "options": {
         "daily": "Daily",
         "weekly": "Weekly",

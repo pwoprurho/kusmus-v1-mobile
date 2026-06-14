@@ -1,0 +1,20 @@
+{
+  "name": "pocketpal-update-lock",
+  "version": "1.0.0",
+  "description": "Lock policy to ensure upstream updates only pull security or benchmark code, preserving custom KUSMUS sovereign files.",
+  "policy": {
+    "protectedPaths": [
+      "src/kusmus/**",
+      "src/components/CommandBar/**",
+      "android/app/src/main/java/com/pocketpal/NativeOCR*"
+    ],
+    "allowedUpstreamPaths": [
+      "src/utils/security/**",
+      "src/utils/benchmarks/**",
+      "scripts/print-failed-tests.js",
+      "package.json",
+      "yarn.lock"
+    ],
+    "actionOnViolation": "block"
+  }
+}

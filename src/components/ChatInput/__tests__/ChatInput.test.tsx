@@ -265,14 +265,14 @@ describe('input', () => {
       </UserContext.Provider>,
     );
 
-    const plusButton = getByLabelText('Add image');
+    const plusButton = getByLabelText('Add attachment');
     expect(plusButton).toBeDefined();
   });
 
-  it('does not show plus button when showImageUpload is false', () => {
+  it('still shows plus button when showImageUpload is false (for document upload)', () => {
     expect.assertions(1);
     const onSendPress = jest.fn();
-    const {queryByLabelText} = render(
+    const {getByLabelText} = render(
       <UserContext.Provider value={user}>
         <ChatInput
           {...{
@@ -284,8 +284,8 @@ describe('input', () => {
       </UserContext.Provider>,
     );
 
-    const plusButton = queryByLabelText('Add image');
-    expect(plusButton).toBeNull();
+    const plusButton = getByLabelText('Add attachment');
+    expect(plusButton).toBeDefined();
   });
 
   it('renders plus button correctly when vision is enabled', () => {
@@ -304,7 +304,7 @@ describe('input', () => {
       </UserContext.Provider>,
     );
 
-    const plusButton = getByLabelText('Add image');
+    const plusButton = getByLabelText('Add attachment');
     expect(plusButton).toBeTruthy();
     expect(plusButton.props.accessibilityState.disabled).toBe(false);
   });
@@ -457,7 +457,7 @@ describe('input', () => {
     }
   });
 
-  it('disables plus button when vision is not enabled', () => {
+  it('keeps plus button enabled when vision is not enabled (for document uploads)', () => {
     expect.assertions(1);
     const onSendPress = jest.fn();
     const {getByLabelText} = render(
@@ -473,8 +473,8 @@ describe('input', () => {
       </UserContext.Provider>,
     );
 
-    const plusButton = getByLabelText('Add image');
-    expect(plusButton.props.accessibilityState.disabled).toBe(true);
+    const plusButton = getByLabelText('Add attachment');
+    expect(plusButton.props.accessibilityState.disabled).toBe(false);
   });
 
   it('enables plus button when vision is enabled', () => {
@@ -493,7 +493,7 @@ describe('input', () => {
       </UserContext.Provider>,
     );
 
-    const plusButton = getByLabelText('Add image');
+    const plusButton = getByLabelText('Add attachment');
     expect(plusButton.props.accessibilityState.disabled).toBe(false);
   });
 
@@ -571,7 +571,7 @@ describe('input', () => {
         </UserContext.Provider>,
       );
 
-      const plusButton = getByLabelText('Add image');
+      const plusButton = getByLabelText('Add attachment');
       fireEvent.press(plusButton);
 
       // Menu should be visible after pressing plus button
@@ -598,7 +598,7 @@ describe('input', () => {
         </UserContext.Provider>,
       );
 
-      const plusButton = getByLabelText('Add image');
+      const plusButton = getByLabelText('Add attachment');
       fireEvent.press(plusButton);
 
       // Since testing the menu interaction is complex, let's test that the camera function works
@@ -628,7 +628,7 @@ describe('input', () => {
         </UserContext.Provider>,
       );
 
-      const plusButton = getByLabelText('Add image');
+      const plusButton = getByLabelText('Add attachment');
       fireEvent.press(plusButton);
 
       // Test that the component renders correctly even when camera errors are configured
@@ -656,7 +656,7 @@ describe('input', () => {
         </UserContext.Provider>,
       );
 
-      const plusButton = getByLabelText('Add image');
+      const plusButton = getByLabelText('Add attachment');
       fireEvent.press(plusButton);
 
       // Test that the component renders correctly with image library functionality
@@ -752,7 +752,7 @@ describe('input', () => {
       );
 
       // Find and press the cancel button in the edit bar
-      const cancelButton = getByTestId('icon-button');
+      const cancelButton = getByTestId('cancel-edit-button');
       fireEvent.press(cancelButton);
 
       expect(onCancelEdit).toHaveBeenCalledTimes(1);

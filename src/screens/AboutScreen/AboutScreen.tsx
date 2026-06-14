@@ -109,7 +109,7 @@ export const AboutScreen: React.FC = () => {
           <View style={styles.header}>
             <View style={styles.headerContent}>
               <Text variant="titleLarge" style={styles.title}>
-                Kusmus AI
+                Kusmus
               </Text>
               <Text variant="bodyMedium" style={styles.description}>
                 {l10n.about.description}

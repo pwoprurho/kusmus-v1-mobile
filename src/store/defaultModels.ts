@@ -3,7 +3,7 @@ import {chatTemplates} from '../utils/chat';
 import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {Platform} from 'react-native';
 
-export const MODEL_LIST_VERSION = 14;
+export const MODEL_LIST_VERSION = 15;
 
 const iosOnlyModels: Model[] = [];
 
@@ -459,6 +459,58 @@ const crossPlatformModels: Model[] = [
       rfilename: 'mmproj-SmolVLM-500M-Instruct-Q8_0.gguf',
       url: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf',
       size: 108783360,
+      canFitInStorage: true,
+    },
+  },
+  // -------- Whisper (STT) --------
+  {
+    id: 'ggerganov/whisper.cpp/ggml-tiny.bin',
+    author: 'ggerganov',
+    repo: 'whisper.cpp',
+    name: 'Whisper-Tiny (STT)',
+    type: 'Whisper',
+    capabilities: ['voice'],
+    size: 77700000,
+    params: 39000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin',
+    hfUrl: 'https://huggingface.co/ggerganov/whisper.cpp',
+    progress: 0,
+    filename: 'ggml-tiny.bin',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    modelType: ModelType.LLM,
+    defaultChatTemplate: {
+      name: 'whisper',
+      addBosToken: false,
+      addEosToken: false,
+      bosToken: '',
+      eosToken: '',
+      chatTemplate: '',
+      addGenerationPrompt: false,
+    },
+    chatTemplate: {
+      name: 'whisper',
+      addBosToken: false,
+      addEosToken: false,
+      bosToken: '',
+      eosToken: '',
+      chatTemplate: '',
+      addGenerationPrompt: false,
+    },
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+    },
+    defaultStopWords: [],
+    stopWords: [],
+    hfModelFile: {
+      rfilename: 'ggml-tiny.bin',
+      url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin',
+      size: 77700000,
       canFitInStorage: true,
     },
   },

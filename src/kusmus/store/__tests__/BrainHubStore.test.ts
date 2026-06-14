@@ -9,6 +9,7 @@ describe('BrainHubStore', () => {
     brainHubStore.activeEliteStatus = 'idle';
     brainHubStore.dispatcherStatus = 'idle';
     brainHubStore.hiveOptIn = false;
+    brainHubStore.storageCeilingGB = 5;
   });
 
   it('should initialize with default values', () => {

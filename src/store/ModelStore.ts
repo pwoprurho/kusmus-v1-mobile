@@ -1386,7 +1386,8 @@ class ModelStore {
       hasMemory = await hasEnoughMemory(model, projectionModel);
     } catch (error) {
       console.error('Memory check failed:', error);
-      return false;
+      // Fallback: don't block model loading if memory check itself fails
+      hasMemory = true;
     }
 
     const isCapable = isMultimodalInit ? await isHighEndDevice() : true;
