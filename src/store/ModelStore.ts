@@ -232,6 +232,14 @@ class ModelStore {
             model.isDownloaded = true;
           });
 
+          // Sync with BrainHubStore
+          try {
+            const {brainHubStore} = require('../kusmus/store/BrainHubStore');
+            brainHubStore.markModelDownloaded(modelId);
+          } catch (bhErr) {
+            console.warn('Failed to sync download with BrainHubStore:', bhErr);
+          }
+
           // Fetch and persist GGUF metadata after download completes
           // Skip for projection models (CLIP) - they have different metadata structure
           if (model.modelType !== ModelType.PROJECTION) {

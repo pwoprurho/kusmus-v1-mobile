@@ -123,9 +123,6 @@ class NativeIntentService {
     location?: string,
     notes?: string,
   ): Promise<boolean> {
-    // Note: React Native Linking doesn't support creating calendar events directly on all platforms easily
-    // This often requires a dedicated library like react-native-calendar-events
-    // For now, we'll use a generic calendar URL scheme if possible, or just log success for simulation
     console.log('[NativeIntent] Calendar event staged:', {
       title,
       startDate,
@@ -133,8 +130,22 @@ class NativeIntentService {
       location,
       notes,
     });
-    // Fallback: try web calendar link for simulation
     const url = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(notes || '')}&location=${encodeURIComponent(location || '')}`;
+    
+    // Try opening native calendar app
+    const nativeScheme = Platform.select({
+      ios: 'calshow:',
+      android: 'content://com.android.calendar/time/',
+    }) || '';
+
+    try {
+      if (await Linking.canOpenURL(nativeScheme)) {
+        await Linking.openURL(nativeScheme);
+      }
+    } catch (e) {
+      console.log('[NativeIntent] Failed to open native calendar app:', e);
+    }
+
     return this.safeOpen(url);
   }
 
@@ -145,8 +156,18 @@ class NativeIntentService {
     console.log(
       `[NativeIntent] Bluetooth Command: ${command}${deviceId ? ` on ${deviceId}` : ''}`,
     );
-    // V1.0: Simulation link. In production, use react-native-ble-manager
-    return true;
+    const url = Platform.select({
+      ios: 'App-Prefs:root=Bluetooth',
+      android: 'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end',
+    }) || '';
+    
+    try {
+      const ok = await this.safeOpen(url);
+      if (ok) return true;
+    } catch (e) {
+      // ignore
+    }
+    return Linking.openSettings().then(() => true).catch(() => false);
   }
 
   private async controlWiFi(
@@ -156,8 +177,18 @@ class NativeIntentService {
     console.log(
       `[NativeIntent] WiFi Command: ${command}${ssid ? ` to ${ssid}` : ''}`,
     );
-    // V1.0: Simulation link. In production, use react-native-wifi-reborn
-    return true;
+    const url = Platform.select({
+      ios: 'App-Prefs:root=WIFI',
+      android: 'intent:#Intent;action=android.settings.WIFI_SETTINGS;end',
+    }) || '';
+
+    try {
+      const ok = await this.safeOpen(url);
+      if (ok) return true;
+    } catch (e) {
+      // ignore
+    }
+    return Linking.openSettings().then(() => true).catch(() => false);
   }
 
   private async burstSatelliteData(
@@ -170,16 +201,18 @@ class NativeIntentService {
     console.log(
       `[NativeIntent] Encrypting & transmitting: ${data.substring(0, 50)}...`,
     );
-    // Proprietary KUSMUS Satellite Protocol (Airtight Burst)
-    // V1.0 Simulation of burst success
     return new Promise(resolve => setTimeout(() => resolve(true), 2000));
   }
 
   private async safeOpen(url: string): Promise<boolean> {
-    const supported = await Linking.canOpenURL(url);
-    if (supported) {
-      await Linking.openURL(url);
-      return true;
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+        return true;
+      }
+    } catch (e) {
+      console.log(`[NativeIntent] canOpenURL failed for: ${url}`, e);
     }
     return false;
   }

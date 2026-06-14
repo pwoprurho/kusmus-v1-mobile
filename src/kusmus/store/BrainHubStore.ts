@@ -95,7 +95,11 @@ class BrainHubStore {
 
   /** Get all downloaded Elite models */
   get downloadedEliteModels(): KusmusModel[] {
-    return ELITE_7_MODELS.filter(m => this.downloadedModelIds.includes(m.id));
+    const {modelStore} = require('../../store');
+    return ELITE_7_MODELS.filter(m => {
+      const storeModel = modelStore.models.find((sm: any) => sm.id === m.id);
+      return storeModel ? storeModel.isDownloaded : this.downloadedModelIds.includes(m.id);
+    });
   }
 
   /** Build the UI model slot list with current statuses */
@@ -237,14 +241,17 @@ class BrainHubStore {
     });
   }
 
-  /**
-   * Set the active Elite model by role.
-   */
   setActiveElite(role: string) {
     const model = ELITE_7_MODELS.find(m => m.kusmusMeta.kusmusRole === role);
     if (!model) return;
 
-    if (!this.downloadedModelIds.includes(model.id)) {
+    const {modelStore} = require('../../store');
+    const storeModel = modelStore.models.find((m: any) => m.id === model.id);
+    const isDownloaded = storeModel
+      ? storeModel.isDownloaded
+      : this.downloadedModelIds.includes(model.id);
+
+    if (!isDownloaded) {
       console.warn(`[BrainHub] Cannot activate ${role}: model not downloaded`);
       return;
     }

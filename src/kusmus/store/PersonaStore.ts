@@ -174,15 +174,42 @@ AVAILABLE TOOLS:
 
 class PersonaStore {
   activePersonaId: string = 'default';
+  currentLocation: string = 'Lagos, Nigeria';
 
   constructor() {
     makeAutoObservable(this);
 
     makePersistable(this, {
       name: 'KusmusPersonaStore',
-      properties: ['activePersonaId'],
+      properties: ['activePersonaId', 'currentLocation'],
       storage: AsyncStorage,
     });
+
+    try {
+      this.updateLocation();
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  updateLocation() {
+    try {
+      const Geolocation = require('@react-native-community/geolocation').default;
+      Geolocation.getCurrentPosition(
+        (position: any) => {
+          const {latitude, longitude} = position.coords;
+          runInAction(() => {
+            this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)}`;
+          });
+        },
+        (error: any) => {
+          console.warn('[PersonaStore] Geolocation error:', error);
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 10000 }
+      );
+    } catch (err) {
+      console.warn('[PersonaStore] Failed to load Geolocation module:', err);
+    }
   }
 
   get activePersona(): Persona {
@@ -195,7 +222,14 @@ class PersonaStore {
   get activeSystemPrompt(): string {
     const today = new Date().toISOString().split('T')[0];
     const dateContext = `[SYSTEM DATE] Today's date is ${today}. Always reference this date when asked about "today", current date, or current year. Do NOT guess or use any tools (like real-estate-roi) to figure out the date.`;
-    const locationContext = `[SYSTEM LOCATION] Current location is Lagos, Nigeria. Always reference this location when asked about the user's location, current city, state, or country.`;
+    const locationContext = `[SYSTEM LOCATION] Current location is ${this.currentLocation}. Always reference this location when asked about the user's location, current city, state, or country.`;
+    
+    try {
+      this.updateLocation();
+    } catch (e) {
+      // ignore
+    }
+
     return `${dateContext}\n${locationContext}\n\n${this.activePersona.systemPrompt}\n\n${KUSMUS_TOOL_INSTRUCTIONS}`;
   }
 
