@@ -220,7 +220,7 @@ describe('useChatSession', () => {
       const systemMessage = capturedMessages.find(msg => msg.role === 'system');
 
       // It ALWAYS falls back to the KUSMUS prompt when no pal is present
-      expect(systemMessage.content).toContain('KUSMUS');
+      expect(systemMessage.content).toContain('AgentKusmus');
     },
   );
 

@@ -749,38 +749,16 @@ export const getModelSkills = (model: {
 }): SkillItem[] => {
   const skills: SkillItem[] = [];
 
-  // Add vision skill first if model supports multimodal
-  if (model.supportsMultimodal) {
-    const visionConfig = SKILL_CONFIG.vision;
+  // Make all capabilities in SKILL_CONFIG available to all LLM models
+  Object.entries(SKILL_CONFIG).forEach(([key, config]) => {
     skills.push({
-      key: 'vision',
-      labelKey: visionConfig.labelKey,
-      icon: visionConfig.icon,
-      color: visionConfig.color,
-      isSpecial: visionConfig.isSpecial,
+      key,
+      labelKey: config.labelKey,
+      icon: config.icon,
+      color: config.color,
+      isSpecial: config.isSpecial,
     });
-  }
-
-  // Add other capabilities (excluding vision to avoid duplication)
-  if (model.capabilities?.length) {
-    const otherCapabilities = model.capabilities.filter(
-      cap => cap !== 'vision',
-    );
-
-    otherCapabilities.forEach(capability => {
-      const config = SKILL_CONFIG[capability as SkillKey];
-
-      if (config) {
-        skills.push({
-          key: capability,
-          labelKey: config.labelKey,
-          icon: config.icon,
-          color: config.color,
-          isSpecial: config.isSpecial,
-        });
-      }
-    });
-  }
+  });
 
   return skills;
 };

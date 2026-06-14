@@ -85,20 +85,20 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      // It should now return the KUSMUS persona prompt, not the model prompt
-      expect(result).toContain('KUSMUS');
+      // It should now return the AgentKusmus persona prompt, not the model prompt
+      expect(result).toContain('AgentKusmus');
     });
 
-    it('should return KUSMUS prompt when no pal and no model system prompt', () => {
+    it('should return AgentKusmus prompt when no pal and no model system prompt', () => {
       const result = resolveSystemPrompt({
         pal: null,
         model: null,
       });
 
-      expect(result).toContain('KUSMUS');
+      expect(result).toContain('AgentKusmus');
     });
 
-    it('should return KUSMUS prompt when model has no chat template', () => {
+    it('should return AgentKusmus prompt when model has no chat template', () => {
       const activeModel: Partial<Model> = {
         chatTemplate: undefined,
       };
@@ -108,7 +108,7 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toContain('KUSMUS');
+      expect(result).toContain('AgentKusmus');
     });
 
     it('should prioritize pal system prompt over model system prompt', () => {
@@ -154,7 +154,7 @@ describe('systemPromptResolver', () => {
       ]);
     });
 
-    it('should return system message array with KUSMUS prompt when system prompt is empty', () => {
+    it('should return system message array with AgentKusmus prompt when system prompt is empty', () => {
       const result = resolveSystemMessages({
         pal: null,
         model: null,
@@ -162,10 +162,10 @@ describe('systemPromptResolver', () => {
 
       expect(result.length).toBe(1);
       expect(result[0].role).toBe('system');
-      expect(result[0].content).toContain('KUSMUS');
+      expect(result[0].content).toContain('AgentKusmus');
     });
 
-    it('should return system message array with KUSMUS prompt when model chat template is whitespace only', () => {
+    it('should return system message array with AgentKusmus prompt when model chat template is whitespace only', () => {
       const activeModel: Partial<Model> = {
         chatTemplate: {
           systemPrompt: '   \n\t  ',
@@ -184,7 +184,7 @@ describe('systemPromptResolver', () => {
 
       expect(result.length).toBe(1);
       expect(result[0].role).toBe('system');
-      expect(result[0].content).toContain('KUSMUS');
+      expect(result[0].content).toContain('AgentKusmus');
     });
 
     it('should return system message array for parametrized pal', () => {

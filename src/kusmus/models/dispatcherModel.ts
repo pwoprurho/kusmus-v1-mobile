@@ -23,7 +23,7 @@ export const DISPATCHER_MODEL: KusmusModel = {
   id: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q8_0.gguf',
   author: 'Qwen',
   repo: 'Qwen2.5-0.5B-Instruct-GGUF',
-  name: 'KUSMUS Dispatcher (Qwen 2.5 0.5B)',
+  name: 'AgentKusmus Dispatcher (Qwen 2.5 0.5B)',
   type: 'Qwen',
   capabilities: ['instructions', 'multilingual'],
   size: 531000000, // ~531 MB Q8_0
@@ -69,7 +69,7 @@ export const DISPATCHER_MODEL: KusmusModel = {
  * System prompt for the dispatcher.
  * Classifies user intent and routes to the appropriate Elite 7 model.
  */
-export const DISPATCHER_SYSTEM_PROMPT = `You are KUSMUS Dispatcher, a routing intelligence.
+export const DISPATCHER_SYSTEM_PROMPT = `You are AgentKusmus Dispatcher, a routing intelligence.
 Your job is to classify the user's intent and return ONLY a JSON response.
 
 Available specialists:
@@ -80,7 +80,7 @@ Available specialists:
 - "creative": Brand content, marketing copy, Nigerian market context, social media
 - "conversational": Natural dialogue, empathetic responses, client communication
 - "corporate": Enterprise documents, compliance, structured data, reports
-- "self": Simple greetings, system status, or meta questions about KUSMUS
+- "self": Simple greetings, system status, or meta questions about AgentKusmus
 
 Respond with ONLY this JSON (no markdown, no explanation):
 {"route": "<specialist_role>", "confidence": <0.0-1.0>, "reason": "<brief_reason>"}`;
