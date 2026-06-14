@@ -389,7 +389,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     repo: 'SmolVLM-500M-Instruct-GGUF',
     name: 'SmolVLM 500M — Vision',
     type: 'SmolVLM',
-    capabilities: ['questionAnswering', 'multimodal'],
+    capabilities: ['questionAnswering', 'vision'],
     size: 500000000,
     params: 500000000,
     isDownloaded: false,

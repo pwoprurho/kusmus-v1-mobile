@@ -343,7 +343,7 @@ Available offline commands:
 
         const {cleanCompletionParams, messageInfo} = await prepareCompletion({
           imageUris: currentImageUris,
-          message: { text: currentInputText },
+          message: { ...message, text: currentInputText },
           systemMessages,
           contextId,
           assistant,

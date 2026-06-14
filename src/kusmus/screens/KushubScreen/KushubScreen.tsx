@@ -25,6 +25,7 @@ import {ONYX, VOLT, TEXT, GLASS, SPACING, RADIUS} from '../../theme/colors';
 import {kusmusStore} from '../../store/KusmusStore';
 import {ragService} from '../../services/RagService';
 import {pick, pickDirectory, types} from '@react-native-documents/picker';
+import * as RNFS from '@dr.pogodin/react-native-fs';
 
 const SkillCard: React.FC<{skill: KushubSkill}> = observer(({skill}) => {
   const isInstalled = kusmusStore.installedSkills.includes(skill.id);
