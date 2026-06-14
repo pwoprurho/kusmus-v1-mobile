@@ -469,7 +469,7 @@ const crossPlatformModels: Model[] = [
     repo: 'whisper.cpp',
     name: 'Whisper-Tiny (STT)',
     type: 'Whisper',
-    capabilities: ['voice'],
+    capabilities: ['multilingual'],
     size: 77700000,
     params: 39000000,
     isDownloaded: false,
