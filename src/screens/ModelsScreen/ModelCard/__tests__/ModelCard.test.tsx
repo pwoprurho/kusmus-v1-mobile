@@ -1,7 +1,7 @@
 import React from 'react';
 import {Linking, Alert} from 'react-native';
 
-import {render, fireEvent, waitFor, act} from '../../../../../jest/test-utils';
+import {render, fireEvent, waitFor, act, waitForElementToBeRemoved} from '../../../../../jest/test-utils';
 import {
   basicModel,
   downloadedModel,
@@ -52,6 +52,10 @@ describe('ModelCard', () => {
   });
 
   it('handles memory warning correctly', async () => {
+    // useMemoryCheck runs async operations (DeviceInfo.getTotalMemory, getMemoryFitDetails)
+    // inside useEffect. Fake timers freeze waitFor's internal polling, causing a deadlock.
+    jest.useRealTimers();
+
     const {getByText, getByTestId, queryByText, queryByTestId} = customRender(
       <ModelCard model={largeMemoryModel} />,
     );
@@ -77,10 +81,13 @@ describe('ModelCard', () => {
     act(() => {
       fireEvent.press(getByText(l10n.en.common.dismiss));
     });
-    await waitFor(() => {
-      expect(queryByText(l10n.en.common.dismiss)).toBeNull();
-      expect(queryByTestId('memory-warning-snackbar')).toBeNull();
+    await waitForElementToBeRemoved(() => getByTestId('memory-warning-snackbar'), {
+      timeout: 5000,
     });
+    expect(queryByText(l10n.en.common.dismiss)).toBeNull();
+
+    // Restore fake timers for the remaining tests
+    jest.useFakeTimers();
   }, 10000);
 
   it('handles download overlay and download button correctly', async () => {

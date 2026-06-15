@@ -108,7 +108,13 @@ class NativeIntentService {
   }
 
   private async openBrowser(url: string): Promise<boolean> {
-    return this.safeOpen(url);
+    try {
+      await Linking.openURL(url);
+      return true;
+    } catch (e) {
+      console.warn('[NativeIntent] Direct openURL failed, trying safeOpen:', e);
+      return this.safeOpen(url);
+    }
   }
 
   private async openSMS(number: string, text?: string): Promise<boolean> {

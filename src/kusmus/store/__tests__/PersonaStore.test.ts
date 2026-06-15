@@ -25,9 +25,11 @@ describe('PersonaStore', () => {
   it('should return correct active system prompt', () => {
     const defaultPersona = KUSMUS_PERSONAS.find(p => p.id === 'default');
     const today = new Date().toISOString().split('T')[0];
-    const dateContext = `[SYSTEM DATE] Today's date is ${today}. Always reference this date when asked about "today", current date, or current year. Do NOT guess or use any tools (like real-estate-roi) to figure out the date.`;
-    const locationContext = `[SYSTEM LOCATION] Current location is Lagos, Nigeria. Always reference this location when asked about the user's location, current city, state, or country.`;
-    expect(personaStore.activeSystemPrompt).toBe(`${dateContext}\n${locationContext}\n\n${defaultPersona?.systemPrompt}\n\n${KUSMUS_TOOL_INSTRUCTIONS}`);
+    const prompt = personaStore.activeSystemPrompt;
+    expect(prompt).toContain(`[SYSTEM DATE] Today's date is ${today}. Current local time is`);
+    expect(prompt).toContain(`[SYSTEM LOCATION] Current location is Lagos, Nigeria. Always reference this location`);
+    expect(prompt).toContain(defaultPersona?.systemPrompt ?? '');
+    expect(prompt).toContain(KUSMUS_TOOL_INSTRUCTIONS);
   });
 
   it('should return correct preferred elite role', () => {

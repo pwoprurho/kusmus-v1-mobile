@@ -204,6 +204,24 @@ class PersonaStore {
           runInAction(() => {
             this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)}`;
           });
+
+          // Perform reverse geocoding via Nominatim API to resolve street-level address details
+          fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`, {
+            headers: {
+              'User-Agent': 'Kusmus-AI-Companion/1.0'
+            }
+          })
+            .then(res => res.json())
+            .then((data: any) => {
+              if (data && data.display_name) {
+                runInAction(() => {
+                  this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)} | Address: ${data.display_name}`;
+                });
+              }
+            })
+            .catch(err => {
+              console.warn('[PersonaStore] Reverse geocoding failed:', err);
+            });
         },
         (error: any) => {
           console.warn('[PersonaStore] Geolocation error:', error);
@@ -223,8 +241,10 @@ class PersonaStore {
   }
 
   get activeSystemPrompt(): string {
-    const today = new Date().toISOString().split('T')[0];
-    const dateContext = `[SYSTEM DATE] Today's date is ${today}. Always reference this date when asked about "today", current date, or current year. Do NOT guess or use any tools (like real-estate-roi) to figure out the date.`;
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const localTime = now.toLocaleTimeString();
+    const dateContext = `[SYSTEM DATE] Today's date is ${today}. Current local time is ${localTime}. Always reference this date and time when asked about "today", current date, current year, or the current time. Do NOT guess or use tools to figure out the current time.`;
     const locationContext = `[SYSTEM LOCATION] Current location is ${this.currentLocation}. Always reference this location when asked about the user's location, current city, state, or country.`;
     
     try {

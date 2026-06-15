@@ -36,12 +36,14 @@ buildscript {
         maven { url 'https://jitpack.io' }
         maven { url 'https://maven.aliyun.com/repository/google' }
         maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url "https://chaquo.com/maven" }
     }
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.3")
         classpath("com.facebook.react:react-native-gradle-plugin:0.76.6")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")
         classpath 'com.google.gms:google-services:4.4.4'
+        classpath "com.chaquo.python:gradle:15.0.1"
     }
 }
 

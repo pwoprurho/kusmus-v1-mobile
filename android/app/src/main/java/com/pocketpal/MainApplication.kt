@@ -29,6 +29,7 @@ class MainApplication : Application(), ReactApplication {
               add(StorefrontPackage())
               add(DownloadPackage())
               add(NativeOCRPackage())
+              add(NativePythonPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
