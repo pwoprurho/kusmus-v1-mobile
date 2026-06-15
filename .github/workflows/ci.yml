@@ -265,6 +265,23 @@ jobs:
 
           EOL
 
+      - name: Pre-download and bundle KUSMUS Dispatcher model
+        run: |
+          curl -L "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf" -o ios/qwen2.5-0.5b-instruct-q8_0.gguf
+          cat > ios/add_model.rb << 'EOL'
+          require 'xcodeproj'
+          project_path = 'PocketPal.xcodeproj'
+          project = Xcodeproj::Project.open(project_path)
+          target = project.targets.find { |t| t.name == 'PocketPal' }
+          file_ref = project.main_group.new_file('qwen2.5-0.5b-instruct-q8_0.gguf')
+          target.add_resources([file_ref])
+          project.save
+          EOL
+          cd ios
+          gem install xcodeproj
+          ruby add_model.rb
+          cd ..
+
       - name: Create dummy .env file for CI
         run: |
           cat > .env << 'EOL'
