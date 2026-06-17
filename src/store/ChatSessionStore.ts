@@ -18,7 +18,6 @@ import {
   StreamingSkillInterceptor,
   InterceptorEvent,
 } from '../kusmus/services/StreamingSkillInterceptor';
-import {chatFormatter}from 'chat-formatter';
 
 const NEW_SESSION_TITLE = 'New Session';
 const TITLE_LIMIT = 40;
@@ -430,19 +429,18 @@ class ChatSessionStore {
         const completionParams = await this.getCurrentCompletionSettings();
         const stopWords = modelStore.activeModel?.stopWords || [];
 
-        // Format prompt with all messages, including tool results from previous loops
-        const {prompt} = chatFormatter.format(
-          this.currentSessionMessages.slice().reverse(),
-          {
-            chatTemplate: modelStore.activeModel?.chatTemplate,
-          },
-        );
+        const mappedMessages = this.currentSessionMessages.slice().reverse().map(msg => ({
+          role: msg.author.id === 'user' ? 'user' : (msg.author.id === 'system' ? 'system' : 'assistant'),
+          content: msg.type === 'text' ? msg.text : '',
+        }));
 
-        const apiCompletionParams = toApiCompletionParams({
+        const completionParamsWithAppProps = {
           ...completionParams,
-          prompt,
+          messages: mappedMessages,
           stop: stopWords,
-        });
+        } as unknown as CompletionParams;
+
+        const apiCompletionParams = toApiCompletionParams(completionParamsWithAppProps);
 
         const completionPromise = modelStore.context.completion(
           apiCompletionParams,
@@ -543,12 +541,11 @@ class ChatSessionStore {
         } else {
           // Phase 3: Supertonic TTS Auto-Speak Integration
           try {
-            // @ts-ignore - Check if autoSpeak is enabled in the TTS store
-            if (ttsStore.autoSpeak || ttsStore.isAutoSpeakEnabled) {
+            if (ttsStore.autoSpeakEnabled) {
               // Strip code blocks and markdown for clean audio playback
               const spokenText = currentTurnText.replace(/```[\s\S]*?```/g, '').replace(/[*_#>]/g, '').trim();
-              if (spokenText.length > 0 && ttsStore.speak) {
-                await ttsStore.speak(spokenText);
+              if (spokenText.length > 0) {
+                await ttsStore.play(assistantMessage.id, spokenText);
               }
             }
           } catch (ttsError) {

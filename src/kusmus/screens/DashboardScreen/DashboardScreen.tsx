@@ -3,7 +3,7 @@
  * Real-time system monitor: Active Brain pulse, NPU load, storage health.
  */
 import React from 'react';
-import {View, Text, ScrollView, StyleSheet, Dimensions, TouchableOpacity, Alert} from 'react-native';
+import {View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert} from 'react-native';
 import {observer} from 'mobx-react';
 import LinearGradient from 'react-native-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -18,9 +18,6 @@ import {personaStore} from '../../store/PersonaStore';
 import {intelligenceStore} from '../../store/IntelligenceStore';
 import {sovereignNetworkService} from '../../services/SovereignNetworkService';
 import {ONYX, VOLT, TEXT, ALERT, GLASS, GRADIENTS, SPACING, RADIUS} from '../../theme/colors';
-import {formatBytes} from '../../utils/storageCalculator';
-
-const {width: SCREEN_WIDTH} = Dimensions.get('window');
 
 // ─── Sub-components ──────────────────────────────────────
 

@@ -105,3 +105,4 @@ test_report*.txt
 combined_ota_firewall_rag_plan.md
 future_updates_priority_list.md
 
+scripts/local-ci.sh

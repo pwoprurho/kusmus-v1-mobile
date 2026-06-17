@@ -501,7 +501,7 @@ class ModelStore {
 
     // Remove undefined values from the params object
     return Object.fromEntries(
-      Object.entries(params).filter(([_, value]) => value !== undefined),
+      Object.entries(params).filter(([, value]) => value !== undefined),
     ) as Omit<ContextParams, 'model'>;
   };
 

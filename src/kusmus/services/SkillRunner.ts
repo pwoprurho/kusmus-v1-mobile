@@ -46,6 +46,8 @@ class SkillRunner {
           source: 'local',
           parameters: {},
           parameterSchema: [],
+          isSystemPromptChanged: false,
+          useAIPrompt: false,
         });
         return {success: true, message: `Persona '${params.persona_name}' created.`};
       } else if (skill.id === 'voice_cloning_profile') {

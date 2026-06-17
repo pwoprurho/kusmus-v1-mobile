@@ -1,5 +1,5 @@
-describe('Moved AuthStore Test', () => {
-  it('is successfully moved', () => {
+describe('Deprecated AuthStore Test', () => {
+  it('is ignored', () => {
     expect(true).toBe(true);
   });
 });

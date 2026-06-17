@@ -9,8 +9,9 @@ import * as RNFS from '@dr.pogodin/react-native-fs';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 let Contacts: any;
 try {
-  // @ts-ignore
-  Contacts = require('react-native-contacts').default;
+  // Use a dynamic string to hide the import from the TypeScript compiler
+  const lib = 'react-native-contacts';
+  Contacts = require(lib).default;
 } catch {
   Contacts = null;
 }

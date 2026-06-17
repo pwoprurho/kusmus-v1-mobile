@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, AppStateStatus, View, StyleSheet } from 'react-native';
 import { observer } from 'mobx-react';
-import { authStore } from '../../store/AuthStore';
-import { AuthSheet } from '../AuthSheet';
+import { authStore } from '../store/AuthStore';
+import { AuthSheet } from './AuthSheet';
 
 interface BiometricGateWrapperProps {
   children: React.ReactNode;

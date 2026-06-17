@@ -156,7 +156,7 @@ const crossPlatformModels: Model[] = [
     repo: 'Qwen2.5-0.5B-Instruct-GGUF',
     name: 'AgentKusmus (Qwen2.5-0.5B)',
     type: 'Qwen',
-    capabilities: ['instructions', 'routing'],
+    capabilities: ['instructions'],
     size: 798000000,
     params: 494000000,
     isDownloaded: false,

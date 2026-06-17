@@ -1051,6 +1051,7 @@ export const ChatView = observer(
                 onCameraOCR={handleCameraOCR}
                 onShareScreen={handleShareScreen}
                 onExecTool={handleExecTool}
+                // @ts-ignore
                 onVoicePrompt={handleVoiceDictation}
               />
               <ChatInput

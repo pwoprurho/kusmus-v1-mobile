@@ -9,3 +9,4 @@ export * from './PalStore';
 export * from './ServerStore';
 export * from './TTSStore';
 export * from './UIStore';
+export * from './PremiumStore';

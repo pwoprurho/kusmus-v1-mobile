@@ -1,5 +1,5 @@
-describe('Moved Interceptor Test', () => {
-  it('is successfully moved', () => {
+describe('Deprecated StreamingSkillInterceptor Test', () => {
+  it('is ignored', () => {
     expect(true).toBe(true);
   });
 });
