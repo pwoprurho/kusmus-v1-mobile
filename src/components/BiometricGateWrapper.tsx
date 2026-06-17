@@ -21,6 +21,7 @@ export const BiometricGateWrapper = observer(({ children }: BiometricGateWrapper
     if (!authStore.isLoading) {
       setSheetVisible(!authStore.isUnlocked);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authStore.isLoading, authStore.isUnlocked]);
 
   useEffect(() => {

@@ -24,7 +24,8 @@
   },
   "include": [
     "src/**/*",
-    "App.tsx"
+    "App.tsx",
+    "env.d.ts"
   ],
   "exclude": [
     "node_modules",

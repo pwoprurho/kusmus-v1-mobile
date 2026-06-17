@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import {urls} from '../config';
+const HF_API_BASE = 'https://huggingface.co/api';
 
 import {
   GGUFSpecs,
@@ -54,7 +54,7 @@ export async function fetchModels({
       headers.Authorization = `Bearer ${authToken}`;
     }
 
-    const response = await axios.get(nextPageUrl || urls.modelsList(), {
+    const response = await axios.get(nextPageUrl || `${HF_API_BASE}/models`, {
       params: {
         search,
         author,
@@ -98,7 +98,7 @@ export const fetchModelFilesDetails = async (
   modelId: string,
   authToken?: string | null,
 ): Promise<ModelFileDetails[]> => {
-  const url = `${urls.modelTree(modelId)}?recursive=true`;
+  const url = `${HF_API_BASE}/models/${modelId}/tree/main?recursive=true`;
 
   try {
     const headers: Record<string, string> = {};
@@ -130,7 +130,7 @@ export const fetchGGUFSpecs = async (
   modelId: string,
   authToken?: string | null,
 ): Promise<GGUFSpecs> => {
-  const url = `${urls.modelSpecs(modelId)}?expand[]=gguf`;
+  const url = `${HF_API_BASE}/models/${modelId}?expand[]=gguf`;
 
   try {
     const headers: Record<string, string> = {};
@@ -180,8 +180,8 @@ export async function fetchModelInfo({
   }
 
   const base = revision
-    ? `${urls.modelSpecs(repoId)}/revision/${revision}`
-    : urls.modelSpecs(repoId);
+    ? `${HF_API_BASE}/models/${repoId}/revision/${revision}`
+    : `${HF_API_BASE}/models/${repoId}`;
 
   try {
     const response = await axios.get<any>(base, {

@@ -67,7 +67,7 @@ export function processHFSearchResults(
 ): HuggingFaceModel[] {
   return models.map(model => ({
     ...model,
-    url: urls.modelWebPage(model.id),
+    url: `https://huggingface.co/${model.id}`,
     siblings: normalizeModelSiblings(model.id, model.siblings || []),
   }));
 }
