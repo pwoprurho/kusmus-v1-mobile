@@ -9,6 +9,7 @@ import * as RNFS from '@dr.pogodin/react-native-fs';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 let Contacts: any;
 try {
+  // @ts-ignore
   Contacts = require('react-native-contacts').default;
 } catch {
   Contacts = null;

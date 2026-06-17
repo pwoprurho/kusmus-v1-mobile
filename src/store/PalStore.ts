@@ -21,7 +21,7 @@ import {makeAutoObservable, runInAction} from 'mobx';
 
 import {fetchModelInfo, fetchModelFilesDetails} from '../api/hf';
 
-import {HF_DOMAIN} from '../config/urls';
+const HF_DOMAIN = 'https://huggingface.co';
 
 import {palRepository} from '../repositories/PalRepository';
 

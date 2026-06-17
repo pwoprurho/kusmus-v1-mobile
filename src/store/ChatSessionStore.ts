@@ -1,12 +1,24 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import {format, isToday, isYesterday} from 'date-fns';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import {v4 as uuidv4} from 'uuid';
+import 'react-native-get-random-values';
 
 import {MessageType} from '../utils/types';
-import {CompletionParams} from '../utils/completionTypes';
+import {
+  CompletionParams,
+  toApiCompletionParams,
+} from '../utils/completionTypes';
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
 import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {palStore} from './PalStore';
+import {modelStore} from './ModelStore';
+import {ttsStore} from './TTSStore';
+import {
+  StreamingSkillInterceptor,
+  InterceptorEvent,
+} from '../kusmus/services/StreamingSkillInterceptor';
+import {chatFormatter}from 'chat-formatter';
 
 const NEW_SESSION_TITLE = 'New Session';
 const TITLE_LIMIT = 40;
@@ -352,6 +364,205 @@ class ChatSessionStore {
         palIdForSettings,
       );
       await this.createNewSession(NEW_SESSION_TITLE, [message], settings);
+    }
+  }
+
+  async sendNewMessage(userInput: string): Promise<void> {
+    // 1. Add user message to the session
+    const userMessage: MessageType.Text = {
+      id: uuidv4(),
+      // A simple author object for the user.
+      author: {id: 'user', firstName: 'User'},
+      createdAt: Date.now(),
+      text: userInput,
+      type: 'text',
+    };
+    // This will create a new session if one doesn't exist
+    await this.addMessageToCurrentSession(userMessage);
+
+    // 2. Trigger the response generation
+    // This now handles the full agentic loop.
+    await this.generateResponseForCurrentSession();
+  }
+
+  async generateResponseForCurrentSession(): Promise<void> {
+    if (!this.activeSessionId) {
+      console.error('Cannot generate response without an active session.');
+      return;
+    }
+    const sessionId = this.activeSessionId;
+
+    if (!modelStore.context || !modelStore.engine) {
+      console.error('Model context not initialized.');
+      // TODO: Add a user-facing error message to the chat
+      return;
+    }
+
+    runInAction(() => {
+      this.isGenerating = true;
+    });
+
+    let loopCount = 0;
+    const maxLoops = 5; // Prevent infinite tool-use loops
+
+    try {
+      while (loopCount < maxLoops) {
+        loopCount++;
+
+        // Create a new assistant message for THIS turn of the loop
+        const assistantMessage: MessageType.Text = {
+          id: uuidv4(),
+          author: {id: 'assistant', firstName: 'Kusmus'},
+          createdAt: Date.now(),
+          text: '...', // Placeholder
+          type: 'text',
+          metadata: {thinking: true},
+        };
+        
+        // Safely add the new message to DB and state
+        await this.addMessageToCurrentSession(assistantMessage);
+
+        const interceptor = new StreamingSkillInterceptor();
+        let currentTurnText = '';
+        let toolResultPayload: InterceptorEvent | null = null;
+        let isToolDetected = false;
+
+        const completionParams = await this.getCurrentCompletionSettings();
+        const stopWords = modelStore.activeModel?.stopWords || [];
+
+        // Format prompt with all messages, including tool results from previous loops
+        const {prompt} = chatFormatter.format(
+          this.currentSessionMessages.slice().reverse(),
+          {
+            chatTemplate: modelStore.activeModel?.chatTemplate,
+          },
+        );
+
+        const apiCompletionParams = toApiCompletionParams({
+          ...completionParams,
+          prompt,
+          stop: stopWords,
+        });
+
+        const completionPromise = modelStore.context.completion(
+          apiCompletionParams,
+          async data => {
+            if (data.token) {
+              for await (const event of interceptor.feed(data.token)) {
+                runInAction(() => {
+                  switch (event.type) {
+                    case 'text':
+                      currentTurnText += event.content;
+                      break;
+                    case 'tool_detected':
+                      isToolDetected = true;
+                      currentTurnText += `\n\n> ⚙️ *Deciding whether to use a tool...*`;
+                      break;
+                    case 'tool_aborted':
+                      if (isToolDetected) {
+                        currentTurnText = currentTurnText.replace(`\n\n> ⚙️ *Deciding whether to use a tool...*`, '');
+                        isToolDetected = false;
+                      }
+                      break;
+                    case 'tool_start':
+                      if (isToolDetected) {
+                        currentTurnText = currentTurnText.replace(`\n\n> ⚙️ *Deciding whether to use a tool...*`, '');
+                        isToolDetected = false;
+                      }
+                      currentTurnText += `\n\n> 🚀 Using tool: **${event.skillName}**...`;
+                      break;
+                    case 'tool_result':
+                      toolResultPayload = event as any;
+                      currentTurnText += `\n> ✨ Tool **${event.skillName}** finished.`;
+                      break;
+                  }
+                  this.updateMessageStreaming(assistantMessage.id, sessionId, {
+                    text: currentTurnText,
+                    metadata: {thinking: true},
+                  });
+                });
+              }
+            }
+          },
+        );
+
+        modelStore.registerCompletionPromise(completionPromise);
+        await completionPromise;
+        modelStore.clearCompletionPromise();
+
+        // Process any remaining text in the buffer
+        for (const event of interceptor.flush()) {
+          if (event.type === 'text') {
+            currentTurnText += event.content;
+          }
+        }
+
+        // Final update for THIS turn
+        await this.updateMessage(assistantMessage.id, sessionId, {
+          text: currentTurnText,
+          metadata: {thinking: false},
+        });
+
+        // If a tool was called, add its result to the chat history and loop again
+        if (toolResultPayload && toolResultPayload.type === 'tool_result') {
+          const result = toolResultPayload.result;
+
+          let isVisualization = false;
+          let visualData = null;
+          let visualType = null;
+          
+          if (result.data && result.data.type && result.data.type.startsWith('image/') && result.data.data) {
+              isVisualization = true;
+              visualData = result.data.data;
+              visualType = result.data.type;
+          }
+
+          const resultString = JSON.stringify(
+            result.data || result.message || result.error,
+            null,
+            2,
+          );
+
+          const toolResultMessage: MessageType.Text = {
+            id: uuidv4(),
+            author: {id: 'system', firstName: 'Tool'},
+            createdAt: Date.now(),
+            text: `\`\`\`json\n${resultString}\n\`\`\``,
+            type: 'text',
+            metadata: {
+              system: true,
+              toolName: toolResultPayload.skillName,
+              isVisualization,
+              visualData,
+              visualType,
+            },
+          };
+
+          await this.addMessageToCurrentSession(toolResultMessage);
+          continue; // Loop again for AI to read the result
+        } else {
+          // Phase 3: Supertonic TTS Auto-Speak Integration
+          try {
+            // @ts-ignore - Check if autoSpeak is enabled in the TTS store
+            if (ttsStore.autoSpeak || ttsStore.isAutoSpeakEnabled) {
+              // Strip code blocks and markdown for clean audio playback
+              const spokenText = currentTurnText.replace(/```[\s\S]*?```/g, '').replace(/[*_#>]/g, '').trim();
+              if (spokenText.length > 0 && ttsStore.speak) {
+                await ttsStore.speak(spokenText);
+              }
+            }
+          } catch (ttsError) {
+            console.warn('TTS auto-speak failed:', ttsError);
+          }
+          break; // No tool called, we are done
+        }
+      } // End of while loop
+    } catch (error) {
+      console.error('Completion failed during agentic loop:', error);
+    } finally {
+      runInAction(() => {
+        this.isGenerating = false;
+      });
     }
   }
 

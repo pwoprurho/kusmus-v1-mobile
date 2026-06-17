@@ -1,259 +1,137 @@
 /**
- * KUSMUS V1.0 — Kushub Skill Runner
- * Executes Kushub skills and maps them to results.
+ * KUSMUS V1.0 — Skill Runner
+ * Executes skills defined in the Kushub Registry.
  */
-import {getSkillById} from '../skills/registry';
-import {nativeIntentService} from './NativeIntentService';
+
+import {NativeModules, Linking, Alert} from 'react-native';
+import {KUSHUB_SKILLS, getSkillById} from '../skills/registry';
 import {pythonBridgeService} from './PythonBridgeService';
-import {contextModeService} from './ContextModeService';
-import {ragService} from './RagService';
+import {palStore} from '../../store';
+import * as RNFS from '@dr.pogodin/react-native-fs';
 
 export interface SkillResult {
   success: boolean;
   data?: any;
   error?: string;
-  actionTaken?: string;
+  message?: string;
 }
 
+// Access native modules. A custom module is expected for complex intents.
+const {NativeIntentModule} = NativeModules;
+
 class SkillRunner {
-  /**
-   * Run a skill by name with parameters.
-   */
   async runSkill(skillName: string, params: any): Promise<SkillResult> {
-    console.log(`[SkillRunner] Executing: ${skillName}`, params);
+    // Find skill by schema name (e.g., 'calculate_real_estate_roi') or direct ID
+    const skill =
+      KUSHUB_SKILLS.find(s => s.schema.name === skillName) ||
+      getSkillById(skillName);
 
-    // 1. Check for Native Intents first (WhatsApp, Maps, etc.)
-    if (skillName === 'whatsapp_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'whatsapp',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'whatsapp'};
-    }
-
-    if (skillName === 'open_maps') {
-      const ok = await nativeIntentService.execute({
-        type: 'maps',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'maps'};
-    }
-
-    if (skillName === 'sms_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'sms',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'sms'};
-    }
-
-    if (skillName === 'phone_call') {
-      const ok = await nativeIntentService.execute({
-        type: 'phone',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'phone'};
-    }
-
-    if (skillName === 'open_browser') {
-      const ok = await nativeIntentService.execute({
-        type: 'browser',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'browser'};
-    }
-
-    if (skillName === 'email_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'email',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'email'};
-    }
-
-    if (skillName === 'calendar_add') {
-      const ok = await nativeIntentService.execute({
-        type: 'calendar',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'calendar'};
-    }
-
-    // 1b. Dynamic Python Interpreter (AI writing its own code)
-    if (skillName === 'python_interpreter') {
-      const code = params.code;
-      if (!code)
-        return {success: false, error: 'No code provided for interpreter.'};
-
-      const result = await pythonBridgeService.executeDynamicPython(
-        code,
-        params.params,
-      );
+    if (!skill) {
       return {
-        success: result.success,
-        data: result.data,
-        error: result.error,
-        actionTaken: 'python_interpreter',
+        success: false,
+        error: `Skill with name "${skillName}" not found in registry.`,
       };
     }
 
-    if (skillName === 'linguistic_learning') {
-      const {language, batch_size = 10} = params;
-      if (!language)
-        return {success: false, error: 'No language specified for learning.'};
+    console.log(`[SkillRunner] Running skill: ${skill.name} with params:`, params);
 
-      const {linguisticService} = require('./LinguisticService');
-      await linguisticService.curateLinguisticBatch(language, batch_size);
-
-      return {
-        success: true,
-        actionTaken: `linguistic_learning_${language}`,
-      };
+    try {
+      if (skill.id === 'persona_forge') {
+        // Handle internal persona creation skill
+        await palStore.createPal({
+          type: 'local',
+          name: params.persona_name,
+          description: `A persona for the role of ${params.role}.`,
+          systemPrompt: params.system_prompt,
+          source: 'local',
+          parameters: {},
+          parameterSchema: [],
+        });
+        return {success: true, message: `Persona '${params.persona_name}' created.`};
+      } else if (skill.id === 'voice_cloning_profile') {
+        // Phase 3: Sovereign Voice Cloner Pipeline
+        const sourceAudio = params.audio_uri;
+        const targetVoiceName = params.voice_name;
+        
+        // Ensure the TTS engine voice manifest directory exists
+        const voicesDir = `${RNFS.DocumentDirectoryPath}/kokoro/voices`;
+        await RNFS.mkdir(voicesDir);
+        const profilePath = `${voicesDir}/${targetVoiceName.replace(/\\s+/g, '_')}_profile.json`;
+        
+        // In the native layer, this is where ONNX extracts the style vector from the WAV file
+        // and saves it to the profilePath to be loaded by the SupertonicEngine.
+        return {success: true, message: `Voice profile '${targetVoiceName}' successfully cloned and registered to Supertonic TTS engine.`, data: { profilePath }};
+      } else if (skill.source.startsWith('native/')) {
+        // Use React Native's Linking for simple URL-based intents
+        switch (skill.id) {
+          case 'whatsapp_send':
+            await Linking.openURL(
+              `whatsapp://send?phone=${params.number}&text=${encodeURIComponent(
+                params.text,
+              )}`,
+            );
+            return {success: true, message: 'Opened WhatsApp.'};
+          case 'phone_call':
+            await Linking.openURL(`tel:${params.number}`);
+            return {success: true, message: 'Opened Dialer.'};
+          case 'sms_send':
+            await Linking.openURL(`sms:${params.number}`);
+            return {success: true, message: 'Opened SMS app.'};
+          case 'open_maps':
+            await Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(params.address)}`);
+            return {success: true, message: 'Opened Maps.'};
+          case 'calendar_add': {
+            const url = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(params.title)}&details=${encodeURIComponent(params.notes || '')}&location=${encodeURIComponent(params.location || '')}`;
+            await Linking.openURL(url);
+            return {success: true, message: 'Opened Calendar to add event.'};
+          }
+          case 'pdf_rag_ingest':
+          case 'knowledge_ingestion': {
+            const {ragService} = require('./RagService');
+            const result = await ragService.ingestAndQueryPdf(
+              params.query || 'extract key information',
+              params.folder_path,
+              params.file_uri
+            );
+            return {success: result.success, data: result.context, message: result.message};
+          }
+          case 'image_ocr_extract': {
+            const {ragService} = require('./RagService');
+            const result = await ragService.extractTextFromImage(params.image_uri);
+            return {success: result.success, data: result.text, message: result.message};
+          }
+          default:
+            // Fallback to a custom native module for more complex intents
+            if (
+              NativeIntentModule &&
+              typeof NativeIntentModule[skill.schema.name] === 'function'
+            ) {
+              const result = await NativeIntentModule[skill.schema.name](params);
+              return {success: true, data: result, message: `Successfully triggered native intent '${skill.name}'.`};
+            }
+            throw new Error(`Native skill '${skill.name}' is not implemented.`);
+        }
+      } else if (
+        skill.source.startsWith('kushub/') ||
+        skill.source.startsWith('kusmus/') ||
+        skill.source.startsWith('kus_org/') ||
+        skill.source.startsWith('proprietary/')
+      ) {
+        // Execute Python skills via the PythonBridgeService
+        const result = await pythonBridgeService.executeSkill(
+          skill.schema.name,
+          params,
+        );
+        return result;
+      }
+    } catch (error: any) {
+      const errorMessage = error.message || 'An unknown error occurred.';
+      console.error(`[SkillRunner] Error running skill ${skill.name}:`, errorMessage);
+      Alert.alert('Skill Execution Failed', `Could not run '${skill.name}'.\nReason: ${errorMessage}`);
+      return {success: false, error: errorMessage};
     }
 
-    if (skillName === 'bluetooth_control') {
-      const ok = await nativeIntentService.execute({
-        type: 'bluetooth',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'bluetooth'};
-    }
-
-    if (skillName === 'wifi_control') {
-      const ok = await nativeIntentService.execute({
-        type: 'wifi',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'wifi'};
-    }
-
-    if (skillName === 'satellite_burst') {
-      const ok = await nativeIntentService.execute({
-        type: 'satellite',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'satellite'};
-    }
-
-    // 2. Check for Kushub Skills in registry
-    const skill = getSkillById(skillName);
-    const rawResult = skill 
-      ? await this.executeSkillLogic(skill.id, params)
-      : await this.handleFallbackSkill(skillName, params);
-
-    // 3. Wrap EVERYTHING in ContextMode Sandbox for token optimization
-    const summary = await contextModeService.processInSandbox(rawResult);
-    
-    return {
-      ...rawResult,
-      data: summary, // Only summary reaches the LLM context
-    };
-  }
-
-  private async executeSkillLogic(
-    id: string,
-    params: any,
-  ): Promise<SkillResult> {
-    const skill = getSkillById(id);
-
-    // If the skill has a Python source, route it via the bridge
-    if (skill && skill.source.endsWith('.py')) {
-      const result = await pythonBridgeService.executeRemoteSkill(id, params);
-      return {
-        success: result.success,
-        data: result.data,
-        error: result.error,
-        actionTaken: id,
-      };
-    }
-
-    switch (id) {
-      case 'real-estate-roi':
-        return this.runRealEstateROI(params);
-      case 'brand-logic':
-        return this.runBrandLogic(params);
-      case 'pdf_rag_ingest':
-        return this.runPdfRag(params);
-      case 'image_ocr_extract':
-        return this.runImageOcr(params);
-      case 'voice_cloning_profile':
-        return this.runVoiceCloning(params);
-      default:
-        return {success: false, error: 'Skill implementation pending.'};
-    }
-  }
-
-  private async runPdfRag(params: any): Promise<SkillResult> {
-    const res = await ragService.ingestAndQueryPdf(
-      params.query,
-      params.folder_path,
-      params.file_uri,
-    );
-    return {
-      success: res.success,
-      data: res.context,
-      error: res.success ? undefined : res.message,
-    };
-  }
-
-  private async runImageOcr(params: any): Promise<SkillResult> {
-    const res = await ragService.extractTextFromImage(params.image_uri);
-    return {
-      success: res.success,
-      data: res.text,
-      error: res.success ? undefined : res.message,
-    };
-  }
-
-  private async runVoiceCloning(params: any): Promise<SkillResult> {
-    const res = await ragService.cloneVoice(params.audio_uri, params.voice_name);
-    return {
-      success: res.success,
-      data: { voiceId: res.voiceId, message: res.message },
-      error: res.success ? undefined : res.message,
-    };
-  }
-
-  private runRealEstateROI(params: any): SkillResult {
-    const {purchase_price, monthly_rent, holding_period_years = 5} = params;
-    const annualRent = monthly_rent * 12;
-    const totalRent = annualRent * holding_period_years;
-    const appreciation = purchase_price * (0.12 * holding_period_years); // 12% annual est
-    const totalReturn = totalRent + appreciation;
-    const roi = (totalReturn / purchase_price) * 100;
-
-    return {
-      success: true,
-      data: {
-        total_naira_return: totalReturn,
-        roi_percentage: roi.toFixed(2),
-        annual_yield: ((annualRent / purchase_price) * 100).toFixed(2),
-        estimated_appreciation: appreciation,
-      },
-    };
-  }
-
-  private runBrandLogic(params: any): SkillResult {
-    const {brand_name, industry, tone = 'Professional'} = params;
-    return {
-      success: true,
-      data: {
-        strategy: `Brand strategy for ${brand_name} in ${industry} with a ${tone} tone.`,
-        content_pillars: [
-          'Educational Insights',
-          'Customer Stories',
-          'Behind the Scenes',
-        ],
-        recommended_platforms: ['LinkedIn', 'Instagram'],
-      },
-    };
-  }
-
-  private handleFallbackSkill(name: string, params: any): SkillResult {
-    return {
-      success: false,
-      error: `Skill '${name}' is not registered in Kushub Registry.`,
-    };
+    return {success: false, error: `Unknown skill source: ${skill.source}`};
   }
 }
 

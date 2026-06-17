@@ -107,7 +107,10 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => brainHubStore.markModelDeleted(model.id),
+          onPress: () => {
+            brainHubStore.markModelDeleted(model.id);
+            modelStore.deleteModel(model).catch(console.error);
+          },
         },
       ],
     );

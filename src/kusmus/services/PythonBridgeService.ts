@@ -1,111 +1,54 @@
-import axios from 'axios';
-import { NativeModules } from 'react-native';
-import Config from 'react-native-config';
-import {intelligenceStore} from '../store/IntelligenceStore';
+import {NativeModules} from 'react-native';
+import {sovereignNetworkService} from './SovereignNetworkService';
 
-const { NativePythonModule } = NativeModules;
+// Access the native Python module powered by Chaquopy
+const {PythonModule} = NativeModules;
 
-export interface PythonExecutionResult {
+export interface PythonSkillResult {
   success: boolean;
-  skill_id: string;
   data?: any;
   error?: string;
+  logs?: string[];
 }
 
 class PythonBridgeService {
   /**
-   * Execute a Python skill on the KUSMUS backend.
+   * Executes a Python-based skill by calling the embedded Chaquopy environment via NativeModules.
+   * @param skillName The schema name of the skill to execute (maps to a Python function).
+   * @param params The parameters for the skill.
+   * @returns The result from the Python execution.
    */
-  async executeRemoteSkill(
-    skillId: string,
+  async executeSkill(
+    skillName: string,
     params: any,
-  ): Promise<PythonExecutionResult> {
-    const serverUrl = intelligenceStore.serverUrl;
-
-    // In KUSMUS V1.0, we use the Sovereign API Key for authentication
-    // This key is typically stored in BrainHubStore or SecureStorage
-    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
-
-    console.log(`[PythonBridge] Calling ${skillId} on ${serverUrl}...`);
-
-    try {
-      const response = await axios.post(
-        `${serverUrl}/sovereign/execute-skill`,
-        {
-          skill_id: skillId,
-          params: params,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          timeout: 15000,
-        },
-      );
-
-      return response.data;
-    } catch (error: any) {
-      console.warn(`[PythonBridge] Skill ${skillId} failed:`, error.message);
+  ): Promise<PythonSkillResult> {
+    if (!PythonModule) {
       return {
         success: false,
-        skill_id: skillId,
-        error: error.response?.data?.error || error.message,
+        error: 'Python native module (Chaquopy) is not available.',
       };
     }
-  }
 
-  /**
-   * Execute arbitrary Python code on the KUSMUS backend (Code Interpreter mode).
-   */
-  async executeDynamicPython(
-    code: string,
-    params: any = {},
-  ): Promise<PythonExecutionResult> {
-    // Attempt local native execution first if the module is loaded
-    if (NativePythonModule && NativePythonModule.runPythonCode) {
-      try {
-        console.log('[PythonBridge] Running dynamic code locally via Chaquopy/Apple Support...');
-        const result = await NativePythonModule.runPythonCode(code);
-        return {
-          success: true,
-          skill_id: 'dynamic_code',
-          data: result,
-        };
-      } catch (localError: any) {
-        console.warn('[PythonBridge] Local on-device execution failed, trying remote server fallback:', localError.message);
+    try {
+      // Call the Chaquopy native bridge
+      const resultJson = await PythonModule.executeSkill(skillName, params);
+      const result = typeof resultJson === 'string' ? JSON.parse(resultJson) : resultJson;
+
+      // Phase 7: Enforce Airtight Sandbox (Air-Gap)
+      // Drop all network interfaces securely after execution completes
+      if (skillName === 'research_web_topic' || skillName === 'ingest_knowledge_folder') {
+        await sovereignNetworkService.engageAirGap();
       }
-    }
 
-    const serverUrl = intelligenceStore.serverUrl;
-    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
+      if (result.logs) {
+        console.log(`[PythonBridge] Logs for ${skillName}:\n`, result.logs.join('\n'));
+      }
 
-    console.log(`[PythonBridge] Executing dynamic code on remote server ${serverUrl}...`);
-
-    try {
-      const response = await axios.post(
-        `${serverUrl}/sovereign/execute-dynamic-skill`,
-        {
-          code: code,
-          params: params,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          timeout: 30000, // Longer timeout for dynamic code
-        },
-      );
-
-      return response.data;
+      return result;
     } catch (error: any) {
-      console.warn(`[PythonBridge] Dynamic execution failed:`, error.message);
-      return {
-        success: false,
-        skill_id: 'dynamic_code',
-        error: error.response?.data?.error || error.message,
-      };
+      console.error(`[PythonBridge] Native execution failed for skill ${skillName}:`, error);
+      const errorMessage = error.message || 'An unknown error occurred during Python execution.';
+      return {success: false, error: errorMessage};
     }
   }
 }

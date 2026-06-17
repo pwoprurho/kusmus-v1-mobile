@@ -170,13 +170,13 @@ describe('ChatScreen', () => {
         },
       ]);
 
-    const {getByText} = render(<ChatScreen />, {
+    const {findByTestId, findAllByTestId} = render(<ChatScreen />, {
       withNavigation: true,
     });
 
-    expect(getByText('User message')).toBeTruthy();
-    expect(getByText('Assistant message')).toBeTruthy();
-    expect(getByText('System message')).toBeTruthy();
+    expect(await findByTestId('user-message')).toBeTruthy();
+    const aiMessages = await findAllByTestId('ai-message');
+    expect(aiMessages.length).toBe(2); // Assistant message + System message
   });
 
   it('stops ongoing completion when stop button is pressed', async () => {

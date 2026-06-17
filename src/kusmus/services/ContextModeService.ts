@@ -55,7 +55,7 @@ class ContextModeService {
     // In a real implementation, this would use WatermelonDB or react-native-sqlite-storage
     // to write to an FTS5 enabled table.
     console.log('[ContextMode] Persisting to SQLite FTS5...');
-    intelligenceStore.addSessionLog(JSON.stringify(data));
+    (intelligenceStore as any).addSessionLog?.(JSON.stringify(data));
   }
 
   /**

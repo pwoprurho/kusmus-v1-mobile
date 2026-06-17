@@ -108,6 +108,11 @@
     "importError": "Failed to import chat sessions. Please check the file format.",
     "apiSettingsTitle": "API Settings",
     "huggingFaceTokenLabel": "Hugging Face Token",
+    "securitySettingsTitle": "Security",
+    "removePin": "Remove PIN",
+    "removePinDescription": "Disable the on-device PIN requirement.",
+    "removePinConfirmTitle": "Remove PIN?",
+    "removePinConfirmMessage": "Are you sure you want to remove your PIN? Your app will no longer be locked.",
     "tokenIsSetDescription": "Token is set. Required for accessing gated models.",
     "setTokenDescription": "Set a token to access gated models from Hugging Face.",
     "setTokenButton": "Set Token",
@@ -849,8 +854,7 @@
     "sidebarContent": {
       "menuItems": {
         "chat": "Chat",
-        "models": "Models",
-        "pals": "Pals",
+        "brainHub": "BrainHub",
         "benchmark": "Benchmark",
         "settings": "Settings",
         "appInfo": "App Info",
@@ -1039,8 +1043,7 @@
   },
   "screenTitles": {
     "chat": "Chat",
-    "models": "Models",
-    "pals": "Pals (experimental)",
+    "brainHub": "BrainHub",
     "benchmark": "Benchmark",
     "settings": "Settings",
     "appInfo": "App Info",

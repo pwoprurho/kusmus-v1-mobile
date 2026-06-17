@@ -100,9 +100,10 @@ export const TEST_MODELS: ModelTestConfig[] = [
     id: 'smolvlm-256m',
     searchQuery: 'ggml-org SmolVLM-256M-Instruct',
     selectorText: 'SmolVLM-256M-Instruct',
-    downloadFile: 'SmolVLM-256M-Instruct-Q8_0.gguf',
+    downloadFile: 'SmolVLM-256M-Instruct-Q4_K_M.gguf',
     prompts: [{input: 'Hi', description: 'Basic greeting'}],
     isVision: true,
+    downloadTimeout: 600000,
   },
 ];
 
@@ -131,9 +132,10 @@ export const CRASH_REPRO_MODELS: ModelTestConfig[] = [
     id: 'smolvlm-500m',
     searchQuery: 'ggml-org SmolVLM-500M-Instruct',
     selectorText: 'SmolVLM-500M-Instruct',
-    downloadFile: 'SmolVLM-500M-Instruct-Q8_0.gguf',
+    downloadFile: 'SmolVLM-500M-Instruct-Q4_K_M.gguf',
     prompts: [{input: 'Describe this image', description: 'Vision test'}],
     isVision: true,
+    downloadTimeout: 600000,
   },
   {
     id: 'qwen2.5-1.5b',

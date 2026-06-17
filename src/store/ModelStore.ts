@@ -414,14 +414,40 @@ class ModelStore {
   };
 
   /**
+   * Finds a compatible fast draft model for speculative decoding.
+   * Draft models must share the exact same vocabulary/tokenizer as the target model.
+   */
+  getCompatibleDraftModel = (mainModel: Model): Model | undefined => {
+    if (mainModel.origin !== ModelOrigin.REMOTE) {
+      // Qwen2.5 1.5B and 3B can use Qwen2.5 0.5B as a draft
+      if (mainModel.id.includes('Qwen2.5') && !mainModel.id.includes('0.5B')) {
+        return this.models.find(m => m.id.includes('Qwen2.5-0.5B-Instruct') && m.isDownloaded);
+      }
+      // Llama 3.2 3B can use Llama 3.2 1B as a draft
+      if (mainModel.id.includes('Llama-3.2-3B')) {
+        return this.models.find(m => m.id.includes('Llama-3.2-1B-Instruct') && m.isDownloaded);
+      }
+    }
+    return undefined;
+  };
+
+  /**
    * Get effective context initialization parameters with constraints applied
    * This is the unified method that replaces both getEffectiveBatchValues and getEffectiveInitSettings
    */
   getEffectiveContextInitParams = async (
     filePath?: string,
+    isMultimodalInit: boolean = false,
+    draftModelPath?: string,
   ): Promise<Omit<ContextParams, 'model'>> => {
     // Apply batch constraints
-    const effectiveContext = this.contextInitParams.n_ctx;
+    let effectiveContext = this.contextInitParams.n_ctx;
+
+    // Auto-increase context window for vision models to prevent overflow crashes
+    if (isMultimodalInit && effectiveContext < 4096) {
+      effectiveContext = 4096;
+    }
+
     const effectiveBatch = Math.min(
       this.contextInitParams.n_batch,
       effectiveContext,
@@ -454,8 +480,8 @@ class ModelStore {
       this.contextInitParams.flash_attn_type ??
       (Platform.OS === 'ios' ? 'auto' : 'off');
 
-    // Build the params object, filtering out undefined values
-    const params: Partial<Omit<ContextParams, 'model'>> = {
+    // Build the params object, including our speculative decoding path if available
+    const params: Partial<Omit<ContextParams, 'model'> & {draft_model?: string}> = {
       n_ctx: effectiveContext,
       n_batch: effectiveBatch,
       n_ubatch: effectiveUBatch,
@@ -470,6 +496,7 @@ class ModelStore {
       use_mlock: this.contextInitParams.use_mlock,
       use_mmap: effectiveUseMmap,
       no_extra_bufts: this.contextInitParams.no_extra_bufts,
+      draft_model: draftModelPath,
     };
 
     // Remove undefined values from the params object
@@ -1471,6 +1498,14 @@ class ModelStore {
     });
 
     try {
+        // Resolve speculative decoding draft model
+        const draftModel = this.getCompatibleDraftModel(model);
+        let resolvedDraftModelPath: string | undefined;
+        if (draftModel) {
+          resolvedDraftModelPath = await this.getModelFullPath(draftModel);
+          console.log(`[Speculative Decoding] Draft model found: ${draftModel.name}. Expect faster generation!`);
+        }
+
       // Resolve multimodal configuration
       const {isMultimodalInit, resolvedMmProjPath, projectionModel} =
         await this.resolveMultimodalConfig(model, mmProjPath);
@@ -1527,6 +1562,7 @@ class ModelStore {
           resolvedMmProjPath,
           isMultimodalInit,
           projectionModel,
+            resolvedDraftModelPath,
         );
       });
 
@@ -1552,6 +1588,7 @@ class ModelStore {
     mmProjPath?: string,
     isMultimodalInit: boolean = false,
     projectionModel?: Model,
+    draftModelPath?: string,
   ): Promise<LlamaContext> {
     const filePath = await this.getModelFullPath(model);
     if (!filePath) {
@@ -1566,7 +1603,7 @@ class ModelStore {
     // Get all effective initialization settings BEFORE try block
     // so they're available for error reporting if initialization fails
     const effectiveSettings =
-      await this.getEffectiveContextInitParams(filePath);
+      await this.getEffectiveContextInitParams(filePath, isMultimodalInit, draftModelPath);
 
     try {
       // Create properly versioned ContextInitParams
@@ -1578,6 +1615,7 @@ class ModelStore {
           model: filePath,
           ...effectiveSettings, // Use effectiveSettings without version for llama.rn
           use_progress_callback: true,
+          embedding: true, // Required for RagService local embeddings
         },
         (_progress: number) => {
           //console.log('progress: ', _progress);
@@ -1603,7 +1641,7 @@ class ModelStore {
             use_gpu: !this.contextInitParams.no_gpu_devices,
             image_max_tokens: Math.min(
               this.contextInitParams.image_max_tokens ?? 512,
-              this.contextInitParams.n_ctx,
+            effectiveSettings.n_ctx,
             ),
           });
 
@@ -2288,20 +2326,45 @@ class ModelStore {
   private async initializeGpuSettings() {
     const gpuCapabilities = await checkGpuSupport();
 
-    // If GPU is not supported but currently enabled, disable it
-    if (
-      !gpuCapabilities.isSupported &&
-      this.contextInitParams.no_gpu_devices === false
-    ) {
-      runInAction(() => {
+    const isFirstLaunch = this.version === undefined;
+    const totalMemory = await DeviceInfo.getTotalMemory();
+    const totalMemoryGB = totalMemory / (1024 * 1024 * 1024);
+
+    runInAction(() => {
+      // If GPU is not supported but currently enabled, disable it
+      if (!gpuCapabilities.isSupported && this.contextInitParams.no_gpu_devices === false) {
         this.contextInitParams = {
           ...this.contextInitParams,
           no_gpu_devices: true,
           n_gpu_layers: 0,
         };
-      });
-    }
-    // If GPU is supported, the persisted value will be used
+      } 
+      // Dynamic Hardware Profiler: Auto-tune on first launch
+      else if (gpuCapabilities.isSupported && isFirstLaunch) {
+        console.log(`[Profiler] First launch detected. Tuning for ${totalMemoryGB.toFixed(1)}GB RAM...`);
+        
+        this.contextInitParams.no_gpu_devices = false;
+
+        if (Platform.OS === 'ios') {
+          // Apple Silicon (Metal) loves Flash Attention and handles heavy offloads well
+          this.contextInitParams.flash_attn_type = 'auto';
+          this.contextInitParams.n_gpu_layers = totalMemoryGB > 4 ? 99 : 50; 
+        } else {
+          // Android (Adreno/Mali)
+          this.contextInitParams.flash_attn_type = 'off'; // Safer default for diverse Android GPUs
+          // Offload layers based on available RAM threshold
+          this.contextInitParams.n_gpu_layers = totalMemoryGB >= 6 ? 99 : (totalMemoryGB >= 4 ? 30 : 0);
+        }
+        
+        // Enable Q8_0 KV cache for memory constrained devices to prevent OOM
+        if (totalMemoryGB > 0 && totalMemoryGB <= 6) {
+          console.log('[Profiler] Constrained memory detected. Enabling Q8_0 KV Cache.');
+          this.contextInitParams.cache_type_k = 'q8_0' as CacheType;
+          this.contextInitParams.cache_type_v = 'q8_0' as CacheType;
+        }
+      }
+      // If GPU is supported and not first launch, the persisted value is used implicitly
+    });
   }
 
   setNoGpuDevices = (no_gpu_devices: boolean) => {

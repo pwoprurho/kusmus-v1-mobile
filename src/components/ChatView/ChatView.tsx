@@ -10,6 +10,10 @@ import {
   TouchableOpacity,
   Keyboard,
   Alert,
+  Platform,
+  Text,
+  Image,
+  NativeModules,
 } from 'react-native';
 
 import dayjs from 'dayjs';
@@ -65,6 +69,7 @@ import {
   ContentReportSheet,
   CommandBar,
   CommandCompletionMenu,
+  VisualizationMessage,
 } from '..';
 import NativeOCR from '../../specs/NativeOCR';
 import {launchCamera} from 'react-native-image-picker';
@@ -192,7 +197,7 @@ export const ChatView = observer(
     renderCustomMessage,
     renderFileMessage,
     renderImageMessage,
-    renderTextMessage,
+    renderTextMessage: externalRenderTextMessage,
     sendButtonVisibilityMode = 'editing',
     showUserAvatars = false,
     showUserNames = false,
@@ -223,8 +228,8 @@ export const ChatView = observer(
     inputTextRef.current = inputText;
     const [inputImages, setInputImages] = React.useState<string[]>([]);
     const [isPickerVisible, setIsPickerVisible] = React.useState(false);
-    const [, setSelectedModel] = React.useState<string | null>(null);
-    const [, setSelectedPal] = React.useState<string | undefined>();
+    const [selectedModel, setSelectedModel] = React.useState<string | null>(null);
+    const [selectedPal, setSelectedPal] = React.useState<string | undefined>();
 
     // Image viewer state
     const [isImageViewVisible, setIsImageViewVisible] = React.useState(false);
@@ -609,6 +614,25 @@ export const ChatView = observer(
       [],
     );
 
+    // Phase 3: Mic Prompting (Native Dictation)
+    const handleVoiceDictation = React.useCallback(async () => {
+      try {
+        // Fallback to a NativeModules DictationService (iOS Speech / Android SpeechRecognizer)
+        const {DictationModule} = NativeModules;
+        if (DictationModule && DictationModule.startDictation) {
+          const spokenText = await DictationModule.startDictation();
+          if (spokenText) {
+            setInputText(prev => (prev ? prev + ' ' : '') + spokenText);
+          }
+        } else {
+          Alert.alert('Voice Dictation', 'Native dictation module not found or not supported on this device.');
+        }
+      } catch (err: any) {
+        console.error('Dictation error:', err);
+        Alert.alert('Dictation Error', err.message || 'Failed to capture voice input.');
+      }
+    }, []);
+
     const keyExtractor = React.useCallback(
       ({id}: MessageType.DerivedAny) => id,
       [],
@@ -783,7 +807,14 @@ export const ChatView = observer(
                 renderCustomMessage,
                 renderFileMessage,
                 renderImageMessage,
-                renderTextMessage,
+            renderTextMessage: (msg, width, name) => {
+              if (msg.metadata?.system) {
+                return (
+                  <VisualizationMessage message={msg} width={width} theme={theme} />
+                );
+              }
+              return externalRenderTextMessage?.(msg, width, name);
+            },
                 roundBorder,
                 showAvatar,
                 showName,
@@ -804,11 +835,12 @@ export const ChatView = observer(
         renderCustomMessage,
         renderFileMessage,
         renderImageMessage,
-        renderTextMessage,
+        externalRenderTextMessage,
         showUserAvatars,
         size.width,
         usePreviewData,
         user.id,
+        theme,
       ],
     );
 
@@ -1019,6 +1051,7 @@ export const ChatView = observer(
                 onCameraOCR={handleCameraOCR}
                 onShareScreen={handleShareScreen}
                 onExecTool={handleExecTool}
+                onVoicePrompt={handleVoiceDictation}
               />
               <ChatInput
                 {...{
@@ -1038,6 +1071,7 @@ export const ChatView = observer(
                   defaultImages: inputImages,
                   onDefaultImagesChange: setInputImages,
                   onDocumentSelect: handleDocumentSelect,
+                  onMicPress: handleVoiceDictation,
                   textInputProps: {
                     ...textInputProps,
                     // Only override value and onChangeText if not using promptText

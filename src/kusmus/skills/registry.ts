@@ -439,7 +439,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       'Recursively scrapes folders to learn from documentation. Automatically updates the Python environment via pip if missing dependencies are detected.',
     icon: '📚',
     version: '1.0.0',
-    source: 'kusmus/ingestion',
+    source: 'native/ingestion',
     isInstalled: true,
     schema: {
       name: 'ingest_knowledge_folder',
@@ -548,7 +548,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       'Point to a local folder or upload a PDF to extract knowledge chunks and execute RAG search for the SLM model.',
     icon: '📄',
     version: '1.0.0',
-    source: 'kusmus/rag',
+    source: 'native/rag',
     isInstalled: true,
     schema: {
       name: 'pdf_rag_ingest',
@@ -585,7 +585,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       'Extract printed or handwritten text from uploaded images/screenshots and feed it to the specialist.',
     icon: '📷',
     version: '1.0.0',
-    source: 'kusmus/ocr',
+    source: 'native/ocr',
     isInstalled: true,
     schema: {
       name: 'image_ocr_extract',
@@ -603,6 +603,34 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       returns: {
         type: 'object',
         description: 'Extracted raw text content',
+      },
+    },
+  },
+  {
+    id: 'data_science_plot',
+    name: 'Data Science Visualizer',
+    category: 'Analytics',
+    description: 'Generate data visualizations and plots using matplotlib and return them as interactive images.',
+    icon: '📊',
+    version: '1.0.0',
+    source: 'kusmus/data_science',
+    isInstalled: true,
+    schema: {
+      name: 'generate_data_plot',
+      description: 'Execute Python data science code to generate a matplotlib plot',
+      parameters: {
+        type: 'object',
+        properties: {
+          code: {
+            type: 'string',
+            description: 'The matplotlib python code to execute. Use the plt object to create the plot.',
+          },
+        },
+        required: ['code'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Base64 encoded image data',
       },
     },
   },
@@ -636,6 +664,52 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       returns: {
         type: 'object',
         description: 'Status of cloning profile output',
+      },
+    },
+  },
+  {
+    id: 'persona_forge',
+    name: 'Persona Forge',
+    category: 'Intelligence',
+    description:
+      'Create and register a custom system persona dynamically. Defines a specific role, world context, tone, and system prompt for specialized agentic interactions (replaces legacy Pals).',
+    icon: '🎭',
+    version: '1.0.0',
+    source: 'kusmus/persona',
+    isInstalled: true,
+    schema: {
+      name: 'create_custom_persona',
+      description: 'Generate and register a new AI persona with a custom system prompt and traits',
+      parameters: {
+        type: 'object',
+        properties: {
+          persona_name: {
+            type: 'string',
+            description: 'Name of the new persona',
+          },
+          role: {
+            type: 'string',
+            description: 'The specific role or profession of the persona (e.g., Financial Advisor, Python Expert)',
+          },
+          world_context: {
+            type: 'string',
+            description: 'The world or environment the persona operates in',
+            default: 'Contemporary Professional',
+          },
+          tone: {
+            type: 'string',
+            description: 'The conversational tone (e.g., Professional, Humorous, Academic)',
+          },
+          system_prompt: {
+            type: 'string',
+            description: 'The full base system prompt to govern the persona\'s behavior',
+          },
+        },
+        required: ['persona_name', 'role', 'system_prompt'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Status of the persona creation and registration',
       },
     },
   },

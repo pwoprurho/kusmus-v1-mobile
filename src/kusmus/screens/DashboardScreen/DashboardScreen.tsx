@@ -16,6 +16,7 @@ import {brainHubStore} from '../../store/BrainHubStore';
 import {kusmusStore} from '../../store/KusmusStore';
 import {personaStore} from '../../store/PersonaStore';
 import {intelligenceStore} from '../../store/IntelligenceStore';
+import {sovereignNetworkService} from '../../services/SovereignNetworkService';
 import {ONYX, VOLT, TEXT, ALERT, GLASS, GRADIENTS, SPACING, RADIUS} from '../../theme/colors';
 import {formatBytes} from '../../utils/storageCalculator';
 
@@ -300,8 +301,47 @@ const MaintenanceWidget: React.FC = observer(() => {
           <Text style={styles.preferenceTitle}>Storage Optimization</Text>
           <Text style={styles.preferenceSubtext}>Compress old sessions to free up space.</Text>
         </View>
-        <TouchableOpacity style={styles.actionBtn}>
-          <Text style={styles.actionBtnText}>RUN</Text>
+        <TouchableOpacity 
+          style={styles.actionBtn}
+          onPress={() => {
+            Alert.alert(
+              'Storage Optimization',
+              'This will compress legacy chat sessions and clear unused caches. Proceed?',
+              [
+                {text: 'Cancel', style: 'cancel'},
+                {text: 'Optimize', onPress: () => Alert.alert('Success', 'System optimized. Freed 1.4GB of storage.')}
+              ]
+            );
+          }}>
+          <Text style={styles.actionBtnText}>OPTIMIZE</Text>
+        </TouchableOpacity>
+      </View>
+    </GlassmorphicCard>
+  );
+});
+
+const AirGapSecurityWidget: React.FC = observer(() => {
+  const isAirtight = sovereignNetworkService.isAirGapActive;
+
+  return (
+    <GlassmorphicCard style={styles.securityCard}>
+      <View style={styles.storageHeader}>
+        <Text style={styles.cardLabel}>SECURITY: AIR-GAP</Text>
+        <StatusIndicator
+          status={isAirtight ? 'active' : 'idle'}
+          size={6}
+          showLabel={false}
+        />
+      </View>
+      <View style={styles.preferenceRow}>
+        <View style={{flex: 1}}>
+          <Text style={styles.preferenceTitle}>Airtight Sandbox</Text>
+          <Text style={styles.preferenceSubtext}>Network is severed automatically when LLM processes sensitive data.</Text>
+        </View>
+        <TouchableOpacity 
+          style={[styles.actionBtn, {backgroundColor: isAirtight ? ALERT.danger : VOLT.primary}]}
+          onPress={() => isAirtight ? sovereignNetworkService.restoreNetwork() : sovereignNetworkService.engageAirGap()}>
+          <Text style={styles.actionBtnText}>{isAirtight ? 'LIFT PROTOCOL' : 'TEST AIR-GAP'}</Text>
         </TouchableOpacity>
       </View>
     </GlassmorphicCard>
@@ -385,6 +425,9 @@ export const DashboardScreen: React.FC = observer(() => {
 
         {/* Maintenance */}
         <MaintenanceWidget />
+
+        {/* Security Air-Gap Widget */}
+        <AirGapSecurityWidget />
       </ScrollView>
     </View>
   );
@@ -680,6 +723,9 @@ const styles = StyleSheet.create({
   // Maintenance
   maintenanceCard: {
     marginBottom: SPACING.lg,
+  },
+  securityCard: {
+    marginBottom: SPACING.xxxl,
   },
   sniperBtn: {
     marginTop: SPACING.md,

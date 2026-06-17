@@ -62,4 +62,4 @@ export * from './RemoteModelSheet';
 export * from './ServerDetailsSheet';
 export * from './CommandBar/CommandBar';
 export * from './CommandBar/CommandCompletionMenu';
-
+export * from './VisualizationMessage';
