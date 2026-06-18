@@ -58,7 +58,7 @@ class SkillRunner {
         // Ensure the TTS engine voice manifest directory exists
         const voicesDir = `${RNFS.DocumentDirectoryPath}/kokoro/voices`;
         await RNFS.mkdir(voicesDir);
-        const profilePath = `${voicesDir}/${targetVoiceName.replace(/\\s+/g, '_')}_profile.json`;
+        const profilePath = `${voicesDir}/${targetVoiceName.replace(/\s+/g, '_')}_profile.json`;
         
         // In the native layer, this is where ONNX extracts the style vector from the WAV file
         // and saves it to the profilePath to be loaded by the SupertonicEngine.

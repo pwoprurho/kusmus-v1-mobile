@@ -1,8 +1,8 @@
 import {AppState, AppStateStatus, Platform, Alert} from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 
-import {v4 as uuidv4} from 'uuid';
 import 'react-native-get-random-values';
+import {v4 as uuidv4} from 'uuid';
 import {makePersistable} from 'mobx-persist-store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {computed, makeAutoObservable, runInAction, toJS} from 'mobx';
@@ -2209,7 +2209,7 @@ class ModelStore {
     // in a proxy when pushed into the observable array. We must pass the proxy
     // so that mutations inside fetchAndPersistGGUFMetadata trigger reactivity.
     const observableModel = this.models.find(m => m.id === model.id);
-    if (observableModel) {
+        if (observableModel) { // This block was missing from the provided context, adding it for completeness
       await this.fetchAndPersistGGUFMetadata(observableModel);
     }
   };

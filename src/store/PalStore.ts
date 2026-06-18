@@ -21,7 +21,7 @@ import {makeAutoObservable, runInAction} from 'mobx';
 
 import {fetchModelInfo, fetchModelFilesDetails} from '../api/hf';
 
-const HF_DOMAIN = 'https://huggingface.co';
+import {urls} from '../config/urls';
 
 import {palRepository} from '../repositories/PalRepository';
 
@@ -355,7 +355,7 @@ class PalStore {
             library_name: modelInfo.library_name || '',
             createdAt: modelInfo.createdAt || new Date().toISOString(),
             model_id: modelInfo.model_id || modelRef.repo_id,
-            url: modelInfo.url || `${HF_DOMAIN}/${modelRef.repo_id}`,
+            url: modelInfo.url || `${urls.hfWebBase}/${modelRef.repo_id}`,
             specs: modelInfo.specs,
             siblings: siblings,
           }
@@ -376,7 +376,7 @@ class PalStore {
             library_name: '',
             createdAt: new Date().toISOString(),
             model_id: modelRef.repo_id,
-            url: `${HF_DOMAIN}/${modelRef.repo_id}`,
+            url: urls.modelWebPage(modelRef.repo_id),
             specs: undefined,
             siblings: siblings,
           };
@@ -409,7 +409,7 @@ class PalStore {
       params: 0, // Will be fetched from HF API if needed
       isDownloaded: false,
       downloadUrl: modelRef.downloadUrl,
-      hfUrl: `${HF_DOMAIN}/${modelRef.repo_id}`,
+      hfUrl: urls.modelWebPage(modelRef.repo_id),
       progress: 0,
       filename: modelRef.filename,
       isLocal: false,

@@ -3,7 +3,7 @@
  * Centralizes siblings processing, filtering, and normalization logic
  */
 
-import {urls} from '../config';
+import {urls} from '../config/urls';
 import type {HuggingFaceModel, ModelFile} from './types';
 
 // Regex pattern for detecting sharded GGUF files
@@ -36,7 +36,7 @@ export function addModelFileDownloadUrls(
 ): ModelFile[] {
   return siblings.map(sibling => ({
     ...sibling,
-    url: urls.modelDownloadFile(modelId, sibling.rfilename),
+    url: urls.modelDownloadFile(modelId, sibling.rfilename), // Construct download URL
   }));
 }
 
@@ -67,7 +67,7 @@ export function processHFSearchResults(
 ): HuggingFaceModel[] {
   return models.map(model => ({
     ...model,
-    url: `https://huggingface.co/${model.id}`,
+    url: urls.modelWebPage(model.id), // Use HF_WEB_BASE
     siblings: normalizeModelSiblings(model.id, model.siblings || []),
   }));
 }

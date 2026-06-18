@@ -1,8 +1,8 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import {format, isToday, isYesterday} from 'date-fns';
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import {v4 as uuidv4} from 'uuid';
 import 'react-native-get-random-values';
+import {v4 as uuidv4} from 'uuid';
 
 import {MessageType} from '../utils/types';
 import {
@@ -14,6 +14,7 @@ import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {palStore} from './PalStore';
 import {modelStore} from './ModelStore';
 import {ttsStore} from './TTSStore';
+import {sovereignKnowledgeService} from '../kusmus/services/SovereignKnowledgeService';
 import {
   StreamingSkillInterceptor,
   InterceptorEvent,
@@ -367,6 +368,45 @@ class ChatSessionStore {
   }
 
   async sendNewMessage(userInput: string): Promise<void> {
+    // Intercept local Sovereign Vault commands
+    if (userInput.trim().startsWith('/vault')) {
+      const cmd = userInput.trim();
+      
+      if (cmd === '/vault') {
+        const files = await sovereignKnowledgeService.listVaultFiles();
+        const listText = files.length > 0 
+          ? files.map((f, i) => `${i+1}. ${f}`).join('\n')
+          : "Sovereign Vault is empty.";
+          
+        await this.addMessageToCurrentSession({
+          id: uuidv4(),
+          author: {id: 'system', firstName: 'KUSMUS'},
+          createdAt: Date.now(),
+          text: `─── SOVEREIGN VAULT ───\n\n${listText}\n\nTo remove a file, use: \`/vault delete <filename>\``,
+          type: 'text',
+          metadata: {system: true}
+        });
+        return;
+      }
+
+      if (cmd.startsWith('/vault delete ')) {
+        const fileName = cmd.substring(14).trim();
+        const success = await sovereignKnowledgeService.deleteFileFromVault(fileName);
+        
+        await this.addMessageToCurrentSession({
+          id: uuidv4(),
+          author: {id: 'system', firstName: 'KUSMUS'},
+          createdAt: Date.now(),
+          text: success 
+            ? `✅ File \`${fileName}\` removed from Sovereign Vault.`
+            : `❌ Failed to delete \`${fileName}\`. Ensure name is correct.`,
+          type: 'text',
+          metadata: {system: true}
+        });
+        return;
+      }
+    }
+
     // 1. Add user message to the session
     const userMessage: MessageType.Text = {
       id: uuidv4(),

@@ -91,7 +91,7 @@ export async function submitContentReport(
 
     const storeName =
       Platform.OS === 'android' ? 'Google Play Store' : 'Apple App Store';
-    let errMessage = `App verification failed. Content reporting is only available for official builds from ${storeName}.`;
+    const errMessage = `App verification failed. Content reporting is only available for official builds from ${storeName}.`;
 
     // Get App Check token
     let appCheckToken: string | null = null;
@@ -173,8 +173,8 @@ export async function submitFeedback(
 
     const storeName =
       Platform.OS === 'android' ? 'Google Play Store' : 'Apple App Store';
-    let errMessage = `App verification failed. Feedback submission is only available for official builds from ${storeName}.`;
-
+    const errMessage = `App verification failed. Feedback submission is only available for official builds from ${storeName}.`;
+    
     // Get App Check token
     let appCheckToken: string | null = null;
     try {
@@ -182,6 +182,7 @@ export async function submitFeedback(
       appCheckToken = await getAppCheckToken();
     } catch (error) {
       console.error('App Check error, falling back to email:', error);
+      console.warn(errMessage);
       await submitFeedbackViaEmail(feedbackData);
       return {message: 'Email client opened.'};
     }

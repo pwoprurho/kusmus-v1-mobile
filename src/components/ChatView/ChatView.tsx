@@ -581,6 +581,10 @@ export const ChatView = observer(
       setInputText('/help');
     }, []);
 
+    const handleManageVault = React.useCallback(() => {
+      setInputText('/vault');
+    }, []);
+
     const handleDocumentSelect = React.useCallback(
       async (file: { name: string; uri: string }) => {
         try {
@@ -588,10 +592,18 @@ export const ChatView = observer(
           const res = await ragService.ingestAndQueryPdf("general", undefined, file.uri);
           
           if (res.success) {
+            // Auto-vault the file to the Sovereign Knowledge folder for persistent keyword and RAG search grounding
+            const {sovereignKnowledgeService} = require('../../kusmus/services/SovereignKnowledgeService');
+            const vaulted = await sovereignKnowledgeService.addToVault(file.uri, file.name);
+
+            const vaultStatus = vaulted 
+              ? "\n\n✅ File also secured in Sovereign Vault."
+              : "\n\n⚠️ Indexed in memory, but failed to save to persistent vault.";
+
             const systemMsg = {
               id: require('uuid').v4(),
               author: {id: 'system', name: 'KUSMUS System'},
-              text: `[KUSMUS RAG] Document ingested: ${file.name}. Offline RAG system has indexed this document into memory.`,
+              text: `[KUSMUS RAG] Document ingested: ${file.name}. Offline RAG system has indexed this document into memory.${vaultStatus}`,
               type: 'text' as const,
               createdAt: Date.now(),
             };
@@ -1051,6 +1063,7 @@ export const ChatView = observer(
                 onCameraOCR={handleCameraOCR}
                 onShareScreen={handleShareScreen}
                 onExecTool={handleExecTool}
+                onManageVault={handleManageVault}
                 // @ts-ignore
                 onVoicePrompt={handleVoiceDictation}
               />

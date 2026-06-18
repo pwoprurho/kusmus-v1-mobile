@@ -7,6 +7,8 @@ interface CommandBarProps {
   onCameraOCR: () => void;
   onShareScreen: () => void;
   onExecTool: () => void;
+  onManageVault?: () => void;
+  onVoicePrompt?: () => void;
   textColor?: string;
 }
 
@@ -14,6 +16,8 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   onCameraOCR,
   onShareScreen,
   onExecTool,
+  onManageVault,
+  onVoicePrompt,
   textColor,
 }) => {
   const theme = useTheme();
@@ -52,6 +56,28 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           <Icon name="play-circle" size={16} color={theme.colors.primary} />
           <Text style={[styles.buttonText, { color: activeTextColor }]}>Exec Tool</Text>
         </TouchableOpacity>
+
+        {onManageVault && (
+          <TouchableOpacity
+            style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
+            onPress={onManageVault}
+            activeOpacity={0.7}
+          >
+            <Icon name="safe-square-outline" size={16} color={theme.colors.primary} />
+            <Text style={[styles.buttonText, { color: activeTextColor }]}>Vault</Text>
+          </TouchableOpacity>
+        )}
+
+        {onVoicePrompt && (
+          <TouchableOpacity
+            style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
+            onPress={onVoicePrompt}
+            activeOpacity={0.7}
+          >
+            <Icon name="microphone" size={16} color={theme.colors.primary} />
+            <Text style={[styles.buttonText, { color: activeTextColor }]}>Voice</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </View>
   );
