@@ -2,7 +2,10 @@
  * KUSMUS V1.0 — Native Intent Service
  * Handles bridging AI "Action Intents" to physical device features.
  */
-import {Linking, Platform} from 'react-native';
+import {NativeModules, Linking, Alert, Platform} from 'react-native';
+import {screenControlService} from './ScreenControlService';
+
+
 
 export interface NativeAction {
   type:
@@ -15,7 +18,13 @@ export interface NativeAction {
     | 'calendar'
     | 'bluetooth'
     | 'wifi'
-    | 'satellite';
+    | 'satellite'
+    | 'screen_share_start'
+    | 'screen_share_stop'
+    | 'mic_start'
+    | 'mic_stop'
+    | 'screen_brightness'
+    | 'mic_mute';
   payload: any;
 }
 
@@ -70,6 +79,18 @@ class NativeIntentService {
             action.payload.data,
             action.payload.priority,
           );
+        case 'screen_share_start':
+          return await screenControlService.startScreenShare();
+        case 'screen_share_stop':
+          return await screenControlService.stopScreenShare();
+        case 'mic_start':
+          return await screenControlService.startMic();
+        case 'mic_stop':
+          return await screenControlService.stopMic();
+        case 'screen_brightness':
+          return await screenControlService.setBrightness(action.payload.level);
+        case 'mic_mute':
+          return await screenControlService.setMicMute(action.payload.mute);
         default:
           return false;
       }

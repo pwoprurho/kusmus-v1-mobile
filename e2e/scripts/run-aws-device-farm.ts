@@ -21,6 +21,7 @@
  */
 
 import {config} from 'dotenv';
+// @ts-ignore
 import {
   DeviceFarmClient,
   CreateUploadCommand,

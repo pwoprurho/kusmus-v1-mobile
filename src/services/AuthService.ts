@@ -30,9 +30,24 @@ class AuthService {
     }
   }
 
+  async setPassword(password: string): Promise<void> {
+    await Keychain.setGenericPassword('user', password, { service: 'com.pocketpalai.password' });
+  }
+
+  async validatePassword(password: string): Promise<boolean> {
+    try {
+      const credentials = await Keychain.getGenericPassword({ service: 'com.pocketpalai.password' });
+      if (!credentials) return false;
+      return credentials.password === password;
+    } catch (error) {
+      console.error('[AuthService] Failed to validate password:', error);
+      return false;
+    }
+  }
   async clearPin(): Promise<void> {
     await Keychain.resetGenericPassword({ service: PIN_SERVICE_NAME });
   }
 }
+
 
 export const authService = new AuthService();

@@ -1,5 +1,5 @@
-import { makeAutoObservable, runInAction } from 'mobx';
-import { authService } from '../services/AuthService';
+import {makeAutoObservable, runInAction} from 'mobx';
+import {authService} from '../services/AuthService';
 
 class AuthStore {
   isPinSet = false;
@@ -29,12 +29,35 @@ class AuthStore {
     }
   }
 
+  async setPassword(password: string): Promise<boolean> {
+    try {
+      await authService.setPassword(password);
+      runInAction(() => {
+        this.isUnlocked = true;
+      });
+      return true;
+    } catch (error) {
+      console.error('[AuthStore] Failed to set password:', error);
+      return false;
+    }
+  }
+
+  async validatePassword(password: string): Promise<boolean> {
+    const isValid = await authService.validatePassword(password);
+    if (isValid) {
+      runInAction(() => {
+        this.isUnlocked = true;
+      });
+    }
+    return isValid;
+  }
+
   async setPin(pin: string): Promise<boolean> {
     try {
       await authService.setPin(pin);
       runInAction(() => {
         this.isPinSet = true;
-        this.isUnlocked = true; // Automatically unlock after setting a new PIN
+        this.isUnlocked = true;
       });
       return true;
     } catch (error) {

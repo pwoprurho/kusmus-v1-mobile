@@ -1,13 +1,14 @@
 import { authStore } from '../AuthStore';
 import { authService } from '../../services/AuthService';
 
-// Mock the native keychain interactions
 jest.mock('../../services/AuthService', () => ({
   authService: {
     isPinSet: jest.fn(),
     setPin: jest.fn(),
     validatePin: jest.fn(),
     clearPin: jest.fn(),
+    setPassword: jest.fn(),
+    validatePassword: jest.fn(),
   },
 }));
 

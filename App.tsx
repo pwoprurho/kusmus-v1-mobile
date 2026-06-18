@@ -24,8 +24,6 @@ import {ROUTES} from './src/utils/navigationConstants';
 
 import {
   SidebarContent,
-  ModelsHeaderRight,
-  PalHeaderRight,
   HeaderLeft,
   AppWithMigration,
   MemorySnapshotTrigger,
@@ -33,7 +31,6 @@ import {
 } from './src/components';
 import {
   ChatScreen,
-  ModelsScreen,
   SettingsScreen,
   BenchmarkScreen,
   AboutScreen,
@@ -41,7 +38,6 @@ import {
   // Dev tools screen. Only available in debug mode.
   DevToolsScreen,
 } from './src/screens';
-import PalsScreen from './src/screens/PalsScreen';
 
 // KUSMUS V1.0 screens
 import {DashboardScreen} from './src/kusmus/screens/DashboardScreen/DashboardScreen';
@@ -221,6 +217,8 @@ const createStyles = (theme: Theme) =>
     },
   });
 
+import CodePush from 'react-native-code-push';
+
 // Wrap the App component with AppWithMigration to show migration UI when needed
 const AppWithMigrationWrapper = () => {
   return (
@@ -230,4 +228,10 @@ const AppWithMigrationWrapper = () => {
   );
 };
 
-export default AppWithMigrationWrapper;
+// Target the custom private Hetzner server update endpoint
+const codePushOptions = {
+  checkFrequency: CodePush.CheckFrequency.ON_APP_START,
+  installMode: CodePush.InstallMode.IMMEDIATE,
+};
+
+export default CodePush(codePushOptions)(AppWithMigrationWrapper);

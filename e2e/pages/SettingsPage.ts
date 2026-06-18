@@ -70,14 +70,14 @@ export class SettingsPage extends BasePage {
    * The Remote Servers card is below API Settings, needs several swipes.
    */
   async scrollToRemoteServers(): Promise<boolean> {
-    return Gestures.scrollToElement(Selectors.serverConfig.addServerButton, 8);
+    return Gestures.scrollToElement((Selectors as any).serverConfig.addServerButton, 8);
   }
 
   /**
    * Tap the "Add Server" button in the Remote Servers section.
    */
   async tapAddServer(): Promise<void> {
-    await this.tap(Selectors.serverConfig.addServerButton);
+    await this.tap((Selectors as any).serverConfig.addServerButton);
     await browser.pause(500);
   }
 
@@ -98,14 +98,14 @@ export class SettingsPage extends BasePage {
    * Fill in the server name field in the ServerConfigSheet.
    */
   async setServerName(name: string): Promise<void> {
-    await this.typeText(Selectors.serverConfig.nameInput, name);
+    await this.typeText((Selectors as any).serverConfig.nameInput, name);
   }
 
   /**
    * Fill in the server URL field in the ServerConfigSheet.
    */
   async setServerUrl(url: string): Promise<void> {
-    await this.typeText(Selectors.serverConfig.urlInput, url);
+    await this.typeText((Selectors as any).serverConfig.urlInput, url);
   }
 
   /**
@@ -119,7 +119,7 @@ export class SettingsPage extends BasePage {
 
     // The sheet is 70% height and buttons may be below the fold.
     // Swipe up within the sheet area to reveal Test Connection and Save buttons.
-    const testBtn = browser.$(Selectors.serverConfig.testButton);
+    const testBtn = browser.$((Selectors as any).serverConfig.testButton);
     const isVisible = await testBtn.isDisplayed().catch(() => false);
     if (!isVisible) {
       // Swipe up in the lower half of screen (where the sheet is)
@@ -133,7 +133,7 @@ export class SettingsPage extends BasePage {
       await browser.pause(300);
     }
 
-    await this.tap(Selectors.serverConfig.testButton);
+    await this.tap((Selectors as any).serverConfig.testButton);
   }
 
   /**
@@ -153,7 +153,7 @@ export class SettingsPage extends BasePage {
    */
   async tapSaveServer(): Promise<void> {
     // Save button may also be below fold — scroll if not visible
-    const saveBtn = browser.$(Selectors.serverConfig.saveButton);
+    const saveBtn = browser.$((Selectors as any).serverConfig.saveButton);
     const isVisible = await saveBtn.isDisplayed().catch(() => false);
     if (!isVisible) {
       await Gestures.swipe({
@@ -165,7 +165,7 @@ export class SettingsPage extends BasePage {
       });
       await browser.pause(300);
     }
-    await this.tap(Selectors.serverConfig.saveButton);
+    await this.tap((Selectors as any).serverConfig.saveButton);
     await browser.pause(500);
   }
 
@@ -189,14 +189,14 @@ export class SettingsPage extends BasePage {
     await this.dismissPrivacyNotice();
 
     // Wait for the sheet to be ready
-    await this.waitForElement(Selectors.serverConfig.nameInput, 5000);
+    await this.waitForElement((Selectors as any).serverConfig.nameInput, 5000);
 
     // Fill in server details
     await this.setServerName(name);
     await this.setServerUrl(url);
 
     if (apiKey) {
-      await this.typeText(Selectors.serverConfig.apiKeyInput, apiKey);
+      await this.typeText((Selectors as any).serverConfig.apiKeyInput, apiKey);
     }
 
     // Test connection

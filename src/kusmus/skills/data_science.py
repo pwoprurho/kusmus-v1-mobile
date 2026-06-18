@@ -40,3 +40,50 @@ def generate_data_plot(code: str):
         })
     except Exception as e:
         return json.dumps({"success": False, "error": str(e)})
+
+def generate_pdf_report(title: str, content: str):
+    """
+    KUSMUS V1.0 - PDF Export Service
+    Generates a PDF report using reportlab and returns it as a base64 string.
+    """
+    try:
+        from reportlab.lib.pagesizes import letter
+        from reportlab.pdfgen import canvas
+        import textwrap
+        
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=letter)
+        width, height = letter
+        
+        c.setFont("Helvetica-Bold", 16)
+        c.drawString(72, height - 72, title)
+        
+        c.setFont("Helvetica", 12)
+        textobject = c.beginText()
+        textobject.setTextOrigin(72, height - 100)
+        
+        # Basic text wrapping
+        lines = content.split('\n')
+        for line in lines:
+            wrapped = textwrap.wrap(line, width=80)
+            for w_line in wrapped:
+                textobject.textLine(w_line)
+            if not wrapped:
+                textobject.textLine("") # Handle empty lines
+                
+        c.drawText(textobject)
+        c.showPage()
+        c.save()
+        
+        buf.seek(0)
+        pdf_base64 = base64.b64encode(buf.read()).decode('utf-8')
+        
+        return json.dumps({
+            "success": True,
+            "data": {"type": "application/pdf", "data": pdf_base64},
+            "message": "PDF generated successfully."
+        })
+    except ImportError:
+        return json.dumps({"success": False, "error": "reportlab is not installed."})
+    except Exception as e:
+        return json.dumps({"success": False, "error": str(e)})

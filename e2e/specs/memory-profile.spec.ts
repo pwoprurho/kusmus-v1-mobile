@@ -121,7 +121,7 @@ function buildReport(
   for (const snap of snapshots) {
     const memBytes =
       snap.native.phys_footprint !== undefined
-        ? snap.native.phys_footprint + (snap.native.metal_allocated ?? 0)
+        ? snap.native.phys_footprint + ((snap.native as any).metal_allocated ?? 0)
         : (snap.native.pss_total ?? 0);
     if (memBytes > peakBytes) {
       peakBytes = memBytes;

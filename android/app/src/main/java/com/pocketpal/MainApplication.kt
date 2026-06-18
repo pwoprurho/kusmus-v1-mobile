@@ -15,6 +15,7 @@ import com.pocketpal.KeepAwakePackage
 import com.pocketpal.HardwareInfoPackage
 import com.pocketpal.StorefrontPackage
 import com.pocketpal.download.DownloadPackage
+import com.pocketpal.NativeFirewallPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -30,6 +31,8 @@ class MainApplication : Application(), ReactApplication {
               add(DownloadPackage())
               add(NativeOCRPackage())
               add(NativePythonPackage())
+              add(ScreenSharePackage())
+              add(NativeFirewallPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

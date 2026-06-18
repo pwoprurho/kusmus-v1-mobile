@@ -3,7 +3,8 @@ import {Alert, Keyboard, View} from 'react-native';
 
 import {observer} from 'mobx-react';
 import {Icon, IconButton, useTheme} from 'react-native-paper';
-
+import { screenControlService } from '../../kusmus/services/ScreenControlService';
+import { screenPermissionService } from '../../kusmus/services/ScreenPermissionService';
 import {
   // ClockFastForwardIcon,
   DotsVerticalIcon,
@@ -30,7 +31,7 @@ import {
   exportAllChatSessions,
 } from '../../utils/exportUtils';
 
-import {RenameModal, UsageStats} from '..';
+import {RenameModal, UsageStats, PermissionModal} from '..';
 import {ChatGenerationSettingsSheet} from '..';
 
 import {useNavigation} from '@react-navigation/native';
@@ -43,12 +44,41 @@ export const HeaderRight: React.FC = observer(() => {
   const [renameModalVisible, setRenameModalVisible] = React.useState(false);
   const [chatGenerationSettingsVisible, setChatGenerationSettingsVisible] =
     React.useState(false);
+  const [permissionModalVisible, setPermissionModalVisible] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<'screen' | 'mic' | null>(null);
 
   const openMenu = () => {
     if (Keyboard.isVisible()) {
       Keyboard.dismiss();
     }
     setMenuVisible(true);
+  };
+
+  const handleScreenShare = async () => {
+    const granted = await screenPermissionService.requestAll();
+    if (granted) {
+      screenControlService.startScreenShare();
+    } else {
+      setPendingAction('screen');
+      setPermissionModalVisible(true);
+    }
+  };
+
+  const handleMic = async () => {
+    const granted = await screenPermissionService.requestAll();
+    if (granted) {
+      screenControlService.startMic();
+    } else {
+      setPendingAction('mic');
+      setPermissionModalVisible(true);
+    }
+  };
+
+  const onGrantPermissions = () => {
+    setPermissionModalVisible(false);
+    // Re-request permissions, or in the future redirect to settings
+    if (pendingAction === 'screen') handleScreenShare();
+    else if (pendingAction === 'mic') handleMic();
   };
   const closeMenu = () => setMenuVisible(false);
   const l10n = useContext(L10nContext);
@@ -150,6 +180,16 @@ export const HeaderRight: React.FC = observer(() => {
     <View style={styles.headerRightContainer}>
       {uiStore.displayMemUsage && <UsageStats width={40} height={20} />}
       <IconButton
+        icon="monitor-share"
+        style={styles.chatBtn}
+        onPress={handleScreenShare}
+      />
+      <IconButton
+        icon="microphone"
+        style={styles.chatBtn}
+        onPress={handleMic}
+      />
+      <IconButton
         icon={() => <EditBoxIcon stroke={theme.colors.primary} />}
         testID="reset-button"
         style={styles.chatBtn}
@@ -247,6 +287,11 @@ export const HeaderRight: React.FC = observer(() => {
           session={session}
         />
       )}
+      <PermissionModal
+        visible={permissionModalVisible}
+        onClose={() => setPermissionModalVisible(false)}
+        onGrant={onGrantPermissions}
+      />
     </View>
   );
 });

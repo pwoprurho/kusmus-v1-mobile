@@ -75,6 +75,15 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
         );
         return;
       }
+      // Paywall gating check for Premium Uncensored Models
+      const isPremium = model.kusmusMeta.kusmusRole.startsWith('uncensored');
+      if (isPremium) {
+        // AUTOMATIC BYPASS FOR INITIAL TESTING PERIOD
+        // (Placeholder BTC/USDT transaction hash gating resides here for future activation)
+        modelStore.checkSpaceAndDownload(model.id).catch(console.error);
+        return;
+      }
+
       // Phase 2 integration: Trigger actual native download via ModelStore
       Alert.alert(
         'Download Model',

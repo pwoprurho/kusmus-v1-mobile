@@ -103,6 +103,8 @@ android {
                 install "requests"
                 install "beautifulsoup4"
                 install "googlesearch-python"
+                install "PyMuPDF"
+                install "python-docx"
             }
         }
     }

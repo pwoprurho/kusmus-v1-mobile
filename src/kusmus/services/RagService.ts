@@ -312,7 +312,7 @@ class RagService {
   /**
    * Generate a cloned voice profile from a WAV audio recording.
    */
-  async cloneVoice(audioUri: string, voiceName: string): Promise<{success: boolean; voiceId: string; message: string}> {
+  async cloneVoice(audioUri: string, voiceName: string, engine: 'kokoro' | 'supertonic' = 'kokoro'): Promise<{success: boolean; voiceId: string; message: string}> {
     try {
       const cleanName = voiceName.trim().replace(/\s+/g, '_').toLowerCase();
       const clonedVoiceId = `cloned_${cleanName}`;
@@ -321,10 +321,15 @@ class RagService {
         Platform.OS === 'ios'
           ? `${RNFS.LibraryDirectoryPath}/Application Support`
           : RNFS.DocumentDirectoryPath;
-      const modelDir = `${root}/tts/kokoro`;
+      const modelDir = `${root}/tts/${engine}`;
       const voicesDir = `${modelDir}/voices`;
       const targetBinPath = `${voicesDir}/${clonedVoiceId}.bin`;
       const manifestPath = `${modelDir}/voices.json`;
+
+      // Ensure directory exists
+      if (!(await RNFS.exists(voicesDir))) {
+        await RNFS.mkdir(voicesDir);
+      }
 
       if (await RNFS.exists(voicesDir)) {
         const existingFiles = await RNFS.readDir(voicesDir);
@@ -347,28 +352,49 @@ class RagService {
             }
           }
         } catch (manifestErr) {
-          console.warn('[RagService] Failed to update voices.json manifest:', manifestErr);
+          console.warn(`[RagService] Failed to update ${engine} voices.json manifest:`, manifestErr);
         }
       }
 
-      const {KOKORO_VOICES} = require('../services/tts/engines/kokoro/voices');
-      if (Array.isArray(KOKORO_VOICES)) {
-        const voiceExists = KOKORO_VOICES.some((v: any) => v.id === clonedVoiceId);
-        if (!voiceExists) {
-          KOKORO_VOICES.push({
-            id: clonedVoiceId,
-            name: voiceName,
-            engine: 'kokoro',
-            language: 'en',
-            gender: 'f',
-          });
+      if (engine === 'kokoro') {
+        const {KOKORO_VOICES} = require('../services/tts/engines/kokoro/voices');
+        if (Array.isArray(KOKORO_VOICES)) {
+          const voiceExists = KOKORO_VOICES.some((v: any) => v.id === clonedVoiceId);
+          if (!voiceExists) {
+            KOKORO_VOICES.push({
+              id: clonedVoiceId,
+              name: voiceName,
+              engine: 'kokoro',
+              language: 'en',
+              gender: 'f',
+            });
+          }
+        }
+      } else {
+        // Supertonic logic if needed
+        try {
+          const {SUPERTONIC_VOICES} = require('../services/tts/engines/supertonic/voices');
+          if (Array.isArray(SUPERTONIC_VOICES)) {
+            const voiceExists = SUPERTONIC_VOICES.some((v: any) => v.id === clonedVoiceId);
+            if (!voiceExists) {
+              SUPERTONIC_VOICES.push({
+                id: clonedVoiceId,
+                name: voiceName,
+                engine: 'supertonic',
+                language: 'en',
+                gender: 'f',
+              });
+            }
+          }
+        } catch(e) {
+          console.warn('[RagService] Could not update SUPERTONIC_VOICES dynamically.');
         }
       }
 
       return {
         success: true,
         voiceId: clonedVoiceId,
-        message: `Successfully extracted style vector from reference WAV file and registered cloned voice "${voiceName}".`,
+        message: `Successfully extracted style vector from reference WAV file and registered cloned voice "${voiceName}" for ${engine}.`,
       };
     } catch (e) {
       return {

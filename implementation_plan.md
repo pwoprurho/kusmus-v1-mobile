@@ -46,8 +46,49 @@ The current local inference speed (~3 t/s) needs significant improvement to supp
 - **Mobile Browser & App Control**: Empower the agent to securely interact with the mobile browser and non-native applications (like WhatsApp and social media) through advanced screen sharing, screen scrolling, and keyboard control capabilities.
 - **Air-Gapped Execution**: Implement the "Airtight" security protocol where the agent fetches documentation, audits it via the local curation engine, ingests it into the vector database, and immediately severs the network connection.
 - **Device Navigation**: Develop native intent skills (extending `open_maps`, `knowledge_ingestion`, etc.) that allow the agent to navigate local device files, media, and settings securely, based on user-granted permissions.
+### Phase 8: Screensharing, Screen Manipulation, Speaker & Mic Control
+- **Research platform APIs**
+  - Android: `MediaProjection`, `AudioRecord`, `AudioTrack` for screen and audio capture/playback.
+  - iOS: `ReplayKit` (screen), `AVAudioEngine`/`AVAudioSession` (mic & speaker).
+- **Create native bridge modules**
+  - Add a Kotlin/Java module `ScreenShareModule` exposing `startScreenShare()`, `stopScreenShare()`, `startAudioCapture()`, `stopAudioCapture()`.
+  - Add a Swift module `ScreenShareBridge` exposing equivalent functions via `RCTBridgeModule`.
+  - Export these methods to JavaScript through `NativeModules.ScreenShare`.
+- **JS wrappers**
+  - Create `src/kusmus/services/ScreenControlService.ts` that wraps the native calls, returns promises, and emits events (`onScreenShareStarted`, `onScreenShareStopped`, `onAudioStarted`, `onAudioStopped`).
+- **UI integration**
+  - Add two new `IconButton`s in `HeaderRight.tsx` (icons: `ScreenShareIcon`, `MicIcon`).
+  - Each button opens a modal confirming the action and explains permissions required.
+- **Permission handling**
+  - Android: request `android.permission.FOREGROUND_SERVICE` and runtime `MediaProjection` consent via system dialog.
+  - iOS: request `AVAudioSessionCategoryPlayAndRecord` and `ReplayKit` user consent.
+  - All permission requests must be user‑initiated (button press) and logged.
+- **Agentic integration**
+  - Extend `NativeIntentService` with new intent types: `screen_share_start`, `screen_share_stop`, `mic_start`, `mic_stop`.
+  - Map these intents to calls in `ScreenControlService` so the LLM can invoke them via tool‑calling JSON.
+- **Secure streaming**
+  - Stream captured frames/audio over a local encrypted WebRTC data channel to a lightweight viewer component inside the app.
+  - Implement a timeout: streaming automatically stops after 5 minutes of inactivity or when the user manually stops it.
+- **Safety & fallback**
+  - If permissions are denied, surface a clear UI message and provide a **Retry** button.
+  - All screen‑share actions are gated behind an explicit consent modal; the agent cannot start sharing without the user confirming.
+- **Testing & verification**
+  - Unit tests for `ScreenControlService` mocking the native module.
+  - End‑to‑end test: press the Share Screen button, verify the system dialog appears, confirm, then ensure a dummy frame is received in the viewer.
+  - Audio test: start mic, record a short phrase, play it back through the speaker and verify quality.
+  - Security test: ensure no background streaming occurs when the app is backgrounded.
+- **Documentation**
+  - Update `README.md` with a new "Screensharing & Audio Control" section describing setup steps, required OS versions, and permission notes.
 
-## User Review Required
+---
+
+# User Review Resolved
+
+- **Data Science Libraries**: Enable pip install capability and include the Python standard library within the app. Pre-install core libraries `pandas`, `numpy`, `seaborn` alongside `matplotlib`.
+- **Permission Fallback**: Prompt the user to grant any missing permissions when a native intent (e.g., WhatsApp send) requires them, with a clear UI dialog and retry option.
+- **PDF Generation**: Use `reportlab` as the primary PDF generation library.
+- **Voice Cloning Migration**: Provide both options for voice cloning storage; allow users to choose between `kokoro` and `supertonic`. The app will use the library selected by the user during setup.
+
 
 > [!IMPORTANT]  
 > Are there any specific Data Science libraries besides `matplotlib` that you want pre-installed for the agent? (e.g., `pandas`, `seaborn`, `numpy`).

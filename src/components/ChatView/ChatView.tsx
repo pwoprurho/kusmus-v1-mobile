@@ -572,9 +572,21 @@ export const ChatView = observer(
       }
     }, []);
 
-    const handleShareScreen = React.useCallback(() => {
-      const timestamp = new Date().toLocaleTimeString();
-      setInputText(`[LiveScreen Capture at ${timestamp}]: Active workspace screenshot attached. Systems normal.`);
+    const handleShareScreen = React.useCallback(async () => {
+      try {
+        const { PermissionsHelper } = require('../../helpers/PermissionsHelper');
+        const hasPermissions = await PermissionsHelper.requestScreenSharePermissions();
+        if (!hasPermissions) {
+          Alert.alert('Permission Denied', 'Screen share permissions are required.');
+          return;
+        }
+        const { screenControlService } = require('../../services/ScreenControlService');
+        await screenControlService.startScreenShare();
+        const timestamp = new Date().toLocaleTimeString();
+        setInputText(`[LiveScreen Capture at ${timestamp}]: Screen sharing started. Active workspace feed attached.`);
+      } catch (err: any) {
+        Alert.alert('Screen Share Error', err.message || 'Failed to start screen share.');
+      }
     }, []);
 
     const handleExecTool = React.useCallback(() => {

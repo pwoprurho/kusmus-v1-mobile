@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {Platform} from 'react-native';
-import {urls} from '../config';
+import {urls} from '../config/urls';
 import {
   getAppCheckToken,
   checkConnectivity,

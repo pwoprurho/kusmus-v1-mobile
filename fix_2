@@ -1,0 +1,179 @@
+# Fix Plan for PocketPal AI
+
+## Overview
+We need to complete the **screen‑share** feature, add the required native modules, permissions, UI integration, tests, lint cleanup, and documentation. All changes are scoped to the existing codebase with minimal impact on other features.
+
+---
+
+## 1. Native Android Module (`ScreenShareModule.kt`)
+### File location
+- `android/app/src/main/java/com/pocketpal/ScreenShareModule.kt`
+
+### Steps
+1. **Create ReactPackage**
+   - Add `ScreenSharePackage.kt` in the same directory.
+   - Register the module in `MainApplication.java` (or Kotlin equivalent).
+2. **Implement methods**
+   - `@ReactMethod fun startCapture(promise: Promise)`
+     - Use `MediaProjectionManager` to request capture permission.
+     - Store `MediaProjection` instance.
+     - Resolve promise with a token string (e.g., UUID).
+   - `@ReactMethod fun stopCapture(promise: Promise)`
+     - Call `mediaProjection?.stop()` and clear reference.
+3. **Export module name**
+   - `override fun getName() = "ScreenShareModule"`
+4. **Add required permissions** in `AndroidManifest.xml`:
+   ```xml
+   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+   ```
+5. **Expose to JS** in a new file `src/kusmus/services/ScreenControlService.ts` (see below).
+
+---
+
+## 2. Native iOS Module (`ScreenShareModule.swift`)
+### File location
+- `ios/ScreenShareModule.swift`
+
+### Steps
+1. **Create Swift file** conforming to `RCTBridgeModule`.
+2. **Implement ReplayKit**:
+   - `startCapture(resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock)`
+     - Call `RPScreenRecorder.shared().startCapture(handler:…, completionHandler:)`.
+   - `stopCapture(resolve:…, reject:…)` – call `stopCapture`.
+3. **Add required keys** to `Info.plist`:
+   ```xml
+   <key>NSCameraUsageDescription</key>
+   <string>Screen capture requires camera access for ReplayKit.</string>
+   <key>NSMicrophoneUsageDescription</key>
+   <string>Audio capture during screen sharing.</string>
+   ```
+4. **Bridge registration** in `AppDelegate` (`RCTBridge` setup).
+
+---
+
+## 3. JavaScript/TypeScript Bridge (`ScreenControlService.ts`)
+### File location
+- `src/kusmus/services/ScreenControlService.ts`
+
+### Data structures
+- `enum CaptureState { Idle, Capturing }`
+- `class ScreenControlService` with private `state: CaptureState` and `token?: string`.
+
+### Algorithms / Logic
+1. **startScreenShare()**
+   - If `state === Capturing` → early return.
+   - Call `NativeModules.ScreenShareModule.startCapture()`.
+   - Store returned token, set `state = Capturing`.
+   - Initialize `mediaDevices.getDisplayMedia({ video: true, audio: true })` (WebRTC) and expose the returned `MediaStream` via a callback or event emitter.
+2. **stopScreenShare()**
+   - If `state !== Capturing` → early return.
+   - Call `NativeModules.ScreenShareModule.stopCapture()`.
+   - Release the MediaStream (`stream.getTracks().forEach(t => t.stop())`).
+   - Reset `state = Idle` and clear `token`.
+3. **EventEmitter** (optional) to broadcast `onStart` / `onStop` for UI components.
+
+### File changes
+- Add imports: `import { NativeModules } from 'react-native'; import { mediaDevices, MediaStream } from 'react-native-webrtc';`
+- Export a singleton instance: `export const screenControlService = new ScreenControlService();`
+
+---
+
+## 4. UI Integration (`AuthSheet.tsx` & new component)
+### Files
+- `src/components/AuthSheet.tsx` – add a **"Start Sharing"** button after successful authentication.
+- New component `src/components/ScreenShareButton.tsx` (optional) for reusable UI.
+
+### Steps
+1. **Add state** `isSharing` in `AuthSheet` using `useState(false)`.
+2. On button press call `screenControlService.startScreenShare()` and set `isSharing(true)`.
+3. Show **"Stop Sharing"** button when `isSharing` is true, calling `stopScreenShare()`.
+4. Use `ActivityIndicator` while awaiting the native start promise.
+5. Ensure UI follows the existing design system (gradient background, glassmorphism). Use the project's `colors.ts` and `styles.ts` for consistency.
+
+---
+
+## 5. Testing
+### Jest Mock (`jest/setup.ts`)
+- Already added a mock for `react-native-webrtc`.
+- Add a mock for the native module:
+  ```ts
+  jest.mock('react-native', () => ({
+    NativeModules: {
+      ScreenShareModule: {
+        startCapture: jest.fn().mockResolvedValue('dummy-token'),
+        stopCapture: jest.fn().mockResolvedValue(undefined),
+      },
+    },
+    // re‑export other react‑native exports as needed
+  }));
+  ```
+### Unit tests
+- **`ScreenControlService.test.ts`** in `src/kusmus/services/__tests__`:
+  - Verify state transitions from Idle → Capturing → Idle.
+  - Ensure `mediaDevices.getDisplayMedia` is called.
+  - Mock `NativeModules.ScreenShareModule` methods.
+- Extend **`AuthStore.test.ts`** to cover password flow (already updated).
+### Detox (optional UI test)
+- Write a test that launches the app, authenticates, presses **Start Sharing**, and expects the button label to change to **Stop Sharing**.
+
+---
+
+## 6. Lint / TypeScript cleanup
+1. Run `npm run lint` (ESLint) after modifications.
+2. Fix any **unused imports** (e.g., `NativeModules` if not used elsewhere).
+3. Ensure all new files have explicit type annotations (`Promise<void>`, `MediaStream | null`).
+4. Add missing **export statements** in `src/kusmus/services/index.ts` if the project uses barrel exports.
+
+---
+
+## 7. Documentation
+### README updates
+- Add **Screen Share Setup** section with Android and iOS steps.
+- Include required Gradle (`minSdkVersion 21`) and iOS (`use_frameworks!`).
+- Document the new JS API: `screenControlService.startScreenShare()` / `stopScreenShare()`.
+### In‑code comments
+- Add JSDoc comments to `ScreenControlService` methods describing parameters, returned promises, and side‑effects.
+- Note the token usage and cleanup requirements.
+
+---
+
+## 8. Build & Verification Checklist
+| Step | Command | Expected Result |
+|------|---------|-----------------|
+| 1 | `npx tsc --noEmit` | No TypeScript errors |
+| 2 | `yarn lint` | Clean lint report |
+| 3 | `yarn test` | All Jest tests (including new ones) pass |
+| 4 | `cd android && ./gradlew assembleDebug` | APK builds without missing symbols |
+| 5 | Run app on Android device → authenticate → start sharing → UI shows *sharing* state |
+| 6 | Run app on iOS simulator/device → same flow, ensure ReplayKit permission prompt appears |
+
+---
+
+## 9. Optimizations & Best Practices
+- **Reuse MediaProjection token**: store it in the service and reuse for subsequent captures to avoid re‑prompting the user.
+- **Lazy load WebRTC**: only import `react-native-webrtc` when needed to reduce bundle size.
+- **Avoid memory leaks**: always stop tracks on `stopScreenShare()` and clear the MediaStream reference.
+- **Graceful fallback**: if native module fails, resolve promise with an error and display a toast (use `react-native-toast-message`).
+- **Thread safety**: all native calls are executed on the UI thread; ensure promises are resolved on the JS thread.
+
+---
+
+## 10. Timeline (estimate)
+| Day | Tasks |
+|-----|-------|
+| 1 | Implement Android native module, package registration, permission entries. |
+| 2 | Implement iOS native module and `Info.plist` entries. |
+| 3 | Finish `ScreenControlService.ts` bridge and integrate UI button. |
+| 4 | Write Jest mocks, unit tests, run lint, fix warnings. |
+| 5 | Update README, add JSDoc, run full build on both platforms. |
+| 6 | Manual QA on devices, bug‑fixes, final commit. |
+
+---
+
+**All file paths referenced above are relative to the repository root (`c:/Users/Administrator/pocketpal-ai`).**
+
+---
+
+*End of detailed fix plan.*

@@ -1,4 +1,5 @@
-export {BasePage, ChainableElement} from './BasePage';
+export {BasePage} from './BasePage';
+export type {ChainableElement} from './BasePage';
 export {ChatPage} from './ChatPage';
 export {DrawerPage} from './DrawerPage';
 export {ModelsPage} from './ModelsPage';

@@ -428,6 +428,96 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       minRAM_GB: 2,
     },
   },
+  // 9. Dolphin-Phi 2.7B — Uncensored Specialist (Unlocked via Premium Key)
+  {
+    id: 'bartowski/dolphin-2_6-phi-2-GGUF/dolphin-2_6-phi-2-Q8_0.gguf',
+    author: 'bartowski',
+    repo: 'dolphin-2_6-phi-2-GGUF',
+    name: 'Dolphin-Phi 2.7B — Uncensored',
+    type: 'Phi',
+    size: 2960000000,
+    params: 2780000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/bartowski/dolphin-2_6-phi-2-GGUF/resolve/main/dolphin-2_6-phi-2-Q8_0.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/dolphin-2_6-phi-2-GGUF',
+    progress: 0,
+    filename: 'dolphin-2_6-phi-2-Q8_0.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: chatTemplates.phi3,
+    chatTemplate: chatTemplates.phi3,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 600,
+      temperature: 0.7,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 600,
+      temperature: 0.7,
+    },
+    defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
+    stopWords: ['<|im_end|>', '<|endoftext|>'],
+    hfModelFile: {
+      rfilename: 'dolphin-2_6-phi-2-Q8_0.gguf',
+      url: 'https://huggingface.co/bartowski/dolphin-2_6-phi-2-GGUF/resolve/main/dolphin-2_6-phi-2-Q8_0.gguf',
+      size: 2960000000,
+      canFitInStorage: true,
+    },
+    kusmusMeta: {
+      kusmusRole: 'uncensored_phi',
+      roleDescription:
+        'Uncensored Assistant (Premium). Complete creative writing, zero alignment filters, raw system prompts.',
+      priority: 9,
+      minRAM_GB: 3,
+    },
+  },
+  // 10. Dolphin-Llama3 8B — Enterprise Uncensored (Unlocked via Premium Key)
+  {
+    id: 'bartowski/dolphin-2.9-llama3-8b-GGUF/dolphin-2.9-llama3-8b-Q4_K_M.gguf',
+    author: 'bartowski',
+    repo: 'dolphin-2.9-llama3-8b-GGUF',
+    name: 'Dolphin-Llama3 8B — Uncensored',
+    type: 'Llama',
+    size: 4850000000,
+    params: 8030000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/bartowski/dolphin-2.9-llama3-8b-GGUF/resolve/main/dolphin-2.9-llama3-8b-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/dolphin-2.9-llama3-8b-GGUF',
+    progress: 0,
+    filename: 'dolphin-2.9-llama3-8b-Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: chatTemplates.llama3,
+    chatTemplate: chatTemplates.llama3,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 800,
+      temperature: 0.8,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 800,
+      temperature: 0.8,
+    },
+    defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
+    stopWords: ['<|im_end|>', '<|endoftext|>'],
+    hfModelFile: {
+      rfilename: 'dolphin-2.9-llama3-8b-Q4_K_M.gguf',
+      url: 'https://huggingface.co/bartowski/dolphin-2.9-llama3-8b-GGUF/resolve/main/dolphin-2.9-llama3-8b-Q4_K_M.gguf',
+      size: 4850000000,
+      canFitInStorage: true,
+    },
+    kusmusMeta: {
+      kusmusRole: 'uncensored_llama',
+      roleDescription:
+        'Enterprise Uncensored Intelligence (Premium). High-fidelity reasoning, raw logical processing.',
+      priority: 10,
+      minRAM_GB: 8,
+    },
+  },
 ];
 
 /**
