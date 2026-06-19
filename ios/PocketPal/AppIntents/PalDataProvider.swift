@@ -10,7 +10,7 @@ import SQLite3
 
 /// Provides access to Pal data stored in WatermelonDB
 @available(iOS 16.0, *)
-class PalDataProvider {
+class PalDataProvider: @unchecked Sendable {
     static let shared = PalDataProvider()
     
     private init() {}

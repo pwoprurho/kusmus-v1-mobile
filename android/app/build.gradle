@@ -104,7 +104,7 @@ android {
                 install "requests"
                 install "beautifulsoup4"
                 install "googlesearch-python"
-                install "PyMuPDF"
+                install "pypdf"
                 install "python-docx"
             }
         }
