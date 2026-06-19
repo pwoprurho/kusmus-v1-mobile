@@ -20,36 +20,41 @@ export function resolveSystemPrompt(
 ): string {
   const {pal, model} = dependencies;
 
-  // ─── KUSMUS V1.0 INTEGRATION ───
-  // If we are in KUSMUS mode (no specific Pal selected), use PersonaStore
-  if (!pal) {
-    let basePrompt = personaStore.activeSystemPrompt;
-
-    // Append Market Intelligence if available
-    const trend = intelligenceStore.marketTrend;
-    if (trend) {
-      basePrompt += `\n\nCURRENT MARKET INTELLIGENCE:\nStatus: ${trend.status} | Signal: ${trend.score}\nS&P 500: ${trend.sp500_change}%`;
-    }
-
-    return basePrompt;
-  }
-
-  // Priority 1: Pal's system prompt
-  if (pal?.systemPrompt) {
-    // Check if the pal has parameters that need rendering
-    if (pal.parameters && Object.keys(pal.parameters).length > 0) {
-      return generateFinalSystemPrompt(pal.systemPrompt, pal.parameters);
-    } else {
-      return pal.systemPrompt;
-    }
-  }
-
-  // Priority 2: Model's chat template system prompt
-  if (model?.chatTemplate?.systemPrompt) {
-    return model.chatTemplate.systemPrompt;
-  }
-
   // Priority 3: Empty string
+  const finalPrompt = (() => {
+    if (!pal) {
+      let basePrompt = personaStore.activeSystemPrompt;
+
+      // Append Market Intelligence if available
+      const trend = intelligenceStore.marketTrend;
+      if (trend) {
+        basePrompt += `\n\nCURRENT MARKET INTELLIGENCE:\nStatus: ${trend.status} | Signal: ${trend.score}\nS&P 500: ${trend.sp500_change}%`;
+      }
+
+      return basePrompt;
+    }
+
+    // Priority 1: Pal's system prompt
+    if (pal?.systemPrompt) {
+      // Check if the pal has parameters that need rendering
+      if (pal.parameters && Object.keys(pal.parameters).length > 0) {
+        return generateFinalSystemPrompt(pal.systemPrompt, pal.parameters);
+      } else {
+        return pal.systemPrompt;
+      }
+    }
+
+    // Priority 2: Model's chat template system prompt
+    if (model?.chatTemplate?.systemPrompt) {
+      return model.chatTemplate.systemPrompt;
+    }
+
+    return '';
+  })();
+
+  if (finalPrompt.trim()) {
+    return finalPrompt + '\n\nAlways format mathematical formulas, equations, and calculations using standard human writing notation (e.g. 5 + 5 = 10, clean fractions, and standard symbols), avoiding unrendered raw formatting or code representation unless specifically requested.';
+  }
   return '';
 }
 
