@@ -8,7 +8,7 @@ module.exports = {
     'react-native-code-push': {
       platforms: {
         android: {
-          sourceDir: 'node_modules/react-native-code-push/android/app',
+          sourceDir: '../node_modules/react-native-code-push/android/app',
         },
       },
     },
