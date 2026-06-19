@@ -310,41 +310,7 @@ export const KushubScreen: React.FC = observer(() => {
         {/* Interactive Ingestors and Tools */}
         <Text style={styles.sectionHeader}>INTEGRATED UTILITIES</Text>
 
-        {/* PDF RAG indexing card */}
-        <GlassmorphicCard style={styles.toolTriggerCard}>
-          <Text style={styles.toolCardTitle}>📄 Sovereign PDF RAG Indexing</Text>
-          <Text style={styles.toolCardDesc}>Index college/school PDFs or text files to retrieve offline context during chat.</Text>
-          
-          <Text style={styles.inputLabel}>Select Source Documents</Text>
-          <View style={styles.rowContainer}>
-            <TouchableOpacity style={[styles.selectButton, {flex: 1}]} onPress={selectPdfFolder}>
-              <Text style={styles.selectButtonText}>SELECT FOLDER</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.selectButton, {flex: 1}]} onPress={selectMultiplePdfs}>
-              <Text style={styles.selectButtonText}>SELECT FILES</Text>
-            </TouchableOpacity>
-          </View>
 
-          {selectedRagPaths.length > 0 ? (
-            <View style={styles.resultContainer}>
-              <Text style={styles.resultTitle}>Selected Paths:</Text>
-              <Text style={styles.resultText} numberOfLines={3}>
-                {selectedRagPaths.join('\n')}
-              </Text>
-            </View>
-          ) : null}
-
-          <TouchableOpacity style={styles.triggerButton} onPress={triggerRAGIndexing}>
-            <Text style={styles.triggerBtnText}>INDEX CHUNKS INTO OFFLINE DB</Text>
-          </TouchableOpacity>
-
-          {ragStatus ? (
-            <View style={styles.resultContainer}>
-              <Text style={styles.resultTitle}>RAG Status:</Text>
-              <Text style={styles.resultText}>{ragStatus}</Text>
-            </View>
-          ) : null}
-        </GlassmorphicCard>
 
         {/* Image OCR reader card */}
         <GlassmorphicCard style={styles.toolTriggerCard}>

@@ -7,3 +7,4 @@ export {PulseRing} from './PulseRing/PulseRing';
 export {SkillExecutionCard} from './SkillExecution/SkillExecutionCard';
 export {OnboardingWrapper} from './OnboardingWrapper';
 export {HUD} from './HUD';
+export {TutorialOverlay} from './TutorialOverlay';

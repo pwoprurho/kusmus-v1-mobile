@@ -1072,12 +1072,7 @@ export const ChatView = observer(
                 {backgroundColor: inputBackgroundColor},
               ]}>
               <CommandBar
-                onCameraOCR={handleCameraOCR}
-                onShareScreen={handleShareScreen}
-                onExecTool={handleExecTool}
-                onManageVault={handleManageVault}
-                // @ts-ignore
-                onVoicePrompt={handleVoiceDictation}
+                onSelectSuggestion={(suggestion) => setInputText(suggestion)}
               />
               <ChatInput
                 {...{

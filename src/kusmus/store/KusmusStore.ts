@@ -56,6 +56,9 @@ class KusmusStore {
   // First-run flag
   hasCompletedOnboarding: boolean = false;
 
+  // Onboarding Tutorial steps: 0 = not started, 1 = Pal switcher, 2 = Document upload, 3 = Companion active, 4 = complete
+  tutorialStep: number = 0;
+
   // Sovereignty Settings
   allowMobileDataSync: boolean = false;
 
@@ -70,6 +73,7 @@ class KusmusStore {
       properties: [
         'activePersona',
         'hasCompletedOnboarding',
+        'tutorialStep',
         'installedSkills',
         'allowMobileDataSync',
       ],
@@ -78,6 +82,12 @@ class KusmusStore {
   }
 
   // ─── Actions ─────────────────────────────────────────
+
+  setTutorialStep(step: number) {
+    runInAction(() => {
+      this.tutorialStep = step;
+    });
+  }
 
   setAuthenticated(value: boolean) {
     runInAction(() => {
@@ -112,6 +122,7 @@ class KusmusStore {
   completeOnboarding() {
     runInAction(() => {
       this.hasCompletedOnboarding = true;
+      this.tutorialStep = 1; // start tutorial immediately after onboarding slides
     });
   }
 

@@ -4,20 +4,20 @@ import {useTheme} from '../../hooks';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 interface CommandBarProps {
-  onCameraOCR: () => void;
-  onShareScreen: () => void;
-  onExecTool: () => void;
-  onManageVault?: () => void;
-  onVoicePrompt?: () => void;
+  onSelectSuggestion: (suggestion: string) => void;
   textColor?: string;
 }
 
+const SUGGESTIONS = [
+  { text: 'Analyze my system health', icon: 'heart-pulse' },
+  { text: 'How do offline RAG databases work?', icon: 'book-open-page-variant' },
+  { text: 'Explain sovereign local models', icon: 'shield-key' },
+  { text: 'Run Python compatibility test', icon: 'language-python' },
+  { text: 'What is the federated hive swarm?', icon: 'bee' },
+];
+
 export const CommandBar: React.FC<CommandBarProps> = ({
-  onCameraOCR,
-  onShareScreen,
-  onExecTool,
-  onManageVault,
-  onVoicePrompt,
+  onSelectSuggestion,
   textColor,
 }) => {
   const theme = useTheme();
@@ -30,54 +30,17 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onCameraOCR}
-          activeOpacity={0.7}
-        >
-          <Icon name="camera-filter" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Camera OCR</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onShareScreen}
-          activeOpacity={0.7}
-        >
-          <Icon name="monitor-screenshot" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Share Screen</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onExecTool}
-          activeOpacity={0.7}
-        >
-          <Icon name="play-circle" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Exec Tool</Text>
-        </TouchableOpacity>
-
-        {onManageVault && (
+        {SUGGESTIONS.map((suggestion, index) => (
           <TouchableOpacity
+            key={index}
             style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-            onPress={onManageVault}
+            onPress={() => onSelectSuggestion(suggestion.text)}
             activeOpacity={0.7}
           >
-            <Icon name="safe-square-outline" size={16} color={theme.colors.primary} />
-            <Text style={[styles.buttonText, { color: activeTextColor }]}>Vault</Text>
+            <Icon name={suggestion.icon} size={14} color={theme.colors.primary} />
+            <Text style={[styles.buttonText, { color: activeTextColor }]}>{suggestion.text}</Text>
           </TouchableOpacity>
-        )}
-
-        {onVoicePrompt && (
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-            onPress={onVoicePrompt}
-            activeOpacity={0.7}
-          >
-            <Icon name="microphone" size={16} color={theme.colors.primary} />
-            <Text style={[styles.buttonText, { color: activeTextColor }]}>Voice</Text>
-          </TouchableOpacity>
-        )}
+        ))}
       </ScrollView>
     </View>
   );
@@ -85,7 +48,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 8,
     borderTopWidth: 1,
     borderBottomWidth: 1,

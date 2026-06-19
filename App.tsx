@@ -43,7 +43,7 @@ import {
 import {DashboardScreen} from './src/kusmus/screens/DashboardScreen/DashboardScreen';
 import {BrainHubScreen} from './src/kusmus/screens/BrainHubScreen/BrainHubScreen';
 import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
-import {OnboardingWrapper} from './src/kusmus/components';
+import {OnboardingWrapper, TutorialOverlay} from './src/kusmus/components';
 import {BiometricGateWrapper} from './src/components/BiometricGateWrapper';
 
 // Check if app is in debug mode
@@ -186,6 +186,7 @@ const App = observer(() => {
                     )}
                   </Drawer.Navigator>
                       <TTSSetupSheet />
+                      <TutorialOverlay />
                     </BottomSheetModalProvider>
                   </OnboardingWrapper>
                 </BiometricGateWrapper>
