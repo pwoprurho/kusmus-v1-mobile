@@ -1,14 +1,19 @@
 diff --git a/node_modules/react-native-code-push/android/build.gradle b/node_modules/react-native-code-push/android/build.gradle
-index 31a5248..7e1bdc6 100644
+index 31a5248..1db87c5 100644
 --- a/node_modules/react-native-code-push/android/build.gradle
 +++ b/node_modules/react-native-code-push/android/build.gradle
-@@ -14,8 +14,10 @@ buildscript {
+@@ -14,8 +14,15 @@ buildscript {
  }
  
  allprojects {
 -    android {
 -        namespace "com.microsoft.codepush.react"
-+    if (project.extensions.findByName("android") != null) {
++    plugins.withId('com.android.library') {
++        android {
++            namespace "com.microsoft.codepush.react"
++        }
++    }
++    plugins.withId('com.android.application') {
 +        android {
 +            namespace "com.microsoft.codepush.react"
 +        }

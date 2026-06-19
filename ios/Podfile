@@ -6,7 +6,7 @@ require Pod::Executable.execute_command('node', ['-p',
   )', __dir__]).strip
 
 # Log the minimum iOS version
-ios_version = '14.0'
+ios_version = '15.5'
 Pod::UI.puts "📱 Minimum iOS version supported: #{ios_version}".green
 
 platform :ios, ios_version
