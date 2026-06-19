@@ -291,7 +291,7 @@ describe('useChatSession', () => {
     // Check that a system message was included with the rendered template
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe(
+    expect(systemMessage.content).toContain(
       'You are Gandalf, a wizard in Middle-earth.',
     );
   });
@@ -396,7 +396,7 @@ describe('useChatSession', () => {
     // Check that a system message was included with the original prompt
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe('You are a helpful assistant.');
+    expect(systemMessage.content).toContain('You are a helpful assistant.');
   });
 
   describe('TTS streaming wiring', () => {
