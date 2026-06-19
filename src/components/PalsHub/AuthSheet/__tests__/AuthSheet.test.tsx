@@ -5,6 +5,10 @@ import {render, fireEvent, waitFor} from '../../../../../jest/test-utils';
 import {AuthSheet} from '../AuthSheet';
 import {authService, PalsHubErrorHandler} from '../../../../services';
 
+jest.mock('../../../../services', () => {
+  return require('../../../../../__mocks__/services');
+});
+
 // Mock Sheet component
 jest.mock('../../../Sheet/Sheet', () => {
   const {View, Button} = require('react-native');

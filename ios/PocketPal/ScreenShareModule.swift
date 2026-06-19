@@ -42,6 +42,34 @@ class ScreenShareModule: RCTEventEmitter {
     }
     
     @objc
+    func startMic(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve(true)
+    }
+
+    @objc
+    func stopMic(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve(true)
+    }
+
+    @objc
+    func setMicMute(_ mute: Bool, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve(true)
+    }
+
+    @objc
+    func setSpeakerVolume(_ level: Double, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve(true)
+    }
+
+    @objc
+    func setBrightness(_ level: Double, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        DispatchQueue.main.async {
+            UIScreen.main.brightness = CGFloat(level)
+            resolve(true)
+        }
+    }
+    
+    @objc
     override static func requiresMainQueueSetup() -> Bool {
         return true
     }

@@ -176,4 +176,73 @@ We need to complete the **screen‑share** feature, add the required native modu
 
 ---
 
-*End of detailed fix plan.*
+## 11. Detailed Action Plan to Fill Codebase Gaps & Pending Work
+
+### A. Python Bridge Interface Alignment (Critical)
+*   **Target Files**:
+    *   `[MODIFY]` [PythonBridgeService.ts](file:///c:/Users/Administrator/pocketpal-ai/src/kusmus/services/PythonBridgeService.ts)
+    *   `[MODIFY]` [NativePythonModule.kt](file:///c:/Users/Administrator/pocketpal-ai/android/app/src/main/java/com/pocketpal/NativePythonModule.kt)
+    *   `[MODIFY]` [NativePythonModule.swift](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/NativePythonModule.swift)
+*   **Problem**: `PythonBridgeService.ts` calls `NativeModules.PythonModule.executeSkill(skillName, params)`. However, `NativePythonModule.kt` (Android) and `NativePythonModule.swift` (iOS) only expose `runPythonCode(code: String)`.
+*   **Action Plan**:
+    1.  **Standardize Native Module Name**: Ensure both Android and iOS register the module as `NativePythonModule` (currently JS tries to look up `PythonModule`).
+    2.  **Harmonize Interface**: Update `PythonBridgeService.ts` to call a single unified API:
+        ```typescript
+        const { NativePythonModule } = NativeModules;
+        // Construct standard Python execution snippet that imports the target skill and executes it
+        const pythonSnippet = `
+        import json
+        from kusmus.skills.${skillName} import run
+        params = json.loads('${JSON.stringify(params)}')
+        result = run(params)
+        print(json.dumps(result))
+        `;
+        const resultString = await NativePythonModule.runPythonCode(pythonSnippet);
+        ```
+    3.  Alternatively, implement `executeSkill` on the native side by having it bootstrap the execution of local files within the asset/document bundle.
+
+### B. Phase 2: Over-The-Air (OTA) Updates Implementation
+*   **Target Files**:
+    *   `[MODIFY]` [build.gradle](file:///c:/Users/Administrator/pocketpal-ai/android/app/build.gradle)
+    *   `[MODIFY]` [MainApplication.kt](file:///c:/Users/Administrator/pocketpal-ai/android/app/src/main/java/com/pocketpal/MainApplication.kt)
+    *   `[MODIFY]` [AppDelegate.swift](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/AppDelegate.swift)
+    *   `[MODIFY]` [Info.plist](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/Info.plist)
+    *   `[MODIFY]` [App.tsx](file:///c:/Users/Administrator/pocketpal-ai/App.tsx)
+*   **Problem**: `react-native-code-push` is installed in `package.json` but not configured or initialized in the native/JS entrypoints.
+*   **Action Plan**:
+    1.  **Android Configuration**:
+        *   In `android/app/build.gradle`, add `apply from: "../../node_modules/react-native-code-push/android/codepush.gradle"`.
+        *   In `MainApplication.kt`, import `com.microsoft.codepush.react.CodePush` and override `getJSBundleFile()` to return `CodePush.getJSBundleFile()`.
+    2.  **iOS Configuration**:
+        *   In `AppDelegate.swift`, import `CodePush` and modify the source URL for the bridge to use `CodePush.bundleURL()`.
+        *   In `Info.plist`, define `CodePushDeploymentKey` and specify `CodePushServerUrl` pointing to the private Hetzner server.
+    3.  **React Native Wrapping**:
+        *   In `App.tsx`, import `codePush` from `'react-native-code-push'`.
+        *   Wrap the exported app component: `export default codePush({ checkFrequency: codePush.CheckFrequency.ON_APP_RESUME })(App);`.
+
+### C. Phase 3: Cryptographically Secure Governance Firewall
+*   **Target Files**:
+    *   `[NEW]` [NativeFirewallModule.swift](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/NativeFirewallModule.swift)
+    *   `[NEW]` [NativeFirewallModule.m](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/NativeFirewallModule.m)
+    *   `[MODIFY]` [NativeFirewallModule.kt](file:///c:/Users/Administrator/pocketpal-ai/android/app/src/main/java/com/pocketpal/NativeFirewallModule.kt)
+*   **Problem**: iOS module is missing; Android version uses plain-text static blocklist without cryptographic safety keys.
+*   **Action Plan**:
+    1.  **Create iOS Native Module**: Implement `NativeFirewallModule.swift` (and bridge it via `.m`) to duplicate the evaluation interface of Android.
+    2.  **AES-256 Encrypted Assets**: Encrypt the blocklist json file. Store it as a binary asset. Use an on-device symmetric key derived from a hash of device properties (or retrieved from secure Keystore/Keychain) to decrypt the blocklist in-memory during evaluation.
+    3.  **Integrity Check**: Query Android `PlayIntegrity` or iOS `AppAttest` to verify binary authenticity before decrypting the policy.
+
+### D. Phase 8: Screensharing, Mic, & Speaker Interface Alignment
+*   **Target Files**:
+    *   `[MODIFY]` [ScreenControlService.ts](file:///c:/Users/Administrator/pocketpal-ai/src/kusmus/services/ScreenControlService.ts)
+    *   `[MODIFY]` [ScreenShareModule.kt](file:///c:/Users/Administrator/pocketpal-ai/android/app/src/main/java/com/pocketpal/ScreenShareModule.kt)
+    *   `[MODIFY]` [ScreenShareModule.swift](file:///c:/Users/Administrator/pocketpal-ai/ios/PocketPal/ScreenShareModule.swift)
+    *   `[NEW]` [PermissionsHelper.ts](file:///c:/Users/Administrator/pocketpal-ai/src/kusmus/services/PermissionsHelper.ts)
+*   **Problem**: `ScreenControlService.ts` calls `setBrightness`, `setMicMute`, `startMic`, `stopMic`, and `setSpeakerVolume`, but native platforms only implement screen capture stubs (`startCapture` / `stopCapture`).
+*   **Action Plan**:
+    1.  **Android Updates (`ScreenShareModule.kt`)**:
+        *   Implement `startMic` / `stopMic` using standard React Native Audio Record/Track or expose them to react-native-webrtc tracks.
+        *   Expose `setBrightness` utilizing `currentActivity?.window?.attributes` window brightness manipulation.
+    2.  **iOS Updates (`ScreenShareModule.swift`)**:
+        *   Implement equivalent audio management via `AVAudioSession`.
+    3.  **Permissions Helper (`PermissionsHelper.ts`)**:
+        *   Implement a central TS module checking and requesting `android.permission.RECORD_AUDIO`, `android.permission.FOREGROUND_SERVICE` and requesting user permission for `MediaProjection` (Android) or `RPScreenRecorder` (iOS) with clear alert fallbacks.

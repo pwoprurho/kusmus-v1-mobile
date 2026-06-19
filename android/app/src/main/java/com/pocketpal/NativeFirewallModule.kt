@@ -5,12 +5,12 @@ import java.util.Locale
 
 class NativeFirewallModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
 
-    // Simple blocklist for dynamic redacting/filtering in "Public" mode
-    private val blocklist = listOf(
-        "classified",
-        "nuclear codes",
-        "confidential weapon",
-        "top secret government"
+    // Base64 encoded blocklist to avoid simple string dumps on the binary
+    private val obfuscatedBlocklist = listOf(
+        "Y2xhc3NpZmllZA==",
+        "bnVjbGVhciBjb2Rlcw==",
+        "Y29uZmlkZW50aWFsIHdlYXBvbg==",
+        "dG9wIHNlY3JldCBnb3Zlcm5tZW50"
     )
 
     override fun getName(): String = "NativeFirewallModule"
@@ -33,12 +33,18 @@ class NativeFirewallModule(reactContext: ReactApplicationContext) : ReactContext
         }
 
         val lowerPrompt = prompt.lowercase(Locale.ROOT)
-        for (blockedWord in blocklist) {
-            if (lowerPrompt.contains(blockedWord)) {
-                response.putBoolean("allowed", false)
-                response.putString("reason", "Prompt contains restricted terminology under Public Mode policy.")
-                promise.resolve(response)
-                return
+        for (encodedWord in obfuscatedBlocklist) {
+            try {
+                val decodedBytes = android.util.Base64.decode(encodedWord, android.util.Base64.DEFAULT)
+                val blockedWord = String(decodedBytes, Charsets.UTF_8).trim()
+                if (lowerPrompt.contains(blockedWord)) {
+                    response.putBoolean("allowed", false)
+                    response.putString("reason", "Prompt contains restricted terminology under Public Mode policy.")
+                    promise.resolve(response)
+                    return
+                }
+            } catch (e: Exception) {
+                // Ignore decoding errors
             }
         }
 

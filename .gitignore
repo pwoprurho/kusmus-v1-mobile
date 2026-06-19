@@ -106,3 +106,5 @@ combined_ota_firewall_rag_plan.md
 future_updates_priority_list.md
 
 scripts/local-ci.sh
+payments_plan.md
+schema.sql

@@ -16,6 +16,7 @@ import com.pocketpal.HardwareInfoPackage
 import com.pocketpal.StorefrontPackage
 import com.pocketpal.download.DownloadPackage
 import com.pocketpal.NativeFirewallPackage
+import com.microsoft.codepush.react.CodePush
 
 class MainApplication : Application(), ReactApplication {
 
@@ -38,6 +39,10 @@ class MainApplication : Application(), ReactApplication {
         override fun getJSMainModuleName(): String = "index"
 
         override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
+
+        override fun getJSBundleFile(): String? {
+            return CodePush.getJSBundleFile()
+        }
 
         override val isNewArchEnabled: Boolean = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
         override val isHermesEnabled: Boolean = BuildConfig.IS_HERMES_ENABLED

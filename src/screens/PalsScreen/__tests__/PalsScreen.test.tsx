@@ -6,6 +6,9 @@ import {render} from '../../../../jest/test-utils';
 import {PalsScreen} from '../PalsScreen';
 
 import {authService, syncService} from '../../../services';
+
+jest.mock('../../../services', () => require('../../../../__mocks__/services'));
+
 import {palStore} from '../../../store';
 import {createPal, createPalsHubPal} from '../../../../jest/fixtures/pals';
 

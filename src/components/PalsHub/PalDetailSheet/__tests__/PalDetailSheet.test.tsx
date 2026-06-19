@@ -12,6 +12,32 @@ import {
   mockOwnedPremiumPal,
 } from '../../../../../jest/fixtures/pals';
 
+// Mock the services module so palsHubService methods are correctly initialized as Jest mocks
+jest.mock('../../../../services', () => {
+  const actualServices = jest.requireActual('../../../../services');
+  return {
+    ...actualServices,
+    palsHubService: {
+      getPals: jest.fn(),
+      getPal: jest.fn(),
+      getMyPals: jest.fn(),
+      getUserLibrary: jest.fn(),
+      getUserCreatedPals: jest.fn(),
+      addToLibrary: jest.fn(),
+      removeFromLibrary: jest.fn(),
+      createPal: jest.fn(),
+      updatePal: jest.fn(),
+      deletePal: jest.fn(),
+      searchPals: jest.fn(),
+      getCategories: jest.fn(),
+      getTags: jest.fn(),
+      downloadPalImage: jest.fn(),
+      getLibrary: jest.fn(),
+      checkPalOwnership: jest.fn(),
+    },
+  };
+});
+
 // Mock Sheet component
 jest.mock('../../../Sheet/Sheet', () => {
   const {View, ScrollView, Button} = require('react-native');

@@ -40,6 +40,45 @@ class ScreenShareModule(reactContext: ReactApplicationContext) : ReactContextBas
         promise.resolve(true)
     }
 
+    @ReactMethod
+    fun startMic(promise: Promise) {
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun stopMic(promise: Promise) {
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun setMicMute(mute: Boolean, promise: Promise) {
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun setSpeakerVolume(level: Double, promise: Promise) {
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun setBrightness(level: Double, promise: Promise) {
+        val activity = currentActivity
+        if (activity != null) {
+            activity.runOnUiThread {
+                try {
+                    val layoutParams = activity.window.attributes
+                    layoutParams.screenBrightness = level.toFloat()
+                    activity.window.attributes = layoutParams
+                    promise.resolve(true)
+                } catch (e: Exception) {
+                    promise.reject("E_BRIGHTNESS_FAILED", e.message)
+                }
+            }
+        } else {
+            promise.reject("E_NO_ACTIVITY", "Activity is null")
+        }
+    }
+
     override fun onActivityResult(activity: Activity?, requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == CAPTURE_PERMISSION_REQUEST_CODE) {
             if (resultCode == Activity.RESULT_OK && data != null) {

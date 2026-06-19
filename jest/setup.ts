@@ -174,6 +174,41 @@ jest.mock('../src/database', () => {
   };
 });
 
-jest.mock('../src/services', () => {
-  return require('../__mocks__/services');
+jest.mock('react-native-code-push', () => {
+  const codePushMock = (options = {}) => (Component) => Component;
+  Object.assign(codePushMock, {
+    CheckFrequency: {
+      ON_APP_START: 0,
+      ON_APP_RESUME: 1,
+      MANUAL: 2,
+    },
+    InstallMode: {
+      IMMEDIATE: 0,
+      ON_NEXT_RESTART: 1,
+      ON_NEXT_RESUME: 2,
+      ON_NEXT_SUSPEND: 3,
+    },
+    SyncStatus: {
+      UP_TO_DATE: 0,
+      UPDATE_INSTALLED: 1,
+      UPDATE_IGNORED: 2,
+      UNKNOWN_ERROR: 3,
+      CHECKING_FOR_UPDATE: 4,
+      AWAITING_USER_ACTION: 5,
+      DOWNLOADING_PACKAGE: 6,
+      INSTALLING_UPDATE: 7,
+    },
+    UpdateState: {
+      RUNNING: 0,
+      PENDING: 1,
+      LATEST: 2,
+    },
+    checkForUpdate: jest.fn().mockResolvedValue(null),
+    getCurrentPackage: jest.fn().mockResolvedValue(null),
+    getUpdateMetadata: jest.fn().mockResolvedValue(null),
+    notifyAppReady: jest.fn().mockResolvedValue(null),
+    restartApp: jest.fn(),
+    sync: jest.fn().mockResolvedValue(1),
+  });
+  return codePushMock;
 });

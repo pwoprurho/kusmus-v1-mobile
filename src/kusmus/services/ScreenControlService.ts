@@ -14,6 +14,11 @@ class ScreenControlService {
   /** Start screen sharing via WebRTC */
   async startScreenShare(): Promise<boolean> {
     try {
+      // 1. Call the native module startCapture to gain permission / start capture session
+      if (this.nativeModule && typeof this.nativeModule.startCapture === 'function') {
+        await this.nativeModule.startCapture();
+      }
+
       // Setup RTCPeerConnection for secure data channel
       this.peerConnection = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -43,6 +48,10 @@ class ScreenControlService {
   /** Stop screen sharing */
   async stopScreenShare(): Promise<boolean> {
     try {
+      if (this.nativeModule && typeof this.nativeModule.stopCapture === 'function') {
+        await this.nativeModule.stopCapture();
+      }
+
       if (this.localStream) {
         this.localStream.getTracks().forEach(track => track.stop());
         this.localStream.release();
