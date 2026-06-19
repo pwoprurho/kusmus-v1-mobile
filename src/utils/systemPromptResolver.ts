@@ -53,7 +53,7 @@ export function resolveSystemPrompt(
   })();
 
   if (finalPrompt.trim()) {
-    return finalPrompt + '\n\nAlways format mathematical formulas, equations, and calculations using standard human writing notation (e.g. 5 + 5 = 10, clean fractions, and standard symbols), avoiding unrendered raw formatting or code representation unless specifically requested.';
+    return finalPrompt + '\n\nAlways format all mathematical, scientific, and physics formulas, equations, and calculations (including advanced equations like Einstein\'s general relativity field equations, Newton\'s law of universal gravitation, etc.) in a standard human-readable writing format (e.g., G_μν + Λ g_μν = (8πG / c^4) T_μν, F = G * (m1 * m2) / r^2, using standard inline symbols and Greek letters as they would appear in standard text or publications), completely avoiding raw code representation or unrendered LaTeX syntax unless specifically requested.';
   }
   return '';
 }
