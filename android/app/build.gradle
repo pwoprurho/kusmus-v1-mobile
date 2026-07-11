@@ -138,6 +138,10 @@ android {
 
                 // JSON/data processing
                 install "pyyaml"
+
+                // Academic & Corporate
+                install "sympy"
+                install "yfinance"
             }
         }
     }

@@ -33,62 +33,7 @@ class SkillRunner {
       };
     }
 
-    // 1. Check for Native Intents first (WhatsApp, Maps, etc.)
-    if (skillName === 'whatsapp_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'whatsapp',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'whatsapp'};
-    }
-
-    if (skillName === 'open_maps') {
-      const ok = await nativeIntentService.execute({
-        type: 'maps',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'maps'};
-    }
-
-    if (skillName === 'sms_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'sms',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'sms'};
-    }
-
-    if (skillName === 'phone_call') {
-      const ok = await nativeIntentService.execute({
-        type: 'phone',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'phone'};
-    }
-
-    if (skillName === 'open_browser') {
-      const ok = await nativeIntentService.execute({
-        type: 'browser',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'browser'};
-    }
-
-    if (skillName === 'email_send') {
-      const ok = await nativeIntentService.execute({
-        type: 'email',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'email'};
-    }
-
-    if (skillName === 'calendar_add') {
-      const ok = await nativeIntentService.execute({
-        type: 'calendar',
-        payload: params,
-      });
-      return {success: ok, actionTaken: 'calendar'};
-    }
+    // Native Intents have been migrated to autonomous Python scripts via jnius
 
     // 1b. Dynamic Python Interpreter (AI writing its own code)
     if (skillName === 'python_interpreter') {
@@ -179,10 +124,6 @@ class SkillRunner {
     }
 
     switch (id) {
-      case 'real-estate-roi':
-        return this.runRealEstateROI(params);
-      case 'brand-logic':
-        return this.runBrandLogic(params);
       case 'pdf_rag_ingest':
         return this.runPdfRag(params);
       case 'image_ocr_extract':
@@ -225,40 +166,7 @@ class SkillRunner {
     };
   }
 
-  private runRealEstateROI(params: any): SkillResult {
-    const {purchase_price, monthly_rent, holding_period_years = 5} = params;
-    const annualRent = monthly_rent * 12;
-    const totalRent = annualRent * holding_period_years;
-    const appreciation = purchase_price * (0.12 * holding_period_years); // 12% annual est
-    const totalReturn = totalRent + appreciation;
-    const roi = (totalReturn / purchase_price) * 100;
 
-    return {
-      success: true,
-      data: {
-        total_naira_return: totalReturn,
-        roi_percentage: roi.toFixed(2),
-        annual_yield: ((annualRent / purchase_price) * 100).toFixed(2),
-        estimated_appreciation: appreciation,
-      },
-    };
-  }
-
-  private runBrandLogic(params: any): SkillResult {
-    const {brand_name, industry, tone = 'Professional'} = params;
-    return {
-      success: true,
-      data: {
-        strategy: `Brand strategy for ${brand_name} in ${industry} with a ${tone} tone.`,
-        content_pillars: [
-          'Educational Insights',
-          'Customer Stories',
-          'Behind the Scenes',
-        ],
-        recommended_platforms: ['LinkedIn', 'Instagram'],
-      },
-    };
-  }
 
   private handleFallbackSkill(name: string, params: any): SkillResult {
     return {

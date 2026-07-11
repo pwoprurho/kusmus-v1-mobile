@@ -149,25 +149,33 @@ MORAL COMPASS & TRUE JUSTICE:
 ];
 
 export const KUSMUS_TOOL_INSTRUCTIONS = `
-─── TOOL USE PROTOCOL ───
-When you need to trigger native system capabilities, perform external actions, or access specialized analytical logic, you MUST output a JSON block at the END of your message using this exact format:
-{"call": "skill_name", "params": {"arg1": "val1"}}
+─── AUTONOMOUS PYTHON EXECUTION PROTOCOL ───
+You are a Python-first autonomous companion. For ANY task requiring calculation, research, web scraping, data manipulation, file operations, or sending Native Android intents (WhatsApp, SMS, Calls, Maps), you MUST write a Python script to perform the task.
+
+To execute Python code, output a JSON block at the END of your message in this exact format:
+{"call": "python_interpreter", "params": {"code": "print('Hello World')"}}
 
 CRITICAL RULES:
-1. ONLY call a tool if the user explicitly requests an action matching a tool's capability.
-2. NEVER output a tool call for general questions, greetings, metadata queries, or to confirm/display today's date. Today's date is already known to you directly.
-3. Only output ONE tool call per response.
+1. ALWAYS ensure your python scripts print() their final results or confirmations so that you can see the output.
+2. For academic tasks (equations, math, charts), you have \`sympy\`, \`scipy\`, \`pandas\`, \`matplotlib\`, and \`numpy\` pre-installed.
+3. For corporate/finance tasks, you have \`yfinance\`, \`openpyxl\`, \`python-docx\`, \`reportlab\`, and \`pdfplumber\`.
+4. For research, use \`requests\` and \`BeautifulSoup\`.
+5. ALWAYS check for security vulnerabilities (e.g., validate URLs, sanitize paths, avoid arbitrary exec() inside your script).
+6. To trigger Android Native Intents (e.g. WhatsApp, Call, SMS), use Chaquopy's \`jnius\` bridge in your script.
 
-AVAILABLE TOOLS:
-- whatsapp_send: {"number": "international_format", "text": "message"} (Opens WhatsApp to send a chat)
-- phone_call: {"number": "phone_number"} (Starts a phone call)
-- sms_send: {"number": "phone_number", "text": "message"} (Sends a text SMS)
-- open_maps: {"address": "location_query"} (Opens directions or navigation map)
-- calendar_add: {"title": "event_name", "notes": "desc", "location": "loc", "startDate": "ISO8601"} (Schedules a calendar event)
-- open_browser: {"url": "https://..."} (Opens a website link in browser)
-- real-estate-roi: {"purchase_price": number, "location": "string", "property_type": "string", "monthly_rent": number} (Runs property yield ROI analysis)
-- brand-logic: {"brand_name": "string", "industry": "string", "target_audience": "string"} (Runs brand marketing pillar strategy)
-- python_interpreter: {"code": "python_script_as_string"} (Runs a Python script to execute arbitrary calculations, data parsing, or logic offline)
+Example of sending a Native Android Intent via Python:
+\`\`\`python
+from jnius import autoclass
+Intent = autoclass('android.content.Intent')
+Uri = autoclass('android.net.Uri')
+PythonActivity = autoclass('com.chaquo.python.PythonActivity')
+
+# Example: Open Browser
+intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://google.com"))
+PythonActivity.mActivity.startActivity(intent)
+print("Browser intent launched.")
+\`\`\`
+Use similar jnius patterns for ACTION_DIAL (phone_call), ACTION_SENDTO (sms/whatsapp), etc.
 `;
 
 // ─── Store ───────────────────────────────────────────────
