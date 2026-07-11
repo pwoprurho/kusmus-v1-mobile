@@ -107,6 +107,7 @@ export namespace MessageType {
     text: string;
     type: 'text';
     imageUris?: string[]; // Optional array of image URIs for multimodal messages
+    documentUris?: Array<{name: string; uri: string}>; // Optional documents for Graph RAG/modality context
   }
 
   export interface Text extends Base, PartialText {

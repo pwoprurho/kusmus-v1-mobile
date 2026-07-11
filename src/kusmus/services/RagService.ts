@@ -3,6 +3,7 @@ import * as RNFS from '@dr.pogodin/react-native-fs';
 import {database, DocumentChunk} from '../../database';
 import {modelStore} from '../../store';
 import {Q} from '@nozbe/watermelondb';
+import {pythonBridgeService} from './PythonBridgeService';
 
 export interface RagContextResult {
   success: boolean;
@@ -47,6 +48,9 @@ function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 class RagService {
+  /** Whether the graph has been built for the current set of chunks. */
+  private graphBuilt = false;
+
   /**
    * Helper to extract readable text from various file formats offline.
    */
@@ -130,9 +134,12 @@ class RagService {
         });
       }
 
+      // Auto-build the graph after ingestion
+      await this.buildGraph();
+
       return {
         success: true,
-        message: `Successfully ingested and indexed ${filePaths.length} file(s) into ${totalChunks} chunks.`,
+        message: `Successfully ingested and indexed ${filePaths.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.`,
         count: totalChunks,
       };
     } catch (error) {
@@ -146,9 +153,148 @@ class RagService {
   }
 
   /**
-   * Queries the database using embedding cosine similarity and returns matched context.
+   * Build the networkx knowledge graph from all stored chunks.
+   * Calls graph_rag.build_graph() via the Python bridge.
    */
-  async queryContext(query: string, topK = 3): Promise<RagContextResult> {
+  async buildGraph(): Promise<{success: boolean; message: string}> {
+    try {
+      const allChunks = await database.collections
+        .get<DocumentChunk>('document_chunks')
+        .query()
+        .fetch();
+
+      if (allChunks.length === 0) {
+        this.graphBuilt = false;
+        return {success: false, message: 'No chunks to build graph from.'};
+      }
+
+      // Serialize chunks for Python
+      const chunksData = allChunks.map(chunk => {
+        let embedding: number[] = [];
+        try {
+          embedding = JSON.parse(chunk.embeddingVector);
+        } catch (e) {
+          console.warn('[RagService] Failed to parse embedding for graph:', e);
+        }
+        return {
+          id: chunk.id,
+          document: chunk.documentName,
+          index: chunk.chunkIndex,
+          text: chunk.contentText,
+          embedding,
+        };
+      });
+
+      const pythonCode = `
+import graph_rag
+import json
+chunks_json = json.dumps(${JSON.stringify(chunksData)})
+result = graph_rag.build_graph(chunks_json)
+print(result)
+      `.trim();
+
+      const res = await pythonBridgeService.executeDynamicPython(pythonCode);
+
+      if (res.success && res.data) {
+        try {
+          const parsed = JSON.parse(res.data.trim());
+          if (parsed.ok) {
+            this.graphBuilt = true;
+            console.log(`[RagService] Graph built: ${parsed.nodes} nodes, ${parsed.edges} edges`);
+            return {
+              success: true,
+              message: `Graph RAG built with ${parsed.nodes} nodes and ${parsed.edges} edges.`,
+            };
+          }
+        } catch (parseErr) {
+          // Fall through to failure
+        }
+      }
+
+      this.graphBuilt = false;
+      return {success: false, message: 'Graph build returned unexpected result.'};
+    } catch (error) {
+      console.error('[RagService] Graph build failed:', error);
+      this.graphBuilt = false;
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Graph build error',
+      };
+    }
+  }
+
+  /**
+   * Query the knowledge graph for multi-hop context retrieval.
+   * Falls back to flat cosine search if the graph isn't available.
+   */
+  async queryGraphContext(queryVector: number[], topK = 5, expansionDepth = 2): Promise<RagContextResult> {
+    if (!this.graphBuilt) {
+      return {
+        success: false,
+        context: '',
+        sourceFiles: [],
+        message: 'Graph not built; use flat search fallback.',
+      };
+    }
+
+    try {
+      const params = {
+        query_embedding: queryVector,
+        top_k: topK,
+        expansion_depth: expansionDepth,
+      };
+
+      const pythonCode = `
+import graph_rag
+import json
+params_json = json.dumps(${JSON.stringify(params)})
+result = graph_rag.query_graph(params_json)
+print(result)
+      `.trim();
+
+      const res = await pythonBridgeService.executeDynamicPython(pythonCode);
+
+      if (res.success && res.data) {
+        const parsed = JSON.parse(res.data.trim());
+        if (parsed.chunks && parsed.chunks.length > 0) {
+          const sourceFiles = Array.from(
+            new Set(parsed.chunks.map((c: any) => c.document)),
+          ) as string[];
+          const contextBlocks = parsed.chunks.map(
+            (c: any) =>
+              `[Document: ${c.document} (Chunk #${c.index}, Graph Score: ${c.score})]\n${c.text}`,
+          );
+          return {
+            success: true,
+            context: contextBlocks.join('\n\n'),
+            sourceFiles,
+            message: `Graph RAG retrieved ${parsed.chunks.length} chunks from ${sourceFiles.length} files via multi-hop traversal.`,
+          };
+        }
+      }
+
+      return {
+        success: false,
+        context: '',
+        sourceFiles: [],
+        message: 'Graph query returned no results.',
+      };
+    } catch (error) {
+      console.error('[RagService] Graph query failed:', error);
+      return {
+        success: false,
+        context: '',
+        sourceFiles: [],
+        message: error instanceof Error ? error.message : 'Graph query error',
+      };
+    }
+  }
+
+  /**
+   * Queries for relevant context. Tries Graph RAG first (multi-hop),
+   * then falls back to flat cosine similarity search.
+   */
+  async queryContext(query: string, topK = 5): Promise<RagContextResult> {
     try {
       if (!modelStore.context) {
         return {
@@ -163,7 +309,16 @@ class RagService {
       const queryEmbResult = await modelStore.context.embedding(query);
       const queryVector = queryEmbResult.embedding;
 
-      // 2. Fetch all database chunks
+      // 2. Try Graph RAG first
+      if (this.graphBuilt) {
+        const graphResult = await this.queryGraphContext(queryVector, topK, 2);
+        if (graphResult.success) {
+          return graphResult;
+        }
+        console.log('[RagService] Graph query failed, falling back to flat cosine search.');
+      }
+
+      // 3. Fallback: flat cosine similarity scan
       const allChunks = await database.collections
         .get<DocumentChunk>('document_chunks')
         .query()
@@ -178,7 +333,6 @@ class RagService {
         };
       }
 
-      // 3. Compute similarities
       const scoredChunks = allChunks.map(chunk => {
         let chunkVector: number[] = [];
         try {
@@ -190,7 +344,6 @@ class RagService {
         return {chunk, score};
       });
 
-      // 4. Sort and filter
       scoredChunks.sort((a, b) => b.score - a.score);
       const topChunks = scoredChunks.slice(0, topK);
 
@@ -203,7 +356,7 @@ class RagService {
         success: true,
         context: contextBlocks.join('\n\n'),
         sourceFiles,
-        message: `Search completed. Retrieved ${topChunks.length} relevant matching segments from ${sourceFiles.length} files.`,
+        message: `Flat search retrieved ${topChunks.length} segments from ${sourceFiles.length} files. (Graph RAG not available)`,
       };
     } catch (error) {
       console.error('[RagService] Query context failed:', error);

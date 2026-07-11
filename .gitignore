@@ -105,3 +105,26 @@ test_report*.txt
 combined_ota_firewall_rag_plan.md
 future_updates_priority_list.md
 
+# Offline LLM Models and Large Assets
+*.gguf
+*.bin
+*.onnx
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# Temporary Workspace Plans & Scripts
+Codebase_Report.md
+all_plans.md
+autonomy_kusmus.md
+download_models.py
+fix.md
+implementation_plan.md
+payments_plan.md
+plan_*.md
+updates_push.md
+
+
+

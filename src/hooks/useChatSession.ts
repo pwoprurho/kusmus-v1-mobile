@@ -286,6 +286,19 @@ Available offline commands:
 
     const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
 
+    // Query Graph RAG database to find relevant context
+    let enrichedText = message.text;
+    try {
+      const {ragService} = require('../kusmus/services/RagService');
+      const ragRes = await ragService.queryContext(message.text);
+      if (ragRes.success && ragRes.context) {
+        enrichedText = `[Context from indexed documents]\n${ragRes.context}\n\n[User Message]\n${message.text}`;
+        console.log('[useChatSession] Prepended Graph RAG context successfully.');
+      }
+    } catch (ragErr) {
+      console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
+    }
+
     // Get the current session messages BEFORE adding the new user message
     // Use toJS to get a snapshot and avoid MobX reactivity issues
     const currentMessages = toJS(chatSessionStore.currentSessionMessages);
@@ -335,7 +348,7 @@ Available offline commands:
 
       let loopCount = 0;
       const maxLoops = 3;
-      let currentInputText = message.text;
+      let currentInputText = enrichedText;
       let currentImageUris = imageUris || [];
 
       while (loopCount < maxLoops) {
@@ -583,6 +596,12 @@ Available offline commands:
       modelStore.setInferencing(false);
       modelStore.setIsStreaming(false);
       chatSessionStore.setIsGenerating(false);
+
+      if (chatSessionStore.activeSessionId) {
+        chatSessionStore.generateSuggestedPrompts(chatSessionStore.activeSessionId).catch(err => {
+          console.warn('[useChatSession] generateSuggestedPrompts error:', err);
+        });
+      }
     } finally {
       // Always try to deactivate keep awake in finally block
       try {

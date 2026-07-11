@@ -78,5 +78,16 @@ KUSMUS utilizes the **GSP Protocol** (Global Sovereignty Protocol) for federated
 
 ---
 
+## 7. Recent Achievements & Iterations
+
+The platform has recently completed several critical product iterations to refine user onboarding and interface controls:
+
+- **Consolidated RAG Document Ingestion**: Removed RAG file uploads from the Kushub Skills screen, delegating all document uploads exclusively to the chat interface's `+` (attachment) menu to streamline RAG memory indexing.
+- **Dynamic Prompt Suggestions**: Replaced the utility command bar buttons at the top of the chat input with scrollable prompt suggestions (e.g., system health check, offline RAG mechanics, local model capabilities).
+- **Interactive Onboarding Tutorial**: Introduced a premium step-by-step interactive onboarding tutorial flow for first-time users. Users are guided through selecting a Pal/Brain Hub model, uploading an offline document via the chat's `+` button, and enabling sovereign device companions.
+- **Build & Dependency Compatibility**: Resolved build challenges across both platforms, including patching `react-native-code-push` for compatibility with React Native 0.82 (replacing `ChoreographerCompat` with `android.view.Choreographer.FrameCallback`), adjusting Swift Sendable concurrency protocols on iOS, and migrating Chaquopy Python requirements from compiled C-extension `PyMuPDF` to pure-Python `pypdf`.
+
+---
+
 _“Intelligence is not a concordance; it is a Sovereign Asset.”_
 © 2026 KUSMUS Organisation. All Rights Reserved.

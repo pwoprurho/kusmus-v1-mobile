@@ -22,6 +22,9 @@ PocketPal AI is a pocket-sized AI assistant powered by small language models (SL
     - [Using Pals](#using-pals)
     - [Benchmarking](#benchmarking)
     - [Setup Hugging Face Access Token](#setup-hugging-face-access-token)
+    - [KUSMUS V1.0 Features](#kusmus-v10-features)
+      - [Dashboard](#dashboard)
+      - [Brain Hub (Model Management)](#brain-hub-model-management)
     - [Send Feedback](#send-feedback)
   - [Development Setup](#development-setup)
     - [Prerequisites](#prerequisites)
@@ -56,6 +59,10 @@ PocketPal AI is a pocket-sized AI assistant powered by small language models (SL
 - **Background Downloads**: Continue downloading models while using other apps (iOS).
 - **Screen Awake During Inference**: Keep your screen on while the AI is generating responses.
 - **Multi-device Support**: Optimized for both phones and tablets, including iPad.
+- **Biometric Gate**: Secure your app with Face ID or Fingerprint authentication.
+- **KUSMUS V1.0 Core**: Integrated KUSMUS V1.0 features including Dashboard, Brain Hub, and Kushub.
+- **Agentic Tool-Use**: Local LLMs can autonomously use tools for tasks like web browsing, local file access, and native system intents.
+- **Voice-First Interaction**: Seamless speech-to-text prompting and high-quality Supertonic TTS responses.
 - **Localization**: Use the app in your preferred language.
 - **Hugging Face Integration**: Access both public and gated models with authentication.
 
@@ -77,8 +84,8 @@ Get PocketPal AI on Google Play:
 
 ### Downloading a Model
 
-1. Open the app and tap the **Menu** icon (☰).
-2. Navigate to the **Models** page.
+1. Open the app and tap the **Menu** icon (☰) to open the sidebar.
+2. Navigate to the **Brain Hub** page.
 3. Choose a model from the list and tap **Download**.
 4. Or tap the + button to add models from Hugging Face or locally downloaded ones.
 5. If you select "Add from Hugging Face", you can search GGUF models directly on HF and select any quantization that fits your device (memory and storage).
@@ -88,7 +95,7 @@ Get PocketPal AI on Google Play:
 
 ### Loading a Model
 
-- After downloading, tap **Load** next to the model to load it to memory.
+- After downloading, tap **Activate** next to the model in Brain Hub to load it to memory.
 - You can also load a model directly within the chat page using the chevron icon on the left side of the chat input.
 
 ### Chatting with the model
@@ -163,6 +170,20 @@ Access gated models from Hugging Face by setting up your authentication token:
    - Save
 
    <img src="assets/images and logos/Token_in_pocketpal.png" alt="Token Setup in PocketPal" width="66%">
+
+### KUSMUS V1.0 Features
+
+#### Dashboard
+
+The KUSMUS Dashboard provides an overview of your system's health, model status, and other critical information.
+
+#### Brain Hub (Model Management)
+
+The Brain Hub is your central control panel for managing all local and remote models. Here you can:
+- Browse available models (Elite 7, Hugging Face, Local).
+- Download, activate, and offload models.
+- Monitor download progress and model status.
+- Access advanced model settings and profiling tools.
 
 ### Send Feedback
 
@@ -305,6 +326,10 @@ We welcome all contributions! Please read our [Contributing Guidelines](CONTRIBU
 - **Performance Optimization**: Further optimize performance across different device types.
 - **More Languages**: Add support for additional languages through localization.
 - **Enhanced Error Handling**: Improve error handling and recovery mechanisms.
+
+- **Agentic Capabilities**: Expand the range of tools and skills available to the AI.
+- **Voice Cloning**: Allow users to create custom voice profiles for TTS.
+- **Data Science Visualizations**: Integrate Python-based plotting and PDF generation directly into chat.
 
 Feel free to open issues to suggest features or report bugs.
 

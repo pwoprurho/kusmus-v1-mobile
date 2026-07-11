@@ -43,6 +43,28 @@ interface SchemaProperty {
 
 export const KUSHUB_SKILLS: KushubSkill[] = [
   {
+    id: 'python_interpreter',
+    name: 'Python Interpreter',
+    category: 'Native',
+    description: 'Execute dynamic Python code blocks locally via Chaquopy.',
+    icon: '🐍',
+    version: '1.0.0',
+    source: 'native/python',
+    isInstalled: true,
+    schema: {
+      name: 'python_interpreter',
+      description: 'Execute dynamic Python code',
+      parameters: {
+        type: 'object',
+        properties: {
+          code: {type: 'string', description: 'Python code to execute'},
+        },
+        required: ['code'],
+      },
+      returns: {type: 'object', description: 'Execution output, errors, and images'},
+    },
+  },
+  {
     id: 'real-estate-roi',
     name: 'Real Estate ROI Calculator',
     category: 'Finance',

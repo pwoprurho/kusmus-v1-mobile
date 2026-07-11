@@ -8,6 +8,8 @@ interface CommandBarProps {
   onShareScreen: () => void;
   onExecTool: () => void;
   textColor?: string;
+  suggestedPrompts?: string[];
+  onPromptPress?: (prompt: string) => void;
 }
 
 export const CommandBar: React.FC<CommandBarProps> = ({
@@ -15,6 +17,8 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   onShareScreen,
   onExecTool,
   textColor,
+  suggestedPrompts = [],
+  onPromptPress,
 }) => {
   const theme = useTheme();
   const activeTextColor = textColor || theme.colors.text;
@@ -26,6 +30,18 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
+        {suggestedPrompts.map((prompt, index) => (
+          <TouchableOpacity
+            key={`suggested-prompt-${index}`}
+            style={[styles.button, { backgroundColor: theme.colors.elevation.level3, borderColor: theme.colors.primary }]}
+            onPress={() => onPromptPress && onPromptPress(prompt)}
+            activeOpacity={0.7}
+          >
+            <Icon name="comment-question-outline" size={16} color={theme.colors.primary} />
+            <Text style={[styles.buttonText, { color: activeTextColor }]}>{prompt}</Text>
+          </TouchableOpacity>
+        ))}
+
         <TouchableOpacity
           style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
           onPress={onCameraOCR}

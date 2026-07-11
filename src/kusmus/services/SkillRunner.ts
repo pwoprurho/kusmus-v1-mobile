@@ -22,6 +22,17 @@ class SkillRunner {
   async runSkill(skillName: string, params: any): Promise<SkillResult> {
     console.log(`[SkillRunner] Executing: ${skillName}`, params);
 
+    if (skillName === 'python_interpreter') {
+      const code = params.code || params.script || '';
+      const result = await pythonBridgeService.executeDynamicPython(code);
+      return {
+        success: result.success,
+        data: result.data,
+        error: result.error,
+        actionTaken: 'python',
+      };
+    }
+
     // 1. Check for Native Intents first (WhatsApp, Maps, etc.)
     if (skillName === 'whatsapp_send') {
       const ok = await nativeIntentService.execute({

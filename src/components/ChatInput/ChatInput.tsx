@@ -12,12 +12,13 @@ import {
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {useCameraPermission} from 'react-native-vision-camera';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import {pick, types} from '@react-native-documents/picker';
+import {pick, pickDirectory, types} from '@react-native-documents/picker';
 
 import {observer} from 'mobx-react';
 import {IconButton, Text} from 'react-native-paper';
 
 import {hasVideoCapability} from '../../utils/pal-capabilities';
+import {ModelCapabilities} from '../../utils/modelCapabilities';
 
 import {
   ChevronUpIcon,
@@ -57,6 +58,8 @@ export interface ChatInputTopLevelProps {
   defaultImages?: string[];
   onDefaultImagesChange?: (images: string[]) => void;
   onDocumentSelect?: (file: { name: string; uri: string }) => void;
+  /** Callback for multi-document selection (files or folder) */
+  onDocumentsSelect?: (files: Array<{ name: string; uri: string }>) => void;
 
   /** Camera-specific props */
   isCameraActive?: boolean;
@@ -66,6 +69,9 @@ export interface ChatInputTopLevelProps {
   onPromptTextChange?: (text: string) => void;
   /** Whether to show the image upload button */
   showImageUpload?: boolean;
+  /** Model capabilities object for driving + button menu */
+  modelCapabilities?: ModelCapabilities;
+  /** @deprecated Use modelCapabilities.hasVision instead */
   isVisionEnabled?: boolean;
   /** Whether to show the thinking toggle button */
   showThinkingToggle?: boolean;
@@ -119,12 +125,14 @@ export const ChatInput = observer(
     onPromptTextChange,
     showImageUpload = false,
     isVisionEnabled = false,
+    modelCapabilities,
     defaultImages,
     onDefaultImagesChange,
     showThinkingToggle = false,
     isThinkingEnabled = false,
     onThinkingToggle,
     onDocumentSelect,
+    onDocumentsSelect,
   }: ChatInputProps) => {
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
@@ -156,7 +164,16 @@ export const ChatInput = observer(
     const [isRecording, setIsRecording] = React.useState(false);
     const [isLiveMoodActive, setIsLiveMoodActive] = React.useState(false);
     const [liveMoodType, setLiveMoodType] = React.useState<'screen' | 'camera' | null>(null);
+    // State for selected document attachments (name + uri chips)
+    const [selectedDocuments, setSelectedDocuments] = React.useState<
+      Array<{name: string; uri: string}>
+    >([]);
     const isEditMode = chatSessionStore.isEditMode;
+
+    // Derive effective vision capability from modelCapabilities or legacy prop
+    const effectiveHasVision = modelCapabilities?.hasVision ?? isVisionEnabled;
+    const effectiveHasAudio = modelCapabilities?.hasAudio ?? false;
+    const effectiveHasVideo = modelCapabilities?.hasVideo ?? false;
 
     const handleMicPress = async () => {
       if (!isRecording) {
@@ -259,15 +276,17 @@ print("Describe the architecture of a sovereign local memory node")
           return;
         }
 
-        // Include imageUris in the message object
+        // Include imageUris and documentUris in the message object
         onSendPress({
           text: trimmedValue,
           type: 'text',
           imageUris: selectedImages.length > 0 ? selectedImages : undefined,
+          documentUris: selectedDocuments.length > 0 ? selectedDocuments : undefined,
         });
         setText('');
-        // Clear selected images after sending
+        // Clear attachments after sending
         setSelectedImages([]);
+        setSelectedDocuments([]);
       }
     };
 
@@ -365,18 +384,101 @@ print("Describe the architecture of a sovereign local memory node")
     const handleUploadDocument = async () => {
       try {
         const res = await pick({
+          allowMultiSelection: true,
           type: [types.pdf, types.plainText, types.allFiles],
         });
-        if (res && res.length > 0 && res[0].uri) {
+        if (res && res.length > 0) {
           setShowImageUploadMenu(false);
-          onDocumentSelect?.({
-            name: res[0].name || 'Document',
-            uri: res[0].uri,
-          });
+          const newDocs = res
+            .filter(f => f.uri)
+            .map(f => ({name: f.name || 'Document', uri: f.uri!}));
+          // Add to local chips
+          setSelectedDocuments(prev => [...prev, ...newDocs]);
+          // Also trigger ingestion callbacks
+          if (onDocumentsSelect) {
+            onDocumentsSelect(newDocs);
+          } else {
+            // Legacy single-file fallback
+            for (const doc of newDocs) {
+              onDocumentSelect?.(doc);
+            }
+          }
         }
       } catch (err) {
         console.warn('Document picker failed:', err);
       }
+    };
+
+    // Handle selecting a folder for bulk document ingestion
+    const handleSelectFolder = async () => {
+      try {
+        const res = await pickDirectory();
+        if (res?.uri) {
+          setShowImageUploadMenu(false);
+          const folderDoc = {name: 'Folder: ' + (res.uri.split('/').pop() || 'Selected'), uri: res.uri};
+          setSelectedDocuments(prev => [...prev, folderDoc]);
+          if (onDocumentsSelect) {
+            onDocumentsSelect([folderDoc]);
+          } else {
+            onDocumentSelect?.(folderDoc);
+          }
+        }
+      } catch (err) {
+        console.warn('Folder picker failed:', err);
+      }
+    };
+
+    // Handle selecting audio files (for audio-capable models)
+    const handleSelectAudioFiles = async () => {
+      try {
+        const res = await pick({
+          allowMultiSelection: true,
+          type: ['audio/*'],
+        });
+        if (res && res.length > 0) {
+          setShowImageUploadMenu(false);
+          const newDocs = res
+            .filter(f => f.uri)
+            .map(f => ({name: f.name || 'Audio', uri: f.uri!}));
+          setSelectedDocuments(prev => [...prev, ...newDocs]);
+          if (onDocumentsSelect) {
+            onDocumentsSelect(newDocs);
+          }
+        }
+      } catch (err) {
+        console.warn('Audio picker failed:', err);
+      }
+    };
+
+    // Handle selecting video files (for video-capable models)
+    const handleSelectVideoFiles = async () => {
+      try {
+        const res = await pick({
+          allowMultiSelection: true,
+          type: ['video/*'],
+        });
+        if (res && res.length > 0) {
+          setShowImageUploadMenu(false);
+          const newDocs = res
+            .filter(f => f.uri)
+            .map(f => ({name: f.name || 'Video', uri: f.uri!}));
+          setSelectedDocuments(prev => [...prev, ...newDocs]);
+          if (onDocumentsSelect) {
+            onDocumentsSelect(newDocs);
+          }
+        }
+      } catch (err) {
+        console.warn('Video picker failed:', err);
+      }
+    };
+
+    // Remove a document from the selection
+    const handleRemoveDocument = (index: number) => {
+      setSelectedDocuments(prev => {
+        const next = [...prev];
+        next.splice(index, 1);
+        return next;
+      });
     };
 
     const handleCancel = () => {
@@ -506,7 +608,70 @@ print("Describe the architecture of a sovereign local memory node")
             </View>
           )}
 
-          {/* Text Input Area (Top Row) */}
+          {/* Document / File Preview Section */}
+          {selectedDocuments.length > 0 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                backgroundColor: 'transparent',
+                paddingHorizontal: 12,
+                paddingTop: 8,
+                paddingBottom: 4,
+              }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{flexDirection: 'row', gap: 8}}>
+                {selectedDocuments.map((doc, index) => (
+                  <View
+                    key={`${doc.uri}-${index}`}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      backgroundColor: theme.colors.elevation.level2,
+                      paddingLeft: 10,
+                      paddingRight: 4,
+                      paddingVertical: 4,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: theme.colors.outlineVariant,
+                    }}>
+                    <IconButton
+                      icon={
+                        doc.name.startsWith('Folder:')
+                          ? 'folder'
+                          : doc.name.endsWith('.mp3') || doc.name.endsWith('.wav')
+                          ? 'music'
+                          : doc.name.endsWith('.mp4')
+                          ? 'video'
+                          : 'file-document-outline'
+                      }
+                      size={16}
+                      style={{margin: 0, padding: 0}}
+                    />
+                    <Text
+                      variant="bodySmall"
+                      numberOfLines={1}
+                      style={{
+                        maxWidth: 120,
+                        marginHorizontal: 4,
+                        color: theme.colors.onSurface,
+                      }}>
+                      {doc.name}
+                    </Text>
+                    <IconButton
+                      icon="close-circle"
+                      size={16}
+                      iconColor={theme.colors.error}
+                      style={{margin: 0, padding: 0}}
+                      onPress={() => handleRemoveDocument(index)}
+                      accessibilityLabel={`Remove ${doc.name}`}
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
           <View
             style={[
               styles.textInputArea,
@@ -581,24 +746,43 @@ print("Describe the architecture of a sovereign local memory node")
                       <PlusIcon width={20} height={20} stroke={plusColor} />
                     </TouchableOpacity>
                   }>
-                  {showImageUpload && isVisionEnabled && (
+                  {effectiveHasVision && (
                     <>
                       <Menu.Item
-                        label={l10n.camera?.takePhoto || 'Camera'}
+                        label={l10n.camera?.takePhoto || 'Camera (Take Photo)'}
                         icon="camera"
                         onPress={handleTakePhoto}
                       />
                       <Menu.Item
-                        label={l10n.common?.gallery || 'Gallery'}
+                        label={l10n.common?.gallery || 'Gallery (Select Images)'}
                         icon="image"
                         onPress={handleSelectImages}
                       />
                     </>
                   )}
+                  {effectiveHasAudio && (
+                    <Menu.Item
+                      label="Attach Audio File(s)"
+                      icon="music"
+                      onPress={handleSelectAudioFiles}
+                    />
+                  )}
+                  {effectiveHasVideo && (
+                    <Menu.Item
+                      label="Attach Video File(s)"
+                      icon="video"
+                      onPress={handleSelectVideoFiles}
+                    />
+                  )}
                   <Menu.Item
-                    label="Upload Document"
+                    label="Attach Document(s)"
                     icon="file-document"
                     onPress={handleUploadDocument}
+                  />
+                  <Menu.Item
+                    label="Attach Folder"
+                    icon="folder"
+                    onPress={handleSelectFolder}
                   />
                   <Menu.Item
                     label="Live Screen Share"

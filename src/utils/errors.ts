@@ -175,6 +175,8 @@ export function createErrorState(
     // and may not be proper Error instances
     if (error && typeof error === 'object' && 'message' in error) {
       message = String((error as {message: unknown}).message);
+    } else if (error && typeof error === 'object' && 'error' in error && typeof (error as any).error === 'string') {
+      message = (error as any).error;
     } else if (typeof error === 'string') {
       message = error;
     } else if (error !== null && error !== undefined) {

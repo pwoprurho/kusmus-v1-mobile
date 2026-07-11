@@ -23,6 +23,7 @@ import {ErrorState} from '../../utils/errors';
 import {user, assistant} from '../../utils/chat';
 
 import {VideoPalScreen} from './VideoPalScreen';
+import {getModelCapabilities} from '../../utils/modelCapabilities';
 
 const renderBubble = ({
   child,
@@ -162,6 +163,13 @@ export const ChatScreen: React.FC = observer(() => {
     return <VideoPalScreen activePal={activePal} />;
   }
 
+  const activeModel = modelStore.activeModel;
+  const capabilities = getModelCapabilities(
+    activeModel?.name,
+    activeModel?.id, // fallback filename/id
+    multimodalEnabled,
+  );
+
   // Otherwise, show the regular chat view
   return (
     <>
@@ -179,6 +187,7 @@ export const ChatScreen: React.FC = observer(() => {
         sendButtonVisibilityMode="always"
         showImageUpload={true}
         isVisionEnabled={multimodalEnabled}
+        modelCapabilities={capabilities}
         initialInputText={pendingMessage || undefined}
         onInitialTextConsumed={clearPendingMessage}
         inputProps={{

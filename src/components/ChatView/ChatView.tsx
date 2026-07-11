@@ -48,6 +48,7 @@ import {
   L10nContext,
 } from '../../utils';
 import {hasVideoCapability} from '../../utils/pal-capabilities';
+import {ModelCapabilities} from '../../utils/modelCapabilities';
 
 import {
   Message,
@@ -161,6 +162,8 @@ export interface ChatProps extends ChatTopLevelProps {
    * do not return date here. @see {@link ChatProps.dateFormat} to customize the date format.
    * @see {@link ChatProps.customDateHeaderText} for more customization.
    */
+  /** Model capabilities object to drive dynamic + menu options */
+  modelCapabilities?: ModelCapabilities;
   timeFormat?: string;
   user: User;
 }
@@ -199,6 +202,7 @@ export const ChatView = observer(
     showDateHeaders = false,
     showImageUpload = false,
     isVisionEnabled = false,
+    modelCapabilities,
     initialInputText,
     onInitialTextConsumed,
     textInputProps,
@@ -576,34 +580,44 @@ export const ChatView = observer(
       setInputText('/help');
     }, []);
 
-    const handleDocumentSelect = React.useCallback(
-      async (file: { name: string; uri: string }) => {
+    const handleDocumentsSelect = React.useCallback(
+      async (files: Array<{ name: string; uri: string }>) => {
         try {
           const {ragService} = require('../../kusmus/services/RagService');
-          const res = await ragService.ingestAndQueryPdf("general", undefined, file.uri);
           
-          if (res.success) {
-            const systemMsg = {
-              id: require('uuid').v4(),
-              author: {id: 'system', name: 'KUSMUS System'},
-              text: `[KUSMUS RAG] Document ingested: ${file.name}. Offline RAG system has indexed this document into memory.`,
-              type: 'text' as const,
-              createdAt: Date.now(),
-            };
-            await chatSessionStore.addMessageToCurrentSession(systemMsg);
-          } else {
-            const errorMsg = {
-              id: require('uuid').v4(),
-              author: {id: 'system', name: 'KUSMUS System'},
-              text: `[KUSMUS RAG Error] Failed to ingest ${file.name}: ${res.message}`,
-              type: 'text' as const,
-              createdAt: Date.now(),
-            };
-            await chatSessionStore.addMessageToCurrentSession(errorMsg);
+          for (const file of files) {
+            let res;
+            if (file.name.startsWith('Folder:')) {
+              // Folder bulk ingestion
+              res = await ragService.ingestAndQueryPdf("general", file.uri, undefined);
+            } else {
+              // Single file ingestion
+              res = await ragService.ingestAndQueryPdf("general", undefined, file.uri);
+            }
+            
+            if (res.success) {
+              const systemMsg = {
+                id: require('uuid').v4(),
+                author: {id: 'system', name: 'AgentKus System'},
+                text: `[AgentKus Graph RAG] Ingested: ${file.name}. Knowledge graph has indexed this into memory.`,
+                type: 'text' as const,
+                createdAt: Date.now(),
+              };
+              await chatSessionStore.addMessageToCurrentSession(systemMsg);
+            } else {
+              const errorMsg = {
+                id: require('uuid').v4(),
+                author: {id: 'system', name: 'AgentKus System'},
+                text: `[AgentKus Graph RAG Error] Failed to ingest ${file.name}: ${res.message}`,
+                type: 'text' as const,
+                createdAt: Date.now(),
+              };
+              await chatSessionStore.addMessageToCurrentSession(errorMsg);
+            }
           }
         } catch (error: any) {
-          console.error('[ChatView] Document ingestion failed:', error);
-          Alert.alert('Ingestion Failed', error?.message || 'Failed to ingest document.');
+          console.error('[ChatView] Bulk ingestion failed:', error);
+          Alert.alert('Ingestion Failed', error?.message || 'Failed to ingest documents.');
         }
       },
       [],
@@ -1019,6 +1033,8 @@ export const ChatView = observer(
                 onCameraOCR={handleCameraOCR}
                 onShareScreen={handleShareScreen}
                 onExecTool={handleExecTool}
+                suggestedPrompts={chatSessionStore.sessions.find(s => s.id === chatSessionStore.activeSessionId)?.suggestedPrompts}
+                onPromptPress={(prompt) => setInputText(prompt)}
               />
               <ChatInput
                 {...{
@@ -1035,9 +1051,10 @@ export const ChatView = observer(
                   sendButtonVisibilityMode,
                   showImageUpload,
                   isVisionEnabled,
+                  modelCapabilities,
                   defaultImages: inputImages,
                   onDefaultImagesChange: setInputImages,
-                  onDocumentSelect: handleDocumentSelect,
+                  onDocumentsSelect: handleDocumentsSelect,
                   textInputProps: {
                     ...textInputProps,
                     // Only override value and onChangeText if not using promptText

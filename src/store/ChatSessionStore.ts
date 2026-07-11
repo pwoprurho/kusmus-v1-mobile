@@ -7,6 +7,7 @@ import {CompletionParams} from '../utils/completionTypes';
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
 import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {palStore} from './PalStore';
+import {modelStore} from './ModelStore';
 
 const NEW_SESSION_TITLE = 'New Session';
 const TITLE_LIMIT = 40;
@@ -24,6 +25,7 @@ export interface SessionMetaData {
   activePalId?: string;
   settingsSource: 'pal' | 'custom'; // Explicit choice: use pal settings or custom settings
   messagesLoaded?: boolean; // Track if messages are loaded for lazy loading
+  suggestedPrompts?: string[];
 }
 
 interface SessionGroup {
@@ -1024,6 +1026,59 @@ class ChatSessionStore {
       this.activeSessionId || undefined,
       activePalId,
     );
+  }
+
+  async generateSuggestedPrompts(sessionId: string): Promise<void> {
+    if (!sessionId) return;
+    const session = this.sessions.find(s => s.id === sessionId);
+    if (!session || session.messages.length === 0) return;
+
+    const engine = modelStore.engine;
+    if (!engine) return;
+
+    try {
+      const lastMessages = session.messages.slice(0, 4).reverse();
+      const chatMessages = lastMessages.map(msg => ({
+        role: msg.author.id === 'assistant' ? 'assistant' as const : 'user' as const,
+        content: msg.type === 'text' ? msg.text : '',
+      })).filter(m => m.content);
+
+      if (chatMessages.length === 0) return;
+
+      const prompt = "Based on the conversation history above, suggest 3 short, direct, and conversational follow-up questions or prompts the user might ask next. Format your response exactly as a raw JSON array of strings, for example: [\"What is the next step?\", \"Can you run that python script?\", \"Explain this detail.\"]. Output ONLY the JSON array and nothing else.";
+
+      const completionParams = {
+        messages: [
+          ...chatMessages,
+          { role: 'user' as const, content: prompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 150,
+      };
+
+      const result = await engine.completion(completionParams);
+      const cleaned = result.text.trim();
+      const match = cleaned.match(/\[\s*".*?"\s*(?:,\s*".*?"\s*)*\]/s);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        if (Array.isArray(parsed)) {
+          runInAction(() => {
+            session.suggestedPrompts = parsed.slice(0, 3);
+          });
+        }
+      } else {
+        const lines = cleaned.split('\n')
+          .map(l => l.replace(/^\d+[\.\s\-]+/, '').replace(/^["'-]/, '').replace(/["'-]$/, '').trim())
+          .filter(l => l.length > 5 && l.length < 80);
+        if (lines.length > 0) {
+          runInAction(() => {
+            session.suggestedPrompts = lines.slice(0, 3);
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('[ChatSessionStore] failed to generate suggested prompts:', err);
+    }
   }
 }
 

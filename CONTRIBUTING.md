@@ -52,6 +52,10 @@ Make sure your code passes the lint and type check processes:
   ```bash
   yarn typecheck
   ```
+- **Auto-fix linting and formatting issues**:
+  ```bash
+  yarn lint:fix
+  ```
 
 ### Writing Tests
 
