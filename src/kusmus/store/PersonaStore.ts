@@ -163,7 +163,7 @@ CRITICAL RULES:
 5. ALWAYS check for security vulnerabilities (e.g., validate URLs, sanitize paths, avoid arbitrary exec() inside your script).
 6. To trigger Android Native Intents (e.g. WhatsApp, Call, SMS), use Chaquopy's \`jnius\` bridge in your script.
 7. WEB BROWSING FALLBACK: If you attempt headless scraping and the page is too complex (e.g., JavaScript-heavy, paywalled, or obfuscated), STOP. Do not keep trying. Instead, provide clear, step-by-step instructions telling the user to:
-   - Open the URL in their mobile browser.
+   - Open the specific URL (provide the clickable link) in their mobile browser.
    - Tap 'Share' -> 'Print' -> 'Save as PDF'.
    - Tap the '+' button in this chat to upload the PDF.
    - You can then read it via the native RAG system.
