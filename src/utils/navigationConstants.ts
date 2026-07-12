@@ -19,4 +19,6 @@ export const ROUTES = {
   KUSMUS_HIVE: 'Hive',
   KUSMUS_PERSONAS: 'Personas',
   KUSMUS_ONBOARDING: 'Sovereign Onboarding',
+  KUSMUS_PYTHON_IDE: 'Python IDE',
 };
+

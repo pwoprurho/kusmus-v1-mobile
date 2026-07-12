@@ -4,9 +4,6 @@ apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.facebook.react"
 apply plugin: "com.chaquo.python"
 
-ext {
-    REACT_NATIVE_WORKLETS_NODE_MODULES_DIR = "$rootDir/../node_modules/react-native-worklets-core"
-}
 
 // Add the Google Services plugin dependency
 // This is used exclusively for sending benchmarks (with user consent) to Hugging Face Spaces via Firebase.
@@ -125,6 +122,8 @@ android {
                 install "requests-html"
                 install "duckduckgo-search"
                 install "googlesearch-python"
+                install "fastapi"
+                install "flask"
 
                 // PDF handling (PDF-to-audiobook, report generation)
                 install "pdfplumber"

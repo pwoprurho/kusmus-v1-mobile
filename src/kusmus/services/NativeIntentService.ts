@@ -24,53 +24,92 @@ class NativeIntentService {
    * Execute a native action based on AI intent.
    */
   async execute(action: NativeAction): Promise<boolean> {
+    if (!action || !action.type) {
+      console.error('[NativeIntent] Invalid action format:', action);
+      return false;
+    }
+    
+    const payload = action.payload || {};
+
     try {
       switch (action.type) {
         case 'whatsapp':
+          if (!payload.number) {
+            console.warn('[NativeIntent] WhatsApp action missing number');
+            return false;
+          }
           return await this.openWhatsApp(
-            action.payload.number,
-            action.payload.text,
+            String(payload.number),
+            payload.text ? String(payload.text) : undefined,
           );
         case 'maps':
+          if (!payload.address && !payload.coords) {
+            console.warn('[NativeIntent] Maps action missing address or coords');
+            return false;
+          }
           return await this.openMaps(
-            action.payload.address || action.payload.coords,
+            payload.address || payload.coords,
           );
         case 'phone':
-          return await this.openPhone(action.payload.number);
+          if (!payload.number) {
+            console.warn('[NativeIntent] Phone action missing number');
+            return false;
+          }
+          return await this.openPhone(String(payload.number));
         case 'email':
+          if (!payload.to) {
+            console.warn('[NativeIntent] Email action missing to address');
+            return false;
+          }
           return await this.openEmail(
-            action.payload.to,
-            action.payload.subject,
-            action.payload.body,
+            String(payload.to),
+            payload.subject ? String(payload.subject) : '',
+            payload.body ? String(payload.body) : '',
           );
         case 'browser':
-          return await this.openBrowser(action.payload.url);
+          if (!payload.url) {
+            console.warn('[NativeIntent] Browser action missing URL');
+            return false;
+          }
+          return await this.openBrowser(String(payload.url));
         case 'sms':
-          return await this.openSMS(action.payload.number, action.payload.text);
+          if (!payload.number) {
+            console.warn('[NativeIntent] SMS action missing number');
+            return false;
+          }
+          return await this.openSMS(
+            String(payload.number),
+            payload.text ? String(payload.text) : undefined,
+          );
         case 'calendar':
+          if (!payload.title) {
+            console.warn('[NativeIntent] Calendar action missing title');
+            return false;
+          }
           return await this.openCalendar(
-            action.payload.title,
-            action.payload.startDate,
-            action.payload.endDate,
-            action.payload.location,
-            action.payload.notes,
+            String(payload.title),
+            payload.startDate ? String(payload.startDate) : undefined,
+            payload.endDate ? String(payload.endDate) : undefined,
+            payload.location ? String(payload.location) : undefined,
+            payload.notes ? String(payload.notes) : undefined,
           );
         case 'bluetooth':
           return await this.controlBluetooth(
-            action.payload.command,
-            action.payload.deviceId,
+            payload.command || 'scan',
+            payload.deviceId ? String(payload.deviceId) : undefined,
           );
         case 'wifi':
           return await this.controlWiFi(
-            action.payload.command,
-            action.payload.ssid,
+            payload.command || 'scan',
+            payload.ssid ? String(payload.ssid) : undefined,
           );
         case 'satellite':
           return await this.burstSatelliteData(
-            action.payload.data,
-            action.payload.priority,
+            payload.data ? String(payload.data) : '',
+            payload.priority !== undefined ? Number(payload.priority) : 1,
           );
         default:
+          console.warn('[NativeIntent] Unsupported action type:', action.type);
           return false;
       }
     } catch (error) {

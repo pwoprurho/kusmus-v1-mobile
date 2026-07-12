@@ -25,6 +25,11 @@ export function resolveSystemPrompt(
   if (!pal) {
     let basePrompt = personaStore.activeSystemPrompt;
 
+    // Append Python Environment Packages context if available
+    if (intelligenceStore.installedPackages && intelligenceStore.installedPackages.length > 0) {
+      basePrompt += `\n\nOFFLINE PYTHON ENVIRONMENT INFORMATION:\nYou have access to a local Python interpreter skill. The following third-party and built-in Python modules are pre-installed and available for import:\n[${intelligenceStore.installedPackages.join(', ')}].\nDo NOT try to import packages outside of this list.`;
+    }
+
     // Append Market Intelligence if available
     const trend = intelligenceStore.marketTrend;
     if (trend) {

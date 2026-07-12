@@ -45,7 +45,7 @@ const createOnyxVoltBaseColors = (): MD3BaseColors => ({
   onSurfaceVariant: TEXT.secondary,
 
   // Outlines
-  outline: 'rgba(57, 255, 20, 0.15)',
+  outline: 'rgba(0, 136, 255, 0.15)',
   outlineVariant: 'rgba(255, 255, 255, 0.08)',
 
   // System
@@ -110,25 +110,25 @@ const createOnyxVoltSemanticColors = (
   ],
   searchBarBackground: 'rgba(20, 20, 20, 0.92)',
 
-  // Thinking bubble — green-tinted
-  thinkingBubbleBackground: 'rgba(57, 255, 20, 0.04)',
+  // Thinking bubble — blue-tinted
+  thinkingBubbleBackground: 'rgba(0, 136, 255, 0.04)',
   thinkingBubbleText: VOLT.primary,
-  thinkingBubbleBorder: 'rgba(57, 255, 20, 0.2)',
+  thinkingBubbleBorder: 'rgba(0, 136, 255, 0.2)',
   thinkingBubbleShadow: VOLT.primary,
-  thinkingBubbleChevronBackground: 'rgba(57, 255, 20, 0.06)',
-  thinkingBubbleChevronBorder: 'rgba(57, 255, 20, 0.15)',
+  thinkingBubbleChevronBackground: 'rgba(0, 136, 255, 0.06)',
+  thinkingBubbleChevronBorder: 'rgba(0, 136, 255, 0.15)',
 
   // Status
   bgStatusActive: STATUS.active,
   bgStatusIdle: STATUS.idle,
 
-  // Buttons — neon green tinted
-  btnPrimaryBg: 'rgba(57, 255, 20, 0.08)',
-  btnPrimaryBorder: 'rgba(57, 255, 20, 0.3)',
+  // Buttons — neon blue tinted
+  btnPrimaryBg: 'rgba(0, 136, 255, 0.08)',
+  btnPrimaryBorder: 'rgba(0, 136, 255, 0.3)',
   btnPrimaryText: VOLT.primary,
 
-  btnReadyBg: 'rgba(57, 255, 20, 0.06)',
-  btnReadyBorder: 'rgba(57, 255, 20, 0.25)',
+  btnReadyBg: 'rgba(0, 136, 255, 0.06)',
+  btnReadyBorder: 'rgba(0, 136, 255, 0.25)',
   btnReadyText: VOLT.primary,
 
   btnDownloadBg: 'rgba(0, 229, 255, 0.06)',

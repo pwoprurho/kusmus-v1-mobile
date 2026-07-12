@@ -108,6 +108,45 @@ class PythonBridgeService {
       };
     }
   }
+  /**
+   * Fetch all installed/available Python modules on the system.
+   */
+  async fetchInstalledPackages(): Promise<string[]> {
+    const code = `
+import sys
+# Return list of standard builtins and common third-party modules
+common_modules = ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf', 'numpy', 'urllib']
+available = []
+for m in common_modules:
+    try:
+        __import__(m)
+        available.append(m)
+    except ImportError:
+        pass
+print(",".join(available))
+    `;
+    
+    try {
+      const result = await this.executeDynamicPython(code);
+      if (result.success && result.data) {
+        let output = '';
+        if (typeof result.data === 'string') {
+          output = result.data;
+        } else if (result.data && typeof result.data === 'object') {
+          output = result.data.output || result.data.result || '';
+        }
+        
+        if (output) {
+          const list = output.split(',').map((x: string) => x.trim()).filter(Boolean);
+          if (list.length > 0) return list;
+        }
+      }
+    } catch (e) {
+      console.warn('[PythonBridge] Failed to fetch packages:', e);
+    }
+    return ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf'];
+  }
 }
 
 export const pythonBridgeService = new PythonBridgeService();
+

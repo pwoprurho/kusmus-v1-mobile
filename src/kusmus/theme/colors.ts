@@ -13,25 +13,25 @@ export const ONYX = {
 } as const;
 
 export const VOLT = {
-  primary: '#39FF14', // Electric Green — main accent
-  secondary: '#00FF88', // Mint — secondary highlights
-  tertiary: '#00E5FF', // Cyan — info/system
-  pulse: '#7CFF57', // Soft green — pulse animations
-  dim: '#1A3A14', // Dark green — subtle backgrounds
+  primary: '#0088FF', // Cyber Blue — main accent
+  secondary: '#00E5FF', // Neon Cyan — secondary highlights
+  tertiary: '#7C4DFF', // Electric Violet — info/system
+  pulse: '#57B5FF', // Soft blue — pulse animations
+  dim: '#002B4D', // Dark blue — subtle backgrounds
 } as const;
 
 export const ALERT = {
   danger: '#FF1744', // Red — errors, deletion
   warning: '#FF6B35', // Orange — warnings
   caution: '#FFD600', // Yellow — storage alerts
-  success: '#39FF14', // Green — active/healthy
+  success: '#0088FF', // Blue — active/healthy
 } as const;
 
 export const TEXT = {
   primary: '#FFFFFF',
   secondary: '#8B8B8B',
   tertiary: '#555555',
-  accent: '#39FF14',
+  accent: '#0088FF',
   inverse: '#000000',
   disabled: 'rgba(255, 255, 255, 0.25)',
 } as const;
@@ -40,22 +40,22 @@ export const TEXT = {
 export const GLASS = {
   background: 'rgba(10, 10, 10, 0.7)',
   backgroundHover: 'rgba(10, 10, 10, 0.85)',
-  border: 'rgba(57, 255, 20, 0.15)',
-  borderActive: 'rgba(57, 255, 20, 0.4)',
+  border: 'rgba(0, 136, 255, 0.15)',
+  borderActive: 'rgba(0, 136, 255, 0.4)',
   borderSubtle: 'rgba(255, 255, 255, 0.06)',
   blurAmount: 20,
 } as const;
 
 // ─── Neon Glow Effects ───────────────────────────────────
 export const GLOW = {
-  green: {
-    color: '#39FF14',
+  blue: {
+    color: '#0088FF',
     opacity: 0.08,
     radius: 20,
     offset: {width: 0, height: 0},
   },
-  greenIntense: {
-    color: '#39FF14',
+  blueIntense: {
+    color: '#0088FF',
     opacity: 0.25,
     radius: 30,
     offset: {width: 0, height: 0},
@@ -76,7 +76,7 @@ export const GLOW = {
 
 // ─── Status Indicator Colors ─────────────────────────────
 export const STATUS = {
-  active: '#39FF14',
+  active: '#0088FF',
   idle: '#555555',
   loading: '#FFD600',
   error: '#FF1744',
@@ -86,11 +86,11 @@ export const STATUS = {
 
 // ─── Gradient Presets ────────────────────────────────────
 export const GRADIENTS = {
-  heroGlow: ['rgba(57, 255, 20, 0.08)', 'rgba(0, 0, 0, 0)'],
-  cardSheen: ['rgba(57, 255, 20, 0.03)', 'rgba(0, 0, 0, 0)'],
+  heroGlow: ['rgba(0, 136, 255, 0.08)', 'rgba(0, 0, 0, 0)'],
+  cardSheen: ['rgba(0, 136, 255, 0.03)', 'rgba(0, 0, 0, 0)'],
   dangerFade: ['rgba(255, 23, 68, 0.1)', 'rgba(0, 0, 0, 0)'],
   surfaceFade: ['#0A0A0A', '#000000'],
-  statusBar: ['rgba(57, 255, 20, 0.05)', 'rgba(0, 0, 0, 0.95)'],
+  statusBar: ['rgba(0, 136, 255, 0.05)', 'rgba(0, 0, 0, 0.95)'],
 } as const;
 
 // ─── Spacing Scale ───────────────────────────────────────

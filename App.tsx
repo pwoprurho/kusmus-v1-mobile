@@ -47,6 +47,7 @@ import PalsScreen from './src/screens/PalsScreen';
 import {DashboardScreen} from './src/kusmus/screens/DashboardScreen/DashboardScreen';
 import {BrainHubScreen} from './src/kusmus/screens/BrainHubScreen/BrainHubScreen';
 import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
+import {PythonIdeScreen} from './src/kusmus/screens/PythonIdeScreen/PythonIdeScreen';
 import {BiometricGateWrapper, OnboardingWrapper} from './src/kusmus/components';
 
 // Check if app is in debug mode
@@ -174,6 +175,14 @@ const App = observer(() => {
                       options={{
                         headerStyle: styles.headerWithoutDivider,
                         title: 'KusHub',
+                      }}
+                    />
+                    <Drawer.Screen
+                      name={ROUTES.KUSMUS_PYTHON_IDE}
+                      component={gestureHandlerRootHOC(PythonIdeScreen)}
+                      options={{
+                        headerStyle: styles.headerWithoutDivider,
+                        title: 'Python IDE',
                       }}
                     />
 

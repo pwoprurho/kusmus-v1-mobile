@@ -55,25 +55,30 @@ class RagService {
    * Helper to extract readable text from various file formats offline.
    */
   async readTextFromFile(filePath: string): Promise<string> {
-    const isPdf = filePath.toLowerCase().endsWith('.pdf');
-    if (isPdf) {
-      const rawContent = await RNFS.readFile(filePath, 'ascii');
-      const matches = rawContent.match(/\(([^)]+)\)\s*Tj/g) || [];
-      if (matches.length > 0) {
-        return matches
-          .map(m => {
-            const text = m.substring(1, m.length - 4);
-            return text.replace(/\\([0-7]{3})/g, (_, oct) =>
-              String.fromCharCode(parseInt(oct, 8)),
-            );
-          })
-          .join(' ');
+    try {
+      const isPdf = filePath.toLowerCase().endsWith('.pdf');
+      if (isPdf) {
+        const rawContent = await RNFS.readFile(filePath, 'ascii');
+        const matches = rawContent.match(/\(([^)]+)\)\s*Tj/g) || [];
+        if (matches.length > 0) {
+          return matches
+            .map(m => {
+              const text = m.substring(1, m.length - 4);
+              return text.replace(/\\([0-7]{3})/g, (_, oct) =>
+                String.fromCharCode(parseInt(oct, 8)),
+              );
+            })
+            .join(' ');
+        }
+        // Fallback ASCII extraction
+        const cleanText = rawContent.replace(/[^\x20-\x7E\s]/g, ' ');
+        return cleanText.replace(/\s+/g, ' ').slice(0, 50000);
+      } else {
+        return await RNFS.readFile(filePath, 'utf8');
       }
-      // Fallback ASCII extraction
-      const cleanText = rawContent.replace(/[^\x20-\x7E\s]/g, ' ');
-      return cleanText.replace(/\s+/g, ' ').slice(0, 50000);
-    } else {
-      return await RNFS.readFile(filePath, 'utf8');
+    } catch (error) {
+      console.error(`[RagService] Failed to read text from file: ${filePath}`, error);
+      return '';
     }
   }
 
@@ -91,33 +96,39 @@ class RagService {
       }
 
       let totalChunks = 0;
+      let failedFilesCount = 0;
 
       for (const filePath of filePaths) {
-        const fileName = filePath.split('/').pop() || filePath;
-        const text = await this.readTextFromFile(filePath);
-        if (!text.trim()) continue;
+        try {
+          const fileName = filePath.split('/').pop() || filePath;
+          const text = await this.readTextFromFile(filePath);
+          if (!text.trim()) {
+            console.warn(`[RagService] Empty content or failed read for: ${fileName}`);
+            failedFilesCount++;
+            continue;
+          }
 
-        const chunks = chunkText(text);
+          const chunks = chunkText(text);
 
-        // Delete existing chunks for this document
-        const existingChunks = await database.collections
-          .get<DocumentChunk>('document_chunks')
-          .query(Q.where('document_name', fileName))
-          .fetch();
+          // Delete existing chunks for this document
+          const existingChunks = await database.collections
+            .get<DocumentChunk>('document_chunks')
+            .query(Q.where('document_name', fileName))
+            .fetch();
 
-        if (existingChunks.length > 0) {
+          if (existingChunks.length > 0) {
+            await database.write(async () => {
+              for (const chunk of existingChunks) {
+                await chunk.destroyPermanently();
+              }
+            });
+          }
+
+          // Insert new chunks and compute embeddings
           await database.write(async () => {
-            for (const chunk of existingChunks) {
-              await chunk.destroyPermanently();
-            }
-          });
-        }
-
-        // Insert new chunks and compute embeddings
-        await database.write(async () => {
-          for (let i = 0; i < chunks.length; i++) {
-            const chunk = chunks[i];
-            const embResult = await modelStore.context!.embedding(chunk);
+            for (let i = 0; i < chunks.length; i++) {
+              const chunk = chunks[i];
+              const embResult = await modelStore.context!.embedding(chunk);
             const vector = embResult.embedding;
 
             await database.collections
@@ -130,16 +141,23 @@ class RagService {
                 record.createdAt = Date.now();
               });
             totalChunks++;
-          }
-        });
+            }
+          });
+        } catch (fileError) {
+          console.error(`[RagService] Failed to process file ${filePath}:`, fileError);
+          failedFilesCount++;
+        }
       }
 
-      // Auto-build the graph after ingestion
-      await this.buildGraph();
+      // Auto-build the graph after ingestion if we processed any chunks
+      if (totalChunks > 0) {
+        await this.buildGraph();
+      }
 
+      const succeededCount = filePaths.length - failedFilesCount;
       return {
-        success: true,
-        message: `Successfully ingested and indexed ${filePaths.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.`,
+        success: succeededCount > 0,
+        message: `Successfully ingested and indexed ${succeededCount} of ${filePaths.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.${failedFilesCount > 0 ? ` (${failedFilesCount} file(s) failed).` : ''}`,
         count: totalChunks,
       };
     } catch (error) {

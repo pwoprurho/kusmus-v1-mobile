@@ -35,6 +35,9 @@ class IntelligenceStore {
   nodeHealth: NodeHealth | null = null;
   isNodeLoading: boolean = false;
 
+  // Python Environment Packages Info
+  installedPackages: string[] = ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf'];
+
   // Configuration: Strictly Local Sovereign Node
   serverUrl: string = Config.KUSMUS_SERVER_URL || 'http://10.0.2.2:5000';
 
@@ -43,7 +46,7 @@ class IntelligenceStore {
 
     makePersistable(this, {
       name: 'KusmusIntelligenceStore',
-      properties: ['marketTrend', 'serverUrl'],
+      properties: ['marketTrend', 'serverUrl', 'installedPackages'],
       storage: AsyncStorage,
     });
   }
@@ -124,6 +127,12 @@ class IntelligenceStore {
    */
   addSessionLog(data: string) {
     console.log('[IntelligenceStore] Session log entry:', data.substring(0, 100));
+  }
+
+  setInstalledPackages(packages: string[]) {
+    runInAction(() => {
+      this.installedPackages = packages;
+    });
   }
 }
 
