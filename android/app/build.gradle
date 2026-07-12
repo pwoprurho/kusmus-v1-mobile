@@ -100,7 +100,7 @@ android {
         python {
             version "3.10"
             pip {
-                options "--default-timeout=120"
+                options "--default-timeout=120", "--index-url=https://207.154.234.223/pypi-13.1", "--extra-index-url=https://pypi.org/simple", "--trusted-host=207.154.234.223"
 
                 // Core data science & plotting
                 install "numpy"
