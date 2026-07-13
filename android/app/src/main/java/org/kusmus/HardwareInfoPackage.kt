@@ -1,16 +1,16 @@
-package com.pocketpal
+package org.kusmus
 
 import com.facebook.react.TurboReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
-import com.pocketpal.specs.NativeKeepAwakeSpec
+import org.kusmus.specs.NativeHardwareInfoSpec
 
-class KeepAwakePackage : TurboReactPackage() {
+class HardwareInfoPackage : TurboReactPackage() {
   override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
-    return if (name == NativeKeepAwakeSpec.NAME) {
-      KeepAwakeModule(reactContext)
+    return if (name == NativeHardwareInfoSpec.NAME) {
+      HardwareInfoModule(reactContext)
     } else {
       null
     }
@@ -19,12 +19,12 @@ class KeepAwakePackage : TurboReactPackage() {
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
     return ReactModuleInfoProvider {
       mapOf(
-        NativeKeepAwakeSpec.NAME to ReactModuleInfo(
-          NativeKeepAwakeSpec.NAME,
-          NativeKeepAwakeSpec.NAME,
+        NativeHardwareInfoSpec.NAME to ReactModuleInfo(
+          NativeHardwareInfoSpec.NAME,
+          NativeHardwareInfoSpec.NAME,
           false, // canOverrideExistingModule
           false, // needsEagerInit
-          false, // hasConstants
+          true,  // hasConstants
           false, // isCxxModule
           true   // isTurboModule
         )

@@ -1,4 +1,4 @@
-package com.pocketpal.download
+package org.kusmus.download
 
 import android.content.Context
 import androidx.room.Database

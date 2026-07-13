@@ -1,4 +1,4 @@
-package com.pocketpal
+package org.kusmus
 
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext

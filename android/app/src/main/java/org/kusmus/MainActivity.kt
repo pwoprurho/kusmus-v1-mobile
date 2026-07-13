@@ -1,4 +1,4 @@
-package com.pocketpal
+package org.kusmus
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

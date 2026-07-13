@@ -87,13 +87,13 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.pocketpal"
+    namespace "org.kusmus"
     defaultConfig {
         applicationId "org.kusmus"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 137 
-        versionName "0.67-beta"
+        versionCode 1
+        versionName "1.0.0"
         ndk {
             abiFilters "arm64-v8a"
         }
@@ -124,6 +124,9 @@ android {
                 install "googlesearch-python"
                 install "fastapi"
                 install "flask"
+                install "tavily-python"
+                install "wikipedia"
+                install "sockets"
 
                 // PDF handling (PDF-to-audiobook, report generation)
                 install "pdfplumber"

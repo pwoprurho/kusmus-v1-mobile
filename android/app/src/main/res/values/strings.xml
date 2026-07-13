@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Kusmus</string>
+    <string name="CodePushDeploymentKey">dummy-debug-key</string>
 </resources>

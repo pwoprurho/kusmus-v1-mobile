@@ -1,4 +1,4 @@
-package com.pocketpal.download
+package org.kusmus.download
 
 import okhttp3.MediaType
 import okhttp3.ResponseBody

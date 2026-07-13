@@ -1,6 +1,6 @@
 {
   "name": "PocketPal",
-  "version": "0.67-beta",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "prepare": "husky",
@@ -136,7 +136,7 @@
     "type": "all",
     "jsSrcsDir": "src/specs",
     "android": {
-      "javaPackageName": "com.pocketpal.specs"
+      "javaPackageName": "org.kusmus.specs"
     }
   }
 }

@@ -1,16 +1,16 @@
-package com.pocketpal.download
+package org.kusmus
 
 import com.facebook.react.TurboReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
-import com.pocketpal.specs.NativeDownloadModuleSpec
+import org.kusmus.specs.NativeStorefrontSpec
 
-class DownloadPackage : TurboReactPackage() {
+class StorefrontPackage : TurboReactPackage() {
   override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
-    return if (name == NativeDownloadModuleSpec.NAME) {
-      DownloadModule(reactContext)
+    return if (name == NativeStorefrontSpec.NAME) {
+      StorefrontModule(reactContext)
     } else {
       null
     }
@@ -19,9 +19,9 @@ class DownloadPackage : TurboReactPackage() {
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
     return ReactModuleInfoProvider {
       mapOf(
-        NativeDownloadModuleSpec.NAME to ReactModuleInfo(
-          NativeDownloadModuleSpec.NAME,
-          NativeDownloadModuleSpec.NAME,
+        NativeStorefrontSpec.NAME to ReactModuleInfo(
+          NativeStorefrontSpec.NAME,
+          NativeStorefrontSpec.NAME,
           false, // canOverrideExistingModule
           false, // needsEagerInit
           false, // hasConstants
