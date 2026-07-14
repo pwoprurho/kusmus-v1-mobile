@@ -18,7 +18,7 @@ const adapter = new SQLiteAdapter({
   schema,
   migrations,
   dbName: 'pocketpalai',
-  jsi: true, // enable JSI for better performance if available
+  jsi: false, // Disabled JSI to ensure compatibility with RN New Architecture
   onSetUpError: error => {
     console.error('Database setup error:', error);
   },

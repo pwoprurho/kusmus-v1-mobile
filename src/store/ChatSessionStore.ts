@@ -286,6 +286,10 @@ class ChatSessionStore {
       this.newChatPalId = undefined;
       this.newChatSettingsSource = 'pal'; // Reset for consistency
     });
+
+    this.generateSuggestedPrompts(sessionId).catch(err => {
+      console.warn('[ChatSessionStore] generateSuggestedPrompts error:', err);
+    });
   }
 
   // Update session title by session ID
@@ -443,6 +447,10 @@ class ChatSessionStore {
       runInAction(() => {
         this.sessions.push(metaData);
         this.activeSessionId = newSession.id;
+      });
+
+      this.generateSuggestedPrompts(newSession.id).catch(err => {
+        console.warn('[ChatSessionStore] generateSuggestedPrompts error:', err);
       });
     } catch (error) {
       console.error('Failed to create new session:', error);
@@ -1031,54 +1039,140 @@ class ChatSessionStore {
   async generateSuggestedPrompts(sessionId: string): Promise<void> {
     if (!sessionId) return;
     const session = this.sessions.find(s => s.id === sessionId);
-    if (!session || session.messages.length === 0) return;
+    if (!session) return;
 
-    const engine = modelStore.engine;
-    if (!engine) return;
+    // Identify active role/specialist context
+    const activePalId = session.activePalId;
+    let role = 'general';
 
     try {
-      const lastMessages = session.messages.slice(0, 4).reverse();
-      const chatMessages = lastMessages.map(msg => ({
-        role: msg.author.id === 'assistant' ? 'assistant' as const : 'user' as const,
-        content: msg.type === 'text' ? msg.text : '',
-      })).filter(m => m.content);
-
-      if (chatMessages.length === 0) return;
-
-      const prompt = "Based on the conversation history above, suggest 3 short, direct, and conversational follow-up questions or prompts the user might ask next. Format your response exactly as a raw JSON array of strings, for example: [\"What is the next step?\", \"Can you run that python script?\", \"Explain this detail.\"]. Output ONLY the JSON array and nothing else.";
-
-      const completionParams = {
-        messages: [
-          ...chatMessages,
-          { role: 'user' as const, content: prompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 150,
-      };
-
-      const result = await engine.completion(completionParams);
-      const cleaned = result.text.trim();
-      const match = cleaned.match(/\[\s*".*?"\s*(?:,\s*".*?"\s*)*\]/s);
-      if (match) {
-        const parsed = JSON.parse(match[0]);
-        if (Array.isArray(parsed)) {
-          runInAction(() => {
-            session.suggestedPrompts = parsed.slice(0, 3);
-          });
-        }
-      } else {
-        const lines = cleaned.split('\n')
-          .map(l => l.replace(/^\d+[\.\s\-]+/, '').replace(/^["'-]/, '').replace(/["'-]$/, '').trim())
-          .filter(l => l.length > 5 && l.length < 80);
-        if (lines.length > 0) {
-          runInAction(() => {
-            session.suggestedPrompts = lines.slice(0, 3);
-          });
+      const {brainHubStore} = require('../kusmus/store/BrainHubStore');
+      const activeModel = brainHubStore.activeEliteModel;
+      if (activeModel) {
+        role = activeModel.kusmusMeta.kusmusRole;
+      } else if (activePalId) {
+        const palIdLower = activePalId.toLowerCase();
+        if (palIdLower.includes('python') || palIdLower.includes('developer') || palIdLower.includes('code')) {
+          role = 'analyst';
+        } else if (palIdLower.includes('math') || palIdLower.includes('tutor') || palIdLower.includes('teacher')) {
+          role = 'tutor';
+        } else if (palIdLower.includes('strategy') || palIdLower.includes('planning')) {
+          role = 'strategist';
+        } else if (palIdLower.includes('speed') || palIdLower.includes('dispatch')) {
+          role = 'speedster';
         }
       }
-    } catch (err) {
-      console.warn('[ChatSessionStore] failed to generate suggested prompts:', err);
+    } catch (e) {
+      console.warn('[ChatSessionStore] Error checking active model metadata:', e);
     }
+
+    // Default suggestions based on Pal specialist role (fully local/offline)
+    let prompts: string[] = [];
+    switch (role) {
+      case 'executive':
+        prompts = [
+          "Organize my task list for today",
+          "Draft an executive email summarizing my work",
+          "What tools do we have available?"
+        ];
+        break;
+      case 'speedster':
+        prompts = [
+          "Quickly route my request to the technical expert",
+          "What is the system latency?",
+          "Run a diagnostic check"
+        ];
+        break;
+      case 'strategist':
+        prompts = [
+          "How do we optimize Python model performance?",
+          "Compare On-Device vs. Remote inference",
+          "Create a deployment plan for Kusmus"
+        ];
+        break;
+      case 'tutor':
+        prompts = [
+          "Explain JSI bindings in React Native",
+          "Teach me how to run a background daemon",
+          "Solve this math equation: f(x) = x^2 - 4"
+        ];
+        break;
+      case 'conversational':
+        prompts = [
+          "Let's chat about decentralized intelligence",
+          "Tell me a story about a sovereign AI agent",
+          "Give me some creative brainstorming ideas"
+        ];
+        break;
+      case 'analyst':
+        prompts = [
+          "Analyze the CSV data model",
+          "Write a python script to test my database",
+          "How do I plot training loss using matplotlib?"
+        ];
+        break;
+      case 'vision':
+        prompts = [
+          "Scan this image for text",
+          "Describe the layout in this screenshot",
+          "Is this device connected properly?"
+        ];
+        break;
+      default:
+        prompts = [
+          "Explain the Sovereign Command console",
+          "Check storage health in Dashboard",
+          "Write a local Python test script"
+        ];
+        break;
+    }
+
+    const engine = modelStore.engine;
+    if (engine && session.messages.length > 0) {
+      try {
+        const lastMessages = session.messages.slice(0, 4).reverse();
+        const chatMessages = lastMessages.map(msg => ({
+          role: msg.author.id === 'assistant' ? 'assistant' as const : 'user' as const,
+          content: msg.type === 'text' ? msg.text : '',
+        })).filter(m => m.content);
+
+        if (chatMessages.length > 0) {
+          const prompt = "Based on the conversation history above, suggest 3 short, direct, and conversational follow-up questions or prompts the user might ask next. Format your response exactly as a raw JSON array of strings, for example: [\"What is the next step?\", \"Can you run that python script?\", \"Explain this detail.\"]. Output ONLY the JSON array and nothing else.";
+
+          const completionParams = {
+            messages: [
+              ...chatMessages,
+              { role: 'user' as const, content: prompt }
+            ],
+            temperature: 0.7,
+            max_tokens: 150,
+          };
+
+          const result = await engine.completion(completionParams);
+          const cleaned = result.text.trim();
+          const match = cleaned.match(/\[\s*".*?"\s*(?:,\s*".*?"\s*)*\]/s);
+          if (match) {
+            const parsed = JSON.parse(match[0]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              prompts = parsed.slice(0, 3);
+            }
+          } else {
+            const lines = cleaned.split('\n')
+              .map(l => l.replace(/^\d+[\.\s\-]+/, '').replace(/^["'-]/, '').replace(/["'-]$/, '').trim())
+              .filter(l => l.length > 5 && l.length < 80);
+            if (lines.length > 0) {
+              prompts = lines.slice(0, 3);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[ChatSessionStore] failed to generate dynamic prompts, using fallback:', err);
+      }
+    }
+
+    runInAction(() => {
+      session.suggestedPrompts = prompts;
+    });
   }
 }
 
