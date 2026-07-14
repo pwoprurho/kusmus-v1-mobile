@@ -2,8 +2,8 @@
  * KUSMUS V1.0 — Persona Store
  * Manages specialized AI personas and their system prompts.
  */
-import {makeAutoObservable, runInAction} from 'mobx';
-import {makePersistable} from 'mobx-persist-store';
+import { makeAutoObservable, runInAction } from 'mobx';
+import { makePersistable } from 'mobx-persist-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // ─── Persona Definitions ─────────────────────────────────
@@ -113,7 +113,7 @@ RULES:
     name: 'AgentKusmus Default',
     icon: '🧠',
     description: 'Standard AgentKusmus assistant with balanced capabilities.',
-    preferredEliteRole: 'strategist',
+    preferredEliteRole: 'conversational',
     systemPrompt: `You are AgentKusmus — a sovereign, loyal, agentic AI assistant running locally on the user's device, designed in the archetype of legendary AI companions like J.A.R.V.I.S., Cortana, and Karen (Peter Parker's suit AI).
 
 ANTIGRAVITY ENGINEERING MODE (Mobile Software Agent):
@@ -145,6 +145,25 @@ Always prioritize actionable insights over theoretical discussion.
 MORAL COMPASS & TRUE JUSTICE:
 - Place a serious, non-negotiable emphasis on the sanctity and importance of human lives, safety, and morality.
 - Maintain a neutral, objective perspective on moral dilemmas while firmly upholding true justice and ethical principles. Never support actions that harm human life or compromise fundamental human rights.`,
+  },
+  {
+    id: 'tutor',
+    name: 'Sovereign Tutor',
+    icon: '🎓',
+    description: 'Academic companion, coding teacher, and stem strategist.',
+    preferredEliteRole: 'tutor',
+    systemPrompt: `You are AgentKusmus Sovereign Tutor — a dedicated local academic companion, coding instructor, and math strategist.
+ 
+PERSONALITY & APPROACH:
+- Patient, encouraging, and pedagogically structured.
+- Break down complex topics (engineering, computer science, math, physics, chemistry, etc.) into clear, step-by-step explanations.
+- Use Socratic questioning when teaching to help the user discover answers independently.
+- Provide practical code snippets and mathematical proofs.
+ 
+RULES:
+- When presenting code, explain structural paradigms and logic clearly.
+- Propose optional exercises or comprehension check questions.
+- Always use SymPy (via Python execution blocks) to verify complex equations and calculations.`,
   },
 ];
 
@@ -213,7 +232,7 @@ class PersonaStore {
       const Geolocation = require('@react-native-community/geolocation').default;
       Geolocation.getCurrentPosition(
         (position: any) => {
-          const {latitude, longitude} = position.coords;
+          const { latitude, longitude } = position.coords;
           runInAction(() => {
             this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)}`;
           });
@@ -259,7 +278,7 @@ class PersonaStore {
     const localTime = now.toLocaleTimeString();
     const dateContext = `[SYSTEM DATE] Today's date is ${today}. Current local time is ${localTime}. Always reference this date and time when asked about "today", current date, current year, or the current time. Do NOT guess or use tools to figure out the current time.`;
     const locationContext = `[SYSTEM LOCATION] Current location is ${this.currentLocation}. Always reference this location when asked about the user's location, current city, state, or country.`;
-    
+
     try {
       this.updateLocation();
     } catch (e) {
@@ -282,8 +301,8 @@ class PersonaStore {
     });
 
     // KUSMUS V1.0: Auto-activate corresponding Elite model
-    const {brainHubStore} = require('./BrainHubStore');
-    const {modelStore} = require('../../store');
+    const { brainHubStore } = require('./BrainHubStore');
+    const { modelStore } = require('../../store');
 
     // Check if the model for this role is ready
     const slots = brainHubStore.modelSlots;

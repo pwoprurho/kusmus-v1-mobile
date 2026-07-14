@@ -121,12 +121,7 @@ android {
                 install "google-search-results"
                 install "requests-html"
                 install "duckduckgo-search"
-                install "googlesearch-python"
-                install "fastapi"
-                install "flask"
-                install "tavily-python"
-                install "wikipedia"
-                install "sockets"
+
 
                 // PDF handling (PDF-to-audiobook, report generation)
                 install "pdfplumber"
@@ -137,6 +132,7 @@ android {
                 install "python-docx"
                 install "xlrd"
                 install "python-pptx"
+
 
                 // Text & encoding utilities
                 install "chardet"
