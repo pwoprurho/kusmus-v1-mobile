@@ -1,14 +1,14 @@
-/**
- * KUSMUS V1.0 — Sovereign Onboarding Screen
- * Premium introduction to the KUSMUS ecosystem.
- */
-import React, {useState} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {
   StyleSheet,
   View,
   Dimensions,
   TouchableOpacity,
   ScrollView,
+  Animated,
+  Easing,
+  Switch,
+  TextInput,
 } from 'react-native';
 import {Text, Button} from 'react-native-paper';
 import {observer} from 'mobx-react';
@@ -17,6 +17,80 @@ import {useTheme} from '../../../hooks';
 import LinearGradient from 'react-native-linear-gradient';
 
 const {width, height} = Dimensions.get('window');
+
+// 3D Orbital Background component
+const OrbitalBackground = () => {
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.timing(rotateAnim, {
+        toValue: 1,
+        duration: 20000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, [rotateAnim]);
+
+  const spin = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  const spinReverse = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['360deg', '0deg'],
+  });
+
+  return (
+    <View style={styles.orbitContainer}>
+      {/* Ring 1: rotateX(60deg) */}
+      <Animated.View
+        style={[
+          styles.orbitRing,
+          styles.ring1,
+          {
+            transform: [
+              {perspective: 1000},
+              {rotateX: '60deg'},
+              {rotateZ: spin},
+            ],
+          },
+        ]}
+      />
+      {/* Ring 2: rotateY(60deg) */}
+      <Animated.View
+        style={[
+          styles.orbitRing,
+          styles.ring2,
+          {
+            transform: [
+              {perspective: 1000},
+              {rotateY: '60deg'},
+              {rotateZ: spin},
+            ],
+          },
+        ]}
+      />
+      {/* Ring 3: rotateX(45deg) rotateY(45deg) */}
+      <Animated.View
+        style={[
+          styles.orbitRing,
+          styles.ring3,
+          {
+            transform: [
+              {perspective: 1000},
+              {rotateX: '45deg'},
+              {rotateY: '45deg'},
+              {rotateZ: spinReverse},
+            ],
+          },
+        ]}
+      />
+    </View>
+  );
+};
 
 const SLIDES = [
   {
@@ -40,16 +114,35 @@ const SLIDES = [
     icon: '🤖',
     color: ['#6a11cb', '#2575fc'],
   },
+  {
+    title: 'Sovereign Security',
+    description:
+      'Configure access parameters. Secure your environment using optional fingerprint biometrics and/or a custom numeric passcode.',
+    icon: '🔐',
+    color: ['#111111', '#1f1f2e'],
+    isSecuritySlide: true,
+  },
 ];
 
 export const OnboardingScreen = observer(() => {
   const theme = useTheme();
   const [currentSlide, setCurrentSlide] = useState(0);
 
+  // Security config state
+  const [useBio, setUseBio] = useState(false);
+  const [passcode, setPasscode] = useState('');
+
   const handleNext = () => {
     if (currentSlide < SLIDES.length - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
+      // Save settings to store and complete onboarding
+      kusmusStore.setUseBiometrics(useBio);
+      if (passcode.length >= 4) {
+        kusmusStore.setAppPasscode(passcode);
+      } else {
+        kusmusStore.setAppPasscode(null);
+      }
       kusmusStore.completeOnboarding();
     }
   };
@@ -64,10 +157,43 @@ export const OnboardingScreen = observer(() => {
         style={styles.gradient}
         start={{x: 0, y: 0}}
         end={{x: 1, y: 1}}>
+        
+        {/* Render animated 3D Orbital Background */}
+        <OrbitalBackground />
+
         <View style={styles.content}>
           <Text style={styles.icon}>{slide.icon}</Text>
           <Text style={styles.title}>{slide.title}</Text>
-          <Text style={styles.description}>{slide.description}</Text>
+          
+          {!slide.isSecuritySlide ? (
+            <Text style={styles.description}>{slide.description}</Text>
+          ) : (
+            <View style={styles.securityConfigBox}>
+              <View style={styles.configRow}>
+                <Text style={styles.configLabel}>Enable Fingerprint Biometrics</Text>
+                <Switch
+                  value={useBio}
+                  onValueChange={setUseBio}
+                  trackColor={{false: '#444', true: '#0072ff'}}
+                  thumbColor={'#fff'}
+                />
+              </View>
+              
+              <View style={styles.passcodeBox}>
+                <Text style={styles.configLabel}>Optional Numeric Passcode (min 4 digits)</Text>
+                <TextInput
+                  secureTextEntry
+                  keyboardType="numeric"
+                  maxLength={8}
+                  placeholder="Set Passcode"
+                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  value={passcode}
+                  onChangeText={setPasscode}
+                  style={styles.passcodeInput}
+                />
+              </View>
+            </View>
+          )}
         </View>
       </LinearGradient>
 
@@ -110,8 +236,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 40,
   },
+  orbitContainer: {
+    position: 'absolute',
+    width: width * 1.2,
+    height: width * 1.2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    opacity: 0.25,
+  },
+  orbitRing: {
+    position: 'absolute',
+    borderRadius: (width * 1.2) / 2,
+    borderWidth: 2,
+    shadowColor: '#0072ff',
+    shadowOffset: {width: 0, height: 0},
+    shadowOpacity: 0.6,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  ring1: {
+    width: '100%',
+    height: '100%',
+    borderColor: 'rgba(0, 114, 255, 0.6)',
+  },
+  ring2: {
+    width: '80%',
+    height: '80%',
+    borderColor: 'rgba(0, 255, 136, 0.4)',
+  },
+  ring3: {
+    width: '60%',
+    height: '60%',
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
   content: {
     alignItems: 'center',
+    width: '100%',
+    zIndex: 10,
   },
   icon: {
     fontSize: 80,
@@ -131,6 +292,44 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 28,
   },
+  securityConfigBox: {
+    width: '100%',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    marginTop: 10,
+  },
+  configRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    width: '100%',
+  },
+  configLabel: {
+    fontSize: 14,
+    color: '#fff',
+    fontWeight: '600',
+    flex: 1,
+    paddingRight: 10,
+  },
+  passcodeBox: {
+    width: '100%',
+  },
+  passcodeInput: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    color: '#fff',
+    padding: 12,
+    borderRadius: 8,
+    textAlign: 'center',
+    fontSize: 18,
+    letterSpacing: 4,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
   footer: {
     position: 'absolute',
     bottom: 50,
@@ -138,6 +337,7 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     paddingHorizontal: 40,
+    zIndex: 20,
   },
   pagination: {
     flexDirection: 'row',

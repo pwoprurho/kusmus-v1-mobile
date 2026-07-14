@@ -31,8 +31,10 @@ import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {L10nContext} from '../../utils';
 
-const GithubButtonIcon = ({color}: {color: string}) => (
-  <GithubIcon stroke={color} />
+import MIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+
+const WebButtonIcon = ({color}: {color: string}) => (
+  <MIcon name="web" size={20} color={color} />
 );
 
 const ChevronRightButtonIcon = ({color}: {color: string}) => (
@@ -174,8 +176,8 @@ export const AboutScreen: React.FC = observer(() => {
                 Linking.openURL('https://kusmus.org/about')
               }
               style={styles.actionButton}
-              icon={GithubButtonIcon}>
-              {l10n.about.githubButton}
+              icon={WebButtonIcon}>
+              Partner with us
             </Button>
             <Text style={styles.orText}>{l10n.about.orBy}</Text>
             <Button

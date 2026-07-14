@@ -58,6 +58,8 @@ class KusmusStore {
 
   // Sovereignty Settings
   allowMobileDataSync: boolean = false;
+  useBiometrics: boolean = false;
+  appPasscode: string | null = null;
 
   // Skills
   installedSkills: string[] = [];
@@ -72,6 +74,8 @@ class KusmusStore {
         'hasCompletedOnboarding',
         'installedSkills',
         'allowMobileDataSync',
+        'useBiometrics',
+        'appPasscode',
       ],
       storage: AsyncStorage,
     });
@@ -130,6 +134,18 @@ class KusmusStore {
   setMobileDataSync(value: boolean) {
     runInAction(() => {
       this.allowMobileDataSync = value;
+    });
+  }
+
+  setUseBiometrics(value: boolean) {
+    runInAction(() => {
+      this.useBiometrics = value;
+    });
+  }
+
+  setAppPasscode(value: string | null) {
+    runInAction(() => {
+      this.appPasscode = value;
     });
   }
 

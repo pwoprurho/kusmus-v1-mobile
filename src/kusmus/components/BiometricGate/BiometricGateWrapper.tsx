@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StatusBar,
+  TextInput,
 } from 'react-native';
 import {observer} from 'mobx-react';
 import {biometricGate} from '../../services/BiometricGate';
@@ -47,18 +48,39 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
     // Initial check and auto-auth
     const init = async () => {
       await biometricGate.initialize();
-      if (biometricGate.isSupported) {
+      
+      // If biometrics and passcode are both disabled, bypass authentication automatically
+      if (!kusmusStore.useBiometrics && !kusmusStore.appPasscode) {
+        kusmusStore.setAuthenticated(true);
+        return;
+      }
+
+      if (kusmusStore.useBiometrics && biometricGate.isSupported) {
         handleAuthenticate();
+      } else if (!kusmusStore.useBiometrics && kusmusStore.appPasscode) {
+        // Just wait for user to enter passcode
       } else {
-        // Fallback for devices without biometrics in dev/bypass mode
-        // In production, you might want to require a passcode
         kusmusStore.setAuthenticated(true);
       }
     };
     init();
   }, []);
 
-  if (kusmusStore.isAuthenticated) {
+  // Passcode entry state
+  const [enteredPasscode, setEnteredPasscode] = useState('');
+  const [passcodeError, setPasscodeError] = useState(false);
+
+  const handlePasscodeSubmit = () => {
+    if (enteredPasscode === kusmusStore.appPasscode) {
+      setPasscodeError(false);
+      kusmusStore.setAuthenticated(true);
+    } else {
+      setPasscodeError(true);
+      setEnteredPasscode('');
+    }
+  };
+
+  if (kusmusStore.isAuthenticated || (!kusmusStore.useBiometrics && !kusmusStore.appPasscode)) {
     return <>{children}</>;
   }
 
@@ -75,9 +97,46 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
         <View style={styles.statusBox}>
           <Text style={styles.title}>System Locked</Text>
           <Text style={styles.subtitle}>
-            Biometric verification required to access sovereign intelligence.
+            {kusmusStore.useBiometrics 
+              ? 'Biometric verification required to access sovereign intelligence.'
+              : 'Enter passcode to access sovereign intelligence.'}
           </Text>
         </View>
+
+        {kusmusStore.appPasscode && (
+          <View style={{width: '100%', marginBottom: 20}}>
+            <TextInput
+              secureTextEntry
+              keyboardType="numeric"
+              maxLength={8}
+              placeholder="Enter Passcode"
+              placeholderTextColor={TEXT.tertiary}
+              value={enteredPasscode}
+              onChangeText={(text) => {
+                setEnteredPasscode(text);
+                if (text.length >= 4 && text === kusmusStore.appPasscode) {
+                  kusmusStore.setAuthenticated(true);
+                }
+              }}
+              style={{
+                backgroundColor: ONYX.darkGrey,
+                color: TEXT.primary,
+                padding: 16,
+                borderRadius: RADIUS.md,
+                textAlign: 'center',
+                fontSize: 20,
+                letterSpacing: 8,
+                borderWidth: 1,
+                borderColor: passcodeError ? '#FF1744' : 'transparent',
+              }}
+            />
+            {passcodeError && (
+              <Text style={{color: '#FF1744', fontSize: 12, textAlign: 'center', marginTop: 4}}>
+                Incorrect passcode. Try again.
+              </Text>
+            )}
+          </View>
+        )}
 
         {authError && (
           <View style={styles.errorBox}>
@@ -85,21 +144,23 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
           </View>
         )}
 
-        <TouchableOpacity
-          style={[
-            styles.authButton,
-            isAuthenticating && styles.authButtonDisabled,
-          ]}
-          onPress={handleAuthenticate}
-          disabled={isAuthenticating}>
-          {isAuthenticating ? (
-            <ActivityIndicator color={ONYX.black} />
-          ) : (
-            <Text style={styles.authButtonText}>
-              UNLOCK WITH {biometricGate.getDisplayName().toUpperCase()}
-            </Text>
-          )}
-        </TouchableOpacity>
+        {kusmusStore.useBiometrics && biometricGate.isSupported && (
+          <TouchableOpacity
+            style={[
+              styles.authButton,
+              isAuthenticating && styles.authButtonDisabled,
+            ]}
+            onPress={handleAuthenticate}
+            disabled={isAuthenticating}>
+            {isAuthenticating ? (
+              <ActivityIndicator color={ONYX.black} />
+            ) : (
+              <Text style={styles.authButtonText}>
+                UNLOCK WITH {biometricGate.getDisplayName().toUpperCase()}
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
 
         <Text style={styles.footerText}>
           SECURE ENCLAVE ACTIVE • AES-256 ENCRYPTED
