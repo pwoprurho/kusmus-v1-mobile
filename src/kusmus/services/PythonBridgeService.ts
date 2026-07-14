@@ -62,7 +62,7 @@ class PythonBridgeService {
     code: string,
     params: any = {},
   ): Promise<PythonExecutionResult> {
-    // Attempt local native execution first if the module is loaded
+    // Force local native execution only
     if (NativePythonModule && NativePythonModule.runPythonCode) {
       try {
         console.log('[PythonBridge] Running dynamic code locally via Chaquopy/Apple Support...');
@@ -73,40 +73,20 @@ class PythonBridgeService {
           data: result,
         };
       } catch (localError: any) {
-        console.warn('[PythonBridge] Local on-device execution failed, trying remote server fallback:', localError.message);
+        console.warn('[PythonBridge] Local on-device execution failed:', localError.message);
+        return {
+          success: false,
+          skill_id: 'dynamic_code',
+          error: `Local execution error: ${localError.message}`,
+        };
       }
     }
 
-    const serverUrl = intelligenceStore.serverUrl;
-    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
-
-    console.log(`[PythonBridge] Executing dynamic code on remote server ${serverUrl}...`);
-
-    try {
-      const response = await axios.post(
-        `${serverUrl}/sovereign/execute-dynamic-skill`,
-        {
-          code: code,
-          params: params,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          timeout: 30000, // Longer timeout for dynamic code
-        },
-      );
-
-      return response.data;
-    } catch (error: any) {
-      console.warn(`[PythonBridge] Dynamic execution failed:`, error.message);
-      return {
-        success: false,
-        skill_id: 'dynamic_code',
-        error: error.response?.data?.error || error.message,
-      };
-    }
+    return {
+      success: false,
+      skill_id: 'dynamic_code',
+      error: 'NativePythonModule is not available on this device.',
+    };
   }
   /**
    * Fetch all installed/available Python modules on the system.

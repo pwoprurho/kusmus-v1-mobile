@@ -312,6 +312,14 @@ export const DashboardScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const health = kusmusStore.systemHealth;
 
+  React.useEffect(() => {
+    brainHubStore.refreshStorage();
+    const interval = setInterval(() => {
+      brainHubStore.refreshStorage();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <View style={[styles.screen, {paddingTop: insets.top}]}>
       <LinearGradient

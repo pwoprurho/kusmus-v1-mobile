@@ -15,6 +15,7 @@ import {
   ELITE_BUDGET_BYTES,
 } from '../models/dispatcherModel';
 import {Model} from '../../utils/types';
+import {getStorageSnapshot, StorageSnapshot} from '../utils/storageCalculator';
 
 // ─── Types ───────────────────────────────────────────────
 
@@ -65,6 +66,9 @@ class BrainHubStore {
 
   // KUSMUS Storage Ceiling in GB (persisted)
   storageCeilingGB: number = 10;
+
+  // Live storage snapshot
+  storageSnapshot: StorageSnapshot | null = null;
 
   constructor() {
     makeAutoObservable(this, {
@@ -153,16 +157,14 @@ class BrainHubStore {
   /** Calculate current storage budget */
   get storageBudget(): StorageBudget {
     const dispatcherSize = DISPATCHER_MODEL.size;
-    const eliteModelsSize = this.downloadedEliteModels.reduce(
-      (sum, m) => sum + m.size,
-      0,
-    );
+    const eliteModelsSize = this.storageSnapshot
+      ? this.storageSnapshot.modelsUsedBytes
+      : this.downloadedEliteModels.reduce((sum, m) => sum + m.size, 0);
     const used = dispatcherSize + eliteModelsSize;
     const ceilingBytes = this.storageCeilingGB * 1024 * 1024 * 1024;
-    const available =
-      ceilingBytes -
-      used -
-      STORAGE_BUDGET.APP_RESERVED_BYTES;
+    const available = this.storageSnapshot
+      ? this.storageSnapshot.deviceFreeBytes
+      : Math.max(0, ceilingBytes - used - STORAGE_BUDGET.APP_RESERVED_BYTES);
 
     return {
       totalCeiling: ceilingBytes,
@@ -170,7 +172,9 @@ class BrainHubStore {
       available: Math.max(0, available),
       dispatcherSize,
       eliteModelsSize,
-      percentUsed: (used / ceilingBytes) * 100,
+      percentUsed: this.storageSnapshot
+        ? Math.min(100, (used / ceilingBytes) * 100)
+        : (used / ceilingBytes) * 100,
     };
   }
 
@@ -330,6 +334,17 @@ class BrainHubStore {
     runInAction(() => {
       this.storageCeilingGB = gb;
     });
+  }
+
+  async refreshStorage() {
+    try {
+      const snapshot = await getStorageSnapshot();
+      runInAction(() => {
+        this.storageSnapshot = snapshot;
+      });
+    } catch (e) {
+      console.warn('[BrainHubStore] Failed to refresh storage snapshot:', e);
+    }
   }
 }
 

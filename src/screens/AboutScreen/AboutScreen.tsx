@@ -13,6 +13,9 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {Text, Button, SegmentedButtons} from 'react-native-paper';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BuildInfo} from 'llama.rn';
+import {observer} from 'mobx-react';
+import {brainHubStore} from '../../kusmus/store/BrainHubStore';
+import {formatBytes} from '../../kusmus/utils/storageCalculator';
 
 import {submitFeedback} from '../../api/feedback';
 
@@ -36,7 +39,7 @@ const ChevronRightButtonIcon = ({color}: {color: string}) => (
   <ChevronRightIcon stroke={color} />
 );
 
-export const AboutScreen: React.FC = () => {
+export const AboutScreen: React.FC = observer(() => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const styles = createStyles(theme, insets);
@@ -131,6 +134,31 @@ export const AboutScreen: React.FC = () => {
               <Text style={styles.llamaBuildText}>
                 llama.cpp {BuildInfo.number} ({BuildInfo.commit.substring(0, 7)}
                 )
+              </Text>
+            </View>
+          </View>
+
+          {/* KUSMUS Sovereign Status Section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Sovereign Environment</Text>
+            <View style={{marginTop: 8, gap: 6}}>
+              <Text variant="bodyMedium">
+                • <Text style={{fontWeight: 'bold'}}>Runtime:</Text> Local On-Device Python (Chaquopy)
+              </Text>
+              <Text variant="bodyMedium">
+                • <Text style={{fontWeight: 'bold'}}>Offline Status:</Text> Network Sandbox Enabled
+              </Text>
+              <Text variant="bodyMedium">
+                • <Text style={{fontWeight: 'bold'}}>Model Storage Space:</Text> {
+                  formatBytes(brainHubStore.storageBudget.used)
+                } / {
+                  formatBytes(brainHubStore.storageBudget.totalCeiling)
+                } ({brainHubStore.storageBudget.percentUsed.toFixed(0)}% quota)
+              </Text>
+              <Text variant="bodyMedium">
+                • <Text style={{fontWeight: 'bold'}}>Local Specialists:</Text> {
+                  brainHubStore.downloadedEliteModels.length
+                } of 7 modules active
               </Text>
             </View>
           </View>
@@ -267,4 +295,4 @@ export const AboutScreen: React.FC = () => {
       </Sheet>
     </SafeAreaView>
   );
-};
+});
