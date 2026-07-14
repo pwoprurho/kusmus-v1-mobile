@@ -23,29 +23,46 @@ export async function getStorageSnapshot(): Promise<StorageSnapshot> {
   const freeSpace = await RNFS.getFSInfo();
   const docPath = RNFS.DocumentDirectoryPath;
 
-  // Calculate total model storage used
+  // Calculate total model storage used (internal and external directories)
   let modelsUsedBytes = 0;
-  const modelsDir = `${docPath}/models`;
-  try {
-    const exists = await RNFS.exists(modelsDir);
-    if (exists) {
-      const items = await RNFS.readDir(modelsDir);
-      for (const item of items) {
-        if (item.isFile()) {
-          modelsUsedBytes += item.size;
-        } else if (item.isDirectory()) {
-          // Recursively sum subdirectories
-          const subItems = await RNFS.readDir(item.path);
-          for (const sub of subItems) {
-            if (sub.isFile()) {
-              modelsUsedBytes += sub.size;
-            }
+  const dirsToScan = [
+    `${RNFS.DocumentDirectoryPath}/models`,
+    ...(RNFS.ExternalDirectoryPath ? [`${RNFS.ExternalDirectoryPath}/models`] : [])
+  ];
+
+  for (const modelsDir of dirsToScan) {
+    try {
+      const exists = await RNFS.exists(modelsDir);
+      if (exists) {
+        const items = await RNFS.readDir(modelsDir);
+        for (const item of items) {
+          if (item.isFile()) {
+            modelsUsedBytes += item.size;
+          } else if (item.isDirectory()) {
+            // Recursively sum subdirectories up to 2 levels deep
+            try {
+              const subItems = await RNFS.readDir(item.path);
+              for (const sub of subItems) {
+                if (sub.isFile()) {
+                  modelsUsedBytes += sub.size;
+                } else if (sub.isDirectory()) {
+                  try {
+                    const nestedItems = await RNFS.readDir(sub.path);
+                    for (const nested of nestedItems) {
+                      if (nested.isFile()) {
+                        modelsUsedBytes += nested.size;
+                      }
+                    }
+                  } catch (e) {}
+                }
+              }
+            } catch (e) {}
           }
         }
       }
+    } catch (e) {
+      console.warn('[StorageCalc] Error reading models dir:', modelsDir, e);
     }
-  } catch (e) {
-    console.warn('[StorageCalc] Error reading models dir:', e);
   }
 
   const appUsedBytes = modelsUsedBytes + STORAGE_BUDGET.APP_RESERVED_BYTES;

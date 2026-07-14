@@ -1,16 +1,16 @@
 import React from 'react';
-import {Alert, Linking, Platform} from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import {
   render as baseRender,
   fireEvent,
   act,
 } from '../../../../jest/test-utils';
-import {AboutScreen} from '../AboutScreen';
-import {submitFeedback} from '../../../api/feedback';
-import {l10n} from '../../../locales';
+import { AboutScreen } from '../AboutScreen';
+import { submitFeedback } from '../../../api/feedback';
+import { l10n } from '../../../locales';
 
 const render = (ui: React.ReactElement, options: any = {}) =>
-  baseRender(ui, {withBottomSheetProvider: true, ...options});
+  baseRender(ui, { withBottomSheetProvider: true, ...options });
 
 // Mock DeviceInfo
 jest.mock('react-native-device-info', () => ({
@@ -40,7 +40,7 @@ describe('AboutScreen', () => {
   });
 
   it('renders correctly', () => {
-    const {getByText} = render(<AboutScreen />);
+    const { getByText } = render(<AboutScreen />);
 
     expect(getByText('Kusmus')).toBeTruthy();
     expect(getByText('v1.0.0 (100)')).toBeTruthy();
@@ -49,7 +49,7 @@ describe('AboutScreen', () => {
   });
 
   it('copies version to clipboard when version button is pressed', () => {
-    const {getByText} = render(<AboutScreen />);
+    const { getByText } = render(<AboutScreen />);
 
     fireEvent.press(getByText('v1.0.0 (100)'));
 
@@ -60,9 +60,9 @@ describe('AboutScreen', () => {
   });
 
   it('opens GitHub URL when GitHub button is pressed', () => {
-    const {getByText} = render(<AboutScreen />);
+    const { getByText } = render(<AboutScreen />);
 
-    fireEvent.press(getByText('Star on GitHub'));
+    fireEvent.press(getByText('Partner with Kusmus'));
 
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://kusmus.org/about',
@@ -70,7 +70,7 @@ describe('AboutScreen', () => {
   });
 
   it('opens feedback form when share thoughts button is pressed', async () => {
-    const {getByText, findByText} = render(<AboutScreen />);
+    const { getByText, findByText } = render(<AboutScreen />);
 
     fireEvent.press(getByText(l10n.en.feedback.shareThoughtsButton));
 
@@ -87,7 +87,7 @@ describe('AboutScreen', () => {
   });
 
   it('submits feedback successfully', async () => {
-    const {findByText, getByText, findByPlaceholderText} = render(
+    const { findByText, getByText, findByPlaceholderText } = render(
       <AboutScreen />,
     );
 
@@ -134,7 +134,7 @@ describe('AboutScreen', () => {
   });
 
   it('shows validation error when submitting empty feedback', async () => {
-    const {getByText, findByText} = render(<AboutScreen />);
+    const { getByText, findByText } = render(<AboutScreen />);
 
     // Open feedback form
     fireEvent.press(getByText(l10n.en.feedback.shareThoughtsButton));
@@ -154,7 +154,7 @@ describe('AboutScreen', () => {
   it('handles feedback submission error', async () => {
     (submitFeedback as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
 
-    const {getByText, findByText, findByPlaceholderText} = render(
+    const { getByText, findByText, findByPlaceholderText } = render(
       <AboutScreen />,
     );
 

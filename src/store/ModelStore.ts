@@ -271,20 +271,18 @@ class ModelStore {
   private async initializeThreadCount() {
     try {
       const cores = await getCpuCoreCount();
+      // Cap max_threads to 4 for Unisoc T606 to prevent throttling on A55 cores
+      const recommendedMax = Math.min(4, cores);
       runInAction(() => {
-        this.max_threads = cores;
+        this.max_threads = recommendedMax;
       });
 
-      // Only set recommended thread count on first launch.
-      // After hydration, this.version is set if the store was previously persisted.
-      // On fresh install, this.version is undefined (default).
       const isFirstLaunch = this.version === undefined;
       if (isFirstLaunch) {
-        const threads = await getRecommendedThreadCount();
         runInAction(() => {
           this.contextInitParams = {
             ...this.contextInitParams,
-            n_threads: threads,
+            n_threads: recommendedMax,
           };
         });
       }
@@ -838,8 +836,22 @@ class ModelStore {
 
       // New path structure includes repository name
       const newPath = `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`;
+      
+      // External path structure (shared storage)
+      const externalPath = RNFS.ExternalDirectoryPath 
+        ? `${RNFS.ExternalDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`
+        : '';
 
-      // Check if file exists at very old path first (for backwards compatibility)
+      // Check external path first (where ADB pushes files when SD card is absent)
+      try {
+        if (externalPath && await RNFS.exists(externalPath)) {
+          return externalPath;
+        }
+      } catch (err) {
+        console.log('Error checking external preset path:', err);
+      }
+
+      // Check if file exists at very old path first
       try {
         if (await RNFS.exists(veryOldPath)) {
           return veryOldPath;
@@ -848,7 +860,7 @@ class ModelStore {
         console.log('Error checking very old preset path:', err);
       }
 
-      // Check if file exists at old path (for backwards compatibility)
+      // Check if file exists at old path
       try {
         if (await RNFS.exists(oldPath)) {
           return oldPath;

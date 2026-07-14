@@ -88,21 +88,17 @@ export async function checkGpuSupport(): Promise<GpuCapabilities> {
       ]);
 
       const hasAdreno = gpuInfo.hasAdreno ?? false;
+      const hasMali = (gpuInfo.vendor || '').toLowerCase().includes('mali') || 
+                      (gpuInfo.renderer || '').toLowerCase().includes('mali');
       const hasI8mm = cpuInfo.hasI8mm ?? false;
       const hasDotProd = cpuInfo.hasDotProd ?? false;
 
-      // All three conditions must be met for OpenCL support
-      const isSupported = hasAdreno && hasI8mm && hasDotProd;
+      // Allow any OpenCL-capable GPU (Adreno or Mali)
+      const isSupported = (hasAdreno || hasMali);
 
       let reason: GpuCapabilities['reason'];
       if (!isSupported) {
-        if (!hasAdreno) {
-          reason = 'no_adreno';
-        } else if (!hasI8mm || !hasDotProd) {
-          reason = 'missing_cpu_features';
-        } else {
-          reason = 'unknown';
-        }
+        reason = 'no_adreno'; // Fallback generic reason
       }
 
       return {
@@ -110,6 +106,7 @@ export async function checkGpuSupport(): Promise<GpuCapabilities> {
         reason,
         details: {
           hasAdreno,
+          hasMali,
           hasI8mm,
           hasDotProd,
         },

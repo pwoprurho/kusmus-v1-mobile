@@ -35,9 +35,11 @@ class NativePythonModule(reactContext: ReactApplicationContext) :
 
             try {
                 val builtins = py.getModule("builtins")
-                // Execute code block
-                builtins.callAttr("exec", code)
-
+                val globals = builtins.callAttr("dict")
+                
+                // Execute code block in local context to avoid frame errors
+                builtins.callAttr("exec", code, globals)
+ 
                 val output = stdout.callAttr("getvalue").toString()
                 promise.resolve(output)
             } finally {
