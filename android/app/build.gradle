@@ -127,9 +127,10 @@ android {
                 install "requests"
                 install "beautifulsoup4"
                 install "urllib3"
-                install "google-search-results"
                 install "requests-html"
                 install "duckduckgo-search"
+                install "google-search-py"
+                install "google-search"
 
 
                 // PDF handling (PDF-to-audiobook, report generation)

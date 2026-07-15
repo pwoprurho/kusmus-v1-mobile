@@ -1,9 +1,5 @@
 // SOVEREIGN OVERRIDE: Force all modules and libraries to use SDK 35
-// Additionally redirect all build outputs to D: drive due to low space on C:
 subprojects {
-    // Override the build directory to D: drive
-    buildDir = "D:/pocketpal-builds/${rootProject.name}/${project.name}"
-
     afterEvaluate { project ->
         if (project.hasProperty('android')) {
             project.android {

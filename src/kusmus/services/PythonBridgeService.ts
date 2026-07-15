@@ -71,7 +71,7 @@ import sys
 common_modules = [
     'sys', 'os', 'math', 'time', 'json', 're', 'urllib',
     'numpy', 'matplotlib', 'Pillow', 'scipy', 'pandas', 'tabulate', 'networkx',
-    'requests', 'beautifulsoup4', 'duckduckgo-search', 'pdfplumber', 'reportlab',
+    'requests', 'beautifulsoup4', 'duckduckgo_search', 'googlesearch', 'pdfplumber', 'reportlab',
     'openpyxl', 'docx', 'xlrd', 'pptx', 'chardet', 'markdown'
 ]
 available = []
