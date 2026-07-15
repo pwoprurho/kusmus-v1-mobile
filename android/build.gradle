@@ -1,5 +1,9 @@
 // SOVEREIGN OVERRIDE: Force all modules and libraries to use SDK 35
+// Additionally redirect all build outputs to D: drive due to low space on C:
 subprojects {
+    // Override the build directory to D: drive
+    buildDir = "D:/pocketpal-builds/${rootProject.name}/${project.name}"
+
     afterEvaluate { project ->
         if (project.hasProperty('android')) {
             project.android {
@@ -60,6 +64,13 @@ allprojects {
     project.plugins.withType(com.android.build.gradle.BasePlugin) {
         project.android {
             ndkVersion "27.3.13750724"
+            defaultConfig {
+                externalNativeBuild {
+                    cmake {
+                        arguments "-DANDROID_LD=lld", "-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld", "-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld"
+                    }
+                }
+            }
         }
     }
 }

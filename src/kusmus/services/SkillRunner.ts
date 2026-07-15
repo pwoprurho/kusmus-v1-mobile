@@ -33,26 +33,6 @@ class SkillRunner {
       };
     }
 
-    // Native Intents have been migrated to autonomous Python scripts via jnius
-
-    // 1b. Dynamic Python Interpreter (AI writing its own code)
-    if (skillName === 'python_interpreter') {
-      const code = params.code;
-      if (!code)
-        return {success: false, error: 'No code provided for interpreter.'};
-
-      const result = await pythonBridgeService.executeDynamicPython(
-        code,
-        params.params,
-      );
-      return {
-        success: result.success,
-        data: result.data,
-        error: result.error,
-        actionTaken: 'python_interpreter',
-      };
-    }
-
     if (skillName === 'linguistic_learning') {
       const {language, batch_size = 10} = params;
       if (!language)
@@ -112,14 +92,12 @@ class SkillRunner {
   ): Promise<SkillResult> {
     const skill = getSkillById(id);
 
-    // If the skill has a Python source, route it via the bridge
+    // Remote Python execution has been disabled immediately.
     if (skill && skill.source.endsWith('.py')) {
-      const result = await pythonBridgeService.executeRemoteSkill(id, params);
+      console.warn(`[SkillRunner] Remote skill execution for '${id}' has been disabled.`);
       return {
-        success: result.success,
-        data: result.data,
-        error: result.error,
-        actionTaken: id,
+        success: false,
+        error: `Remote execution of skill '${id}' is disabled.`,
       };
     }
 

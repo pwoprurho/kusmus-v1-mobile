@@ -1,0 +1,63 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: # Allows manual trigger
+
+jobs:
+  build:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'zulu'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Set up Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          ndk: '27.3.13750724'
+
+      - name: Install dependencies
+        run: |
+          yarn install --frozen-lockfile
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build Release APK
+        working-directory: android
+        env:
+          # In the future, release signing keys can be configured here via secrets
+          APP_RELEASE_STORE_PASSWORD: ""
+          APP_RELEASE_KEY_PASSWORD: ""
+        run: |
+          # Make gradlew executable
+          chmod +x gradlew
+          # Build release APK using multiple cores (default parallel settings)
+          ./gradlew assembleRelease --no-daemon --max-workers=4
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kusmus-AI-Release-APK
+          path: android/app/build/outputs/apk/release/Kusmus-AI.apk
+          if-no-files-found: error

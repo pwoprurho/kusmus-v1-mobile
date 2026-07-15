@@ -1,6 +1,10 @@
 /**
  * KUSMUS V1.0 — Hive Store
  * Manages the Federated Hive (GSP Protocol) state.
+ *
+ * ⚠️ SIMULATION: All federated learning logic in V1.0 is simulated.
+ * No real gradient/weight exchange occurs. The sync flow is a UI
+ * demonstration of the intended architecture.
  */
 import {makeAutoObservable, runInAction} from 'mobx';
 import {makePersistable} from 'mobx-persist-store';
@@ -98,9 +102,10 @@ class HiveStore {
         this.syncStatus = 'syncing';
       });
 
-      // Step 2: Weight Exchange
-      // We simulate a local gradient package for V1.0
-      const localGradients = {delta: 'sim_weights_v1.0'};
+      // SIMULATION STUB — V1.0
+      // In production, localGradients would be a Tensor or LoRA weight delta.
+      // For V1.0, we send a placeholder metadata package to validate the API contract.
+      const localGradients = {delta: 'sim_weights_v1.0', simulated: true};
       const result = await federatedClient.syncWeights(
         'local-node-primary',
         localGradients,

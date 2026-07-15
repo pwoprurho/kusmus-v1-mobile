@@ -18,41 +18,14 @@ class PythonBridgeService {
    */
   async executeRemoteSkill(
     skillId: string,
-    params: any,
+    _params: any,
   ): Promise<PythonExecutionResult> {
-    const serverUrl = intelligenceStore.serverUrl;
-
-    // In KUSMUS V1.0, we use the Sovereign API Key for authentication
-    // This key is typically stored in BrainHubStore or SecureStorage
-    const apiKey = Config.KUSMUS_API_KEY || 'sk-kusmus-demo-key';
-
-    console.log(`[PythonBridge] Calling ${skillId} on ${serverUrl}...`);
-
-    try {
-      const response = await axios.post(
-        `${serverUrl}/sovereign/execute-skill`,
-        {
-          skill_id: skillId,
-          params: params,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          timeout: 15000,
-        },
-      );
-
-      return response.data;
-    } catch (error: any) {
-      console.warn(`[PythonBridge] Skill ${skillId} failed:`, error.message);
-      return {
-        success: false,
-        skill_id: skillId,
-        error: error.response?.data?.error || error.message,
-      };
-    }
+    console.error(`[PythonBridge] Remote skill execution for '${skillId}' is disabled.`);
+    return {
+      success: false,
+      skill_id: skillId,
+      error: `Remote execution of skill '${skillId}' has been disabled for safety.`,
+    };
   }
 
   /**
@@ -94,8 +67,13 @@ class PythonBridgeService {
   async fetchInstalledPackages(): Promise<string[]> {
     const code = `
 import sys
-# Return list of standard builtins and common third-party modules
-common_modules = ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf', 'numpy', 'urllib']
+# Return list of standard builtins and pip modules configured in build.gradle
+common_modules = [
+    'sys', 'os', 'math', 'time', 'json', 're', 'urllib',
+    'numpy', 'matplotlib', 'Pillow', 'scipy', 'pandas', 'tabulate', 'networkx',
+    'requests', 'beautifulsoup4', 'duckduckgo-search', 'pdfplumber', 'reportlab',
+    'openpyxl', 'docx', 'xlrd', 'pptx', 'chardet', 'markdown'
+]
 available = []
 for m in common_modules:
     try:
@@ -124,7 +102,7 @@ print(",".join(available))
     } catch (e) {
       console.warn('[PythonBridge] Failed to fetch packages:', e);
     }
-    return ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf'];
+    return ['sys', 'os', 'math', 'time', 'json', 're', 'numpy', 'urllib'];
   }
 }
 

@@ -2,13 +2,19 @@
  * KUSMUS V1.0 — Ruflo Swarm Orchestrator
  * Manages specialized sub-agents and federation identity.
  * Integration: 'ruvnet/ruflo'
+ *
+ * ⚠️ SIMULATION: This orchestrator is a V1.0 architecture preview.
+ * No real peer-to-peer communication, agent dispatch, or cryptographic
+ * identity management occurs. Agent identities use placeholder IDs,
+ * not real Ed25519 keys.
  */
 
 export type AgentRole = 'Brand' | 'Finance' | 'Technical' | 'General';
 
 export interface AgentIdentity {
   role: AgentRole;
-  pubKey: string; // Ed25519
+  /** Placeholder ID — NOT a real Ed25519 key. V1.0 simulation only. */
+  pubKey: string;
   trajectory: string[];
 }
 
@@ -25,7 +31,9 @@ class RufloOrchestrator {
     roles.forEach(role => {
       this.identities.set(role, {
         role,
-        pubKey: `ed25519_${Math.random().toString(36).substring(7)}`,
+        // Placeholder ID for V1.0 simulation — NOT cryptographically secure.
+        // TODO: Replace with real Ed25519 key pair generation (e.g. tweetnacl).
+        pubKey: `simulated_${role.toLowerCase()}_${Date.now()}`,
         trajectory: [],
       });
     });
@@ -53,20 +61,22 @@ class RufloOrchestrator {
       return null;
     }
 
-    // In a real swarm, this would call a p2p worker or a local LLM instance
+    // SIMULATION STUB — V1.0
+    // In a real swarm, this would dispatch to a p2p worker or a dedicated LLM instance.
+    console.warn(`[Ruflo] dispatchTask() is a V1.0 stub. No real agent execution occurs.`);
     return {
       agent: role,
-      status: 'assigned',
+      status: 'simulated',
       id: identity?.pubKey,
     };
   }
 
   /**
-   * Secure peer-to-peer "Hive" communication.
+   * SIMULATION STUB — V1.0
+   * Secure peer-to-peer "Hive" communication. Not yet implemented.
    */
-  async broadcastToHive(message: any): Promise<void> {
-    console.log('[Ruflo] Broadcasting to Hive mesh...', message);
-    // Peer-to-peer federation logic
+  async broadcastToHive(_message: any): Promise<void> {
+    console.warn('[Ruflo] broadcastToHive() is a V1.0 stub. No p2p transmission occurred.');
   }
 
   private triggerCircuitBreaker(reason: string) {

@@ -88,11 +88,6 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "org.kusmus"
-    sourceSets {
-        main {
-            assets.srcDirs += ["D:/models"]
-        }
-    }
     aaptOptions {
         noCompress "gguf"
         ignoreAssetsPattern "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
@@ -100,9 +95,6 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging = true
-        }
-        resources {
-            excludes += ['**/gemma-4-E2B-it-Q4_K_M.gguf', '**/gemma-4*']
         }
     }
     defaultConfig {

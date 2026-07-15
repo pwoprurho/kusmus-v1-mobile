@@ -236,17 +236,20 @@ class NativeIntentService {
     return Linking.openSettings().then(() => true).catch(() => false);
   }
 
+  /**
+   * SIMULATION STUB — V1.0
+   * Satellite burst communication is not yet implemented.
+   * This method logs the intent but performs no real transmission.
+   * TODO: Integrate with a real satellite modem SDK (e.g. Iridium, Globalstar).
+   */
   private async burstSatelliteData(
-    data: string,
+    _data: string,
     priority: number = 1,
   ): Promise<boolean> {
-    console.log(
-      `[NativeIntent] 🛰️ SATELLITE BURST INITIATED (Priority: ${priority})`,
+    console.warn(
+      `[NativeIntent] ⚠️ SATELLITE BURST is a V1.0 simulation stub (Priority: ${priority}). No data was transmitted.`,
     );
-    console.log(
-      `[NativeIntent] Encrypting & transmitting: ${data.substring(0, 50)}...`,
-    );
-    return new Promise(resolve => setTimeout(() => resolve(true), 2000));
+    return false;
   }
 
   private async safeOpen(url: string): Promise<boolean> {
