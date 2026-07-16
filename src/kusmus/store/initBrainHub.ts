@@ -1,11 +1,50 @@
 import {runInAction} from 'mobx';
 import {modelStore} from '../../store';
 import {brainHubStore} from './BrainHubStore';
-import {ELITE_7_MODELS} from '../models/elite7Models';
+import {ELITE_7_MODELS, KusmusModel} from '../models/elite7Models';
 import {DISPATCHER_MODEL} from '../models/dispatcherModel';
 
 import {Platform} from 'react-native';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+
+/**
+ * Scans the shared Android Download folder for pre-pushed models and copies them into the secure sandbox.
+ */
+async function checkExternalDownloadFolder(
+  assetName: string,
+  model: KusmusModel,
+) {
+  try {
+    const targetPath = await modelStore.getModelFullPath(model);
+    const targetDir = targetPath.substring(0, targetPath.lastIndexOf('/'));
+    
+    // If the file is already in our app's directory, we are good
+    if (await RNFS.exists(targetPath)) {
+      return;
+    }
+
+    if (Platform.OS === 'android') {
+      // Internal Shared Download directory path
+      const externalDownloadPath = `/storage/emulated/0/Download/${assetName}`;
+      if (await RNFS.exists(externalDownloadPath)) {
+        console.log(`[BrainHub] Found pre-pushed model in downloads: ${assetName}. Importing...`);
+        await RNFS.mkdir(targetDir);
+        await RNFS.copyFile(externalDownloadPath, targetPath);
+        console.log(`[BrainHub] Import of ${assetName} complete.`);
+        
+        const storeModel = modelStore.models.find(m => m.id === model.id);
+        if (storeModel) {
+          runInAction(() => {
+            storeModel.isDownloaded = true;
+            storeModel.progress = 1;
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`[BrainHub] Failed to import external model ${assetName}:`, err);
+  }
+}
 
 /**
  * Helper to copy pre-bundled model assets from android assets or iOS main bundle to documents directory.
@@ -55,11 +94,9 @@ async function copyAssetIfAvailable(
   }
 }
 
-/**
- * Injects KUSMUS models into PocketPal's global ModelStore
- * so that they can be downloaded and managed by the native DownloadManager.
- */
 export async function initializeBrainHubWithPocketPal() {
+
+
   // Pre-download / Asset copying checks for resident and preset models
   await copyAssetIfAvailable(
     'qwen2.5-0.5b-instruct-q8_0.gguf',
@@ -102,6 +139,41 @@ export async function initializeBrainHubWithPocketPal() {
       }
     }
   });
+
+  // Scan external storage for models pushed via ADB to import them automatically
+  await checkExternalDownloadFolder(
+    'qwen2.5-0.5b-instruct-q8_0.gguf',
+    DISPATCHER_MODEL,
+  );
+
+  const gemmaModel = ELITE_7_MODELS.find(m => m.id.includes('gemma-4-E2B'));
+  if (gemmaModel) {
+    await checkExternalDownloadFolder(
+      'gemma-4-E2B-it-Q4_K_M.gguf',
+      gemmaModel,
+    );
+  }
+
+  // Sync isDownloaded flag if files exist on storage path
+  for (const model of [DISPATCHER_MODEL, ...ELITE_7_MODELS]) {
+    const targetPath = await modelStore.getModelFullPath(model);
+    if (await RNFS.exists(targetPath)) {
+      const storeModel = modelStore.models.find(m => m.id === model.id);
+      if (storeModel) {
+        runInAction(() => {
+          storeModel.isDownloaded = true;
+          storeModel.progress = 1;
+        });
+      }
+      
+      // Also ensure it is registered in brainHubStore's persistent list
+      if (model.id !== DISPATCHER_MODEL.id && !brainHubStore.downloadedModelIds.includes(model.id)) {
+        runInAction(() => {
+          brainHubStore.downloadedModelIds.push(model.id);
+        });
+      }
+    }
+  }
 
   // 3. Sync brainHubStore downloaded state with truth from modelStore
   runInAction(() => {

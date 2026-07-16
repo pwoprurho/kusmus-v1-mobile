@@ -1070,10 +1070,11 @@ class ChatSessionStore {
     let prompts: string[] = [];
     switch (role) {
       case 'executive':
+      case 'dispatcher':
         prompts = [
           "Organize my task list for today",
-          "Draft an executive email summarizing my work",
-          "What tools do we have available?"
+          "What tools do we have available?",
+          "Check system status and configuration"
         ];
         break;
       case 'speedster':
@@ -1085,9 +1086,9 @@ class ChatSessionStore {
         break;
       case 'strategist':
         prompts = [
-          "How do we optimize Python model performance?",
           "Compare On-Device vs. Remote inference",
-          "Create a deployment plan for Kusmus"
+          "Create a deployment plan for Kusmus",
+          "Analyze python project dependencies"
         ];
         break;
       case 'tutor':
@@ -1097,18 +1098,11 @@ class ChatSessionStore {
           "Solve this math equation: f(x) = x^2 - 4"
         ];
         break;
-      case 'conversational':
-        prompts = [
-          "Let's chat about decentralized intelligence",
-          "Tell me a story about a sovereign AI agent",
-          "Give me some creative brainstorming ideas"
-        ];
-        break;
       case 'analyst':
         prompts = [
           "Analyze the CSV data model",
           "Write a python script to test my database",
-          "How do I plot training loss using matplotlib?"
+          "Plot training loss using matplotlib"
         ];
         break;
       case 'vision':
@@ -1120,9 +1114,9 @@ class ChatSessionStore {
         break;
       default:
         prompts = [
-          "Explain the Sovereign Command console",
-          "Check storage health in Dashboard",
-          "Write a local Python test script"
+          "Suggest a local Python test script",
+          "Check system database settings",
+          "Write a hello-world python script"
         ];
         break;
     }

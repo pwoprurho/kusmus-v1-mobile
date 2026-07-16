@@ -35,7 +35,7 @@ react {
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
-    // nodeExecutableAndArgs = ["node"]
+    nodeExecutableAndArgs = ["node", "--max-old-space-size=4096"]
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
@@ -129,8 +129,7 @@ android {
                 install "urllib3"
                 install "requests-html"
                 install "duckduckgo-search"
-                install "google-search-py"
-                install "google-search"
+                install "googlesearch-python"
 
 
                 // PDF handling (PDF-to-audiobook, report generation)

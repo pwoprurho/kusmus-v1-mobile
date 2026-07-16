@@ -131,6 +131,14 @@ export const ChatScreen: React.FC = observer(() => {
     activePalId,
   ]);
 
+  React.useEffect(() => {
+    if (chatSessionStore.activeSessionId) {
+      chatSessionStore.generateSuggestedPrompts(chatSessionStore.activeSessionId).catch(err => {
+        console.warn('[ChatScreen] generateSuggestedPrompts error:', err);
+      });
+    }
+  }, [chatSessionStore.activeSessionId]);
+
   // Show loading bubble only during the thinking phase (inferencing but not streaming)
   const isThinking = modelStore.inferencing && !modelStore.isStreaming;
 

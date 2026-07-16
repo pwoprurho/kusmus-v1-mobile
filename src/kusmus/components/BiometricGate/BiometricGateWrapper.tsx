@@ -11,6 +11,8 @@ import {
   ActivityIndicator,
   StatusBar,
   TextInput,
+  Animated,
+  Easing,
 } from 'react-native';
 import {observer} from 'mobx-react';
 import {biometricGate} from '../../services/BiometricGate';
@@ -66,6 +68,30 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
     init();
   }, []);
 
+  // --- Rotation Animations for Orbital Background ---
+  const rotateAnim1 = React.useRef(new Animated.Value(0)).current;
+  const rotateAnim2 = React.useRef(new Animated.Value(0)).current;
+  const rotateAnim3 = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    if (kusmusStore.isAuthenticated) return;
+
+    const startOrbit = (value: Animated.Value, duration: number, reverse = false) => {
+      Animated.loop(
+        Animated.timing(value, {
+          toValue: reverse ? -360 : 360,
+          duration,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      ).start();
+    };
+
+    startOrbit(rotateAnim1, 20000); // 20s ring 1
+    startOrbit(rotateAnim2, 30000); // 30s ring 2
+    startOrbit(rotateAnim3, 25000, true); // 25s ring 3 (reverse)
+  }, [rotateAnim1, rotateAnim2, rotateAnim3]);
+
   // Passcode entry state
   const [enteredPasscode, setEnteredPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState(false);
@@ -87,6 +113,69 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={ONYX.black} />
+
+      {/* --- 3D ORBITAL BACKGROUND --- */}
+      <View style={styles.orbitContainer}>
+        <Animated.View 
+          style={[
+            styles.orbitRing, 
+            {
+              borderColor: 'rgba(0, 114, 255, 0.6)',
+              transform: [
+                {perspective: 1000},
+                {rotateX: '60deg'},
+                {
+                  rotateZ: rotateAnim1.interpolate({
+                    inputRange: [0, 360],
+                    outputRange: ['0deg', '360deg'],
+                  }),
+                },
+              ],
+            },
+          ]} 
+        />
+        <Animated.View 
+          style={[
+            styles.orbitRing, 
+            {
+              width: '80%',
+              height: '80%',
+              borderColor: 'rgba(0, 255, 136, 0.4)',
+              transform: [
+                {perspective: 1000},
+                {rotateY: '60deg'},
+                {
+                  rotateZ: rotateAnim2.interpolate({
+                    inputRange: [0, 360],
+                    outputRange: ['0deg', '360deg'],
+                  }),
+                },
+              ],
+            },
+          ]} 
+        />
+        <Animated.View 
+          style={[
+            styles.orbitRing, 
+            {
+              width: '60%',
+              height: '60%',
+              borderColor: 'rgba(255, 255, 255, 0.3)',
+              transform: [
+                {perspective: 1000},
+                {rotateX: '45deg'},
+                {rotateY: '45deg'},
+                {
+                  rotateZ: rotateAnim3.interpolate({
+                    inputRange: [-360, 360],
+                    outputRange: ['-360deg', '360deg'],
+                  }),
+                },
+              ],
+            },
+          ]} 
+        />
+      </View>
 
       <View style={styles.content}>
         <View style={styles.logoContainer}>
@@ -119,7 +208,7 @@ export const BiometricGateWrapper: React.FC<Props> = observer(({children}) => {
                 }
               }}
               style={{
-                backgroundColor: ONYX.darkGrey,
+                backgroundColor: ONYX.surfaceCard,
                 color: TEXT.primary,
                 padding: 16,
                 borderRadius: RADIUS.md,
@@ -176,6 +265,21 @@ const styles = StyleSheet.create({
     backgroundColor: ONYX.black,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  orbitContainer: {
+    position: 'absolute',
+    width: '120%',
+    height: '120%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    opacity: 0.15,
+  },
+  orbitRing: {
+    position: 'absolute',
+    borderWidth: 1,
+    borderRadius: 9999, // Perfect circle
+    width: '100%',
+    height: '100%',
   },
   content: {
     width: '80%',

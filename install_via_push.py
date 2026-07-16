@@ -1,8 +1,8 @@
 import subprocess
 import os
 
-adb_path = r"C:\Program Files (x86)\Android\android-sdk\platform-tools\adb.exe"
-apk_path = r"c:\Users\Administrator\pocketpal-ai\android\app\build\outputs\apk\debug\Kusmus-AI.apk"
+adb_path = r"C:\Users\Administrator\AndroidSDK\platform-tools\adb.exe"
+apk_path = r"c:\Users\Administrator\pocketpal-ai\android\app\build\outputs\apk\release\Kusmus-AI.apk"
 device_dest = "/data/local/tmp/Kusmus-AI.apk"
 
 if not os.path.exists(apk_path):

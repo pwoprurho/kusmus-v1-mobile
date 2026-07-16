@@ -19,20 +19,32 @@ class SkillInterceptor {
    * Looks for JSON patterns like {"call": "...", "params": {...}}
    */
   async intercept(text: string): Promise<InterceptionResult> {
-    // Regex to find JSON blocks with a "call" key
-    const jsonRegex = /\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\}/g;
-    const matches = [...text.matchAll(jsonRegex)];
+    // 1. Try to find json block inside markdown fences or free-standing braces
+    let jsonContent = '';
+    
+    // Check markdown code blocks first
+    const codeBlockRegex = /```(?:json)?\s*(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})\s*```/i;
+    const codeBlockMatch = text.match(codeBlockRegex);
+    
+    if (codeBlockMatch) {
+      jsonContent = codeBlockMatch[1];
+    } else {
+      // Fallback: search for first brace to last brace containing "call"
+      const looseRegex = /(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})/i;
+      const looseMatch = text.match(looseRegex);
+      if (looseMatch) {
+        jsonContent = looseMatch[1];
+      }
+    }
 
-    if (matches.length === 0) {
+    if (!jsonContent) {
       return {hasAction: false, originalText: text, cleanedText: text};
     }
 
-    // For V1.0, we intercept the first valid tool call
-    const firstMatch = matches[0];
     let cleanedText = text;
 
     try {
-      const toolCall = JSON.parse(firstMatch[0]);
+      const toolCall = JSON.parse(jsonContent.trim());
       const skillName = toolCall.call;
       const params = toolCall.params || {};
 
@@ -50,14 +62,21 @@ class SkillInterceptor {
         };
       }
 
-      // Remove the JSON from the text for cleaner UI display
-      // We remove ALL detected JSON blocks to keep the chat clean
-      matches.forEach(m => {
-        cleanedText = cleanedText.replace(m[0], '');
-      });
+      // Remove the code block or raw JSON from display text
+      if (codeBlockMatch) {
+        cleanedText = cleanedText.replace(codeBlockMatch[0], '');
+      } else {
+        cleanedText = cleanedText.replace(jsonContent, '');
+      }
+      
       cleanedText = cleanedText.replace(/\n\n+/g, '\n\n').trim();
 
-      const errorSuffix = !result.success ? `\n\n[KUSMUS Exec Error] Failed to run ${skillName}: ${result.error}` : '';
+      let systemConsoleOutput = '';
+      if (result.success) {
+        systemConsoleOutput = `\n\n[Console Output]\n${typeof result.data === 'object' ? JSON.stringify(result.data, null, 2) : String(result.data)}`;
+      } else {
+        systemConsoleOutput = `\n\n[KUSMUS Exec Error] Failed to run ${skillName}: ${result.error}`;
+      }
 
       return {
         hasAction: true,
@@ -65,10 +84,10 @@ class SkillInterceptor {
         params,
         result,
         originalText: text,
-        cleanedText: (cleanedText || `[KUSMUS] Executed ${skillName}...`) + errorSuffix,
+        cleanedText: cleanedText.trim() + systemConsoleOutput,
       };
     } catch (e) {
-      console.warn('[SkillInterceptor] Failed to parse tool call:', e);
+      console.warn('[SkillInterceptor] Failed to parse tool call:', e, 'Content was:', jsonContent);
       return {hasAction: false, originalText: text, cleanedText: text};
     }
   }
