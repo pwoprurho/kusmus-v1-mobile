@@ -1131,7 +1131,7 @@ class ChatSessionStore {
         })).filter(m => m.content);
 
         if (chatMessages.length > 0) {
-          const prompt = "Based on the conversation history above, suggest 3 short, direct, and conversational follow-up questions or prompts the user might ask next. Format your response exactly as a raw JSON array of strings, for example: [\"What is the next step?\", \"Can you run that python script?\", \"Explain this detail.\"]. Output ONLY the JSON array and nothing else.";
+          const prompt = "Based on the conversation history above, suggest 3 short, direct, and conversational prompts or commands the user can issue to the AI next (e.g. \"Write a python script to run this\", \"Explain the third step\", \"Plot these points\"). Do NOT phrase these as questions from the AI to the user; they must be actionable prompts for the user to give the AI. Format your response exactly as a raw JSON array of strings, for example: [\"Plot this list\", \"Can you run that python script?\", \"Explain this detail.\"]. Output ONLY the JSON array and nothing else.";
 
           const completionParams = {
             messages: [

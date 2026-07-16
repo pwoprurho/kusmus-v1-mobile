@@ -30,44 +30,48 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {suggestedPrompts.map((prompt, index) => (
-          <TouchableOpacity
-            key={`suggested-prompt-${index}`}
-            style={[styles.button, { backgroundColor: theme.colors.elevation.level3, borderColor: theme.colors.primary }]}
-            onPress={() => onPromptPress && onPromptPress(prompt)}
-            activeOpacity={0.7}
-          >
-            <Icon name="comment-question-outline" size={16} color={theme.colors.primary} />
-            <Text style={[styles.buttonText, { color: activeTextColor }]}>{prompt}</Text>
-          </TouchableOpacity>
-        ))}
+        {suggestedPrompts.length > 0 ? (
+          suggestedPrompts.map((prompt, index) => (
+            <TouchableOpacity
+              key={`suggested-prompt-${index}`}
+              style={[styles.button, { backgroundColor: theme.colors.elevation.level3, borderColor: theme.colors.primary }]}
+              onPress={() => onPromptPress && onPromptPress(prompt)}
+              activeOpacity={0.7}
+            >
+              <Icon name="comment-question-outline" size={16} color={theme.colors.primary} />
+              <Text style={[styles.buttonText, { color: activeTextColor }]}>{prompt}</Text>
+            </TouchableOpacity>
+          ))
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
+              onPress={onCameraOCR}
+              activeOpacity={0.7}
+            >
+              <Icon name="camera-filter" size={16} color={theme.colors.primary} />
+              <Text style={[styles.buttonText, { color: activeTextColor }]}>Camera OCR</Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onCameraOCR}
-          activeOpacity={0.7}
-        >
-          <Icon name="camera-filter" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Camera OCR</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
+              onPress={onShareScreen}
+              activeOpacity={0.7}
+            >
+              <Icon name="monitor-screenshot" size={16} color={theme.colors.primary} />
+              <Text style={[styles.buttonText, { color: activeTextColor }]}>Share Screen</Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onShareScreen}
-          activeOpacity={0.7}
-        >
-          <Icon name="monitor-screenshot" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Share Screen</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
-          onPress={onExecTool}
-          activeOpacity={0.7}
-        >
-          <Icon name="play-circle" size={16} color={theme.colors.primary} />
-          <Text style={[styles.buttonText, { color: activeTextColor }]}>Exec Tool</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, { backgroundColor: theme.colors.elevation.level2 }]}
+              onPress={onExecTool}
+              activeOpacity={0.7}
+            >
+              <Icon name="play-circle" size={16} color={theme.colors.primary} />
+              <Text style={[styles.buttonText, { color: activeTextColor }]}>Exec Tool</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </ScrollView>
     </View>
   );

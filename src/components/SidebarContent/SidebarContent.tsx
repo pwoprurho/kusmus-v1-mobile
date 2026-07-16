@@ -548,7 +548,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               style={styles.menuDrawerItem}
             />
             <Drawer.Item
-              label="Brain Hub"
+              label="Kuspod Brains"
               icon={() => <PalIcon stroke={theme.colors.primary} />}
               onPress={() => props.navigation.navigate(ROUTES.KUSMUS_BRAIN_HUB)}
               style={styles.menuDrawerItem}

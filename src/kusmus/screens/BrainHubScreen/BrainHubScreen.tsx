@@ -272,7 +272,7 @@ export const BrainHubScreen: React.FC = observer(() => {
         showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>BRAIN HUB</Text>
+          <Text style={styles.title}>KUSPOD BRAINS</Text>
           <Text style={styles.subtitle}>THE ELITE 7</Text>
         </View>
 

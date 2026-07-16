@@ -24,20 +24,28 @@ async function checkExternalDownloadFolder(
     }
 
     if (Platform.OS === 'android') {
-      // Internal Shared Download directory path
-      const externalDownloadPath = `/storage/emulated/0/Download/${assetName}`;
-      if (await RNFS.exists(externalDownloadPath)) {
-        console.log(`[BrainHub] Found pre-pushed model in downloads: ${assetName}. Importing...`);
-        await RNFS.mkdir(targetDir);
-        await RNFS.copyFile(externalDownloadPath, targetPath);
-        console.log(`[BrainHub] Import of ${assetName} complete.`);
-        
-        const storeModel = modelStore.models.find(m => m.id === model.id);
-        if (storeModel) {
-          runInAction(() => {
-            storeModel.isDownloaded = true;
-            storeModel.progress = 1;
-          });
+      // Check multiple possible external directory locations
+      const possiblePaths = [
+        `/storage/emulated/0/Download/${assetName}`,
+        `${RNFS.ExternalStorageDirectoryPath}/Download/${assetName}`,
+        `/sdcard/Download/${assetName}`
+      ];
+
+      for (const externalPath of possiblePaths) {
+        if (await RNFS.exists(externalPath)) {
+          console.log(`[BrainHub] Found pre-pushed model at ${externalPath}. Importing...`);
+          await RNFS.mkdir(targetDir);
+          await RNFS.copyFile(externalPath, targetPath);
+          console.log(`[BrainHub] Import of ${assetName} complete.`);
+          
+          const storeModel = modelStore.models.find(m => m.id === model.id);
+          if (storeModel) {
+            runInAction(() => {
+              storeModel.isDownloaded = true;
+              storeModel.progress = 1;
+            });
+          }
+          break;
         }
       }
     }

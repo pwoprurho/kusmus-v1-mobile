@@ -284,6 +284,7 @@ print("Describe the architecture of a sovereign local memory node")
           documentUris: selectedDocuments.length > 0 ? selectedDocuments : undefined,
         });
         setText('');
+        textInputProps?.onChangeText?.('');
         // Clear attachments after sending
         setSelectedImages([]);
         setSelectedDocuments([]);
