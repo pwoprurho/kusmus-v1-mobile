@@ -783,6 +783,8 @@ export const ChatView = observer(
         const showName = message.type !== 'dateHeader' && message.showName;
         const showStatus = message.type !== 'dateHeader' && message.showStatus;
 
+        const isAuthor = message.type !== 'dateHeader' && message.author?.id === user.id;
+
         return (
           <View>
             <Message
@@ -806,6 +808,29 @@ export const ChatView = observer(
                 usePreviewData,
               }}
             />
+            {message.type === 'text' && (
+              <View style={{
+                flexDirection: isAuthor ? 'row-reverse' : 'row',
+                paddingHorizontal: showAvatar ? 52 : 16,
+                marginTop: -4,
+                marginBottom: 12,
+                opacity: 0.6,
+              }}>
+                <TouchableOpacity onPress={() => handleCopy(message)} style={{paddingHorizontal: 8}}>
+                  <CopyIcon stroke={theme.colors.onSurfaceVariant} width={16} height={16} />
+                </TouchableOpacity>
+                {isAuthor && (
+                  <TouchableOpacity onPress={() => handleEdit(message)} style={{paddingHorizontal: 8}}>
+                    <PencilLineIcon stroke={theme.colors.onSurfaceVariant} width={16} height={16} />
+                  </TouchableOpacity>
+                )}
+                {!isAuthor && (
+                  <TouchableOpacity onPress={() => handleTryAgain(message)} style={{paddingHorizontal: 8}}>
+                    <RefreshIcon stroke={theme.colors.onSurfaceVariant} width={16} height={16} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
           </View>
         );
       },
@@ -823,6 +848,10 @@ export const ChatView = observer(
         size.width,
         usePreviewData,
         user.id,
+        theme.colors.onSurfaceVariant,
+        handleCopy,
+        handleEdit,
+        handleTryAgain,
       ],
     );
 
@@ -922,6 +951,7 @@ export const ChatView = observer(
               data={chatMessages}
               inverted={chatMessages.length > 0}
               keyboardDismissMode="interactive"
+              keyboardShouldPersistTaps="handled"
               keyExtractor={keyExtractor}
               onEndReached={handleEndReached}
               ref={list}

@@ -152,6 +152,16 @@ const App = observer(() => {
                       }}
                     />
 
+                    {/* Original Models Screen (Hidden from Sidebar, used for HF Search) */}
+                    <Drawer.Screen
+                      name={ROUTES.MODELS}
+                      component={gestureHandlerRootHOC(ModelsScreen)}
+                      options={{
+                        headerStyle: styles.headerWithoutDivider,
+                        title: currentL10n.screenTitles.models,
+                      }}
+                    />
+
                     {/* KUSMUS V1.0 Screens */}
                     <Drawer.Screen
                       name={ROUTES.KUSMUS_DASHBOARD}

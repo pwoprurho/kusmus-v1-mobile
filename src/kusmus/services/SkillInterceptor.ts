@@ -19,22 +19,26 @@ class SkillInterceptor {
    * Looks for JSON patterns like {"call": "...", "params": {...}}
    */
   async intercept(text: string): Promise<InterceptionResult> {
-    // 1. Try to find json block inside markdown fences or free-standing braces
+    // 1. Check for pure markdown python block first (SLM natural output)
+    const pythonBlockRegex = /```python\s*\n([\s\S]*?)\n```/i;
+    const pythonBlockMatch = text.match(pythonBlockRegex);
+
+    // 2. Try to find json block inside markdown fences or free-standing braces
     let jsonContent = '';
-    
-    // Check markdown code blocks first
     const codeBlockRegex = /```(?:json)?\s*(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})\s*```/i;
     const codeBlockMatch = text.match(codeBlockRegex);
-    
-    if (codeBlockMatch) {
+    const looseRegex = /(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})/i;
+    const looseMatch = text.match(looseRegex);
+
+    if (pythonBlockMatch) {
+      jsonContent = JSON.stringify({
+        call: 'python_interpreter',
+        params: { code: pythonBlockMatch[1].trim() }
+      });
+    } else if (codeBlockMatch) {
       jsonContent = codeBlockMatch[1];
-    } else {
-      // Fallback: search for first brace to last brace containing "call"
-      const looseRegex = /(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})/i;
-      const looseMatch = text.match(looseRegex);
-      if (looseMatch) {
-        jsonContent = looseMatch[1];
-      }
+    } else if (looseMatch) {
+      jsonContent = looseMatch[1];
     }
 
     if (!jsonContent) {
@@ -52,7 +56,6 @@ class SkillInterceptor {
 
       let result: SkillResult;
       try {
-        // Execute the skill via the runner
         result = await skillRunner.runSkill(skillName, params);
       } catch (runErr: any) {
         console.error(`[SkillInterceptor] Skill execution failed:`, runErr);
@@ -62,20 +65,22 @@ class SkillInterceptor {
         };
       }
 
-      // Remove the code block or raw JSON from display text
-      if (codeBlockMatch) {
-        cleanedText = cleanedText.replace(codeBlockMatch[0], '');
-      } else {
-        cleanedText = cleanedText.replace(jsonContent, '');
+      // If it was a hidden JSON format, remove it. If it was a natural python block, leave it visible!
+      if (!pythonBlockMatch) {
+        if (codeBlockMatch) {
+          cleanedText = cleanedText.replace(codeBlockMatch[0], '');
+        } else if (looseMatch) {
+          cleanedText = cleanedText.replace(looseMatch[0], '');
+        }
       }
       
       cleanedText = cleanedText.replace(/\n\n+/g, '\n\n').trim();
 
       let systemConsoleOutput = '';
       if (result.success) {
-        systemConsoleOutput = `\n\n[Console Output]\n${typeof result.data === 'object' ? JSON.stringify(result.data, null, 2) : String(result.data)}`;
+        systemConsoleOutput = `\n\n**Console Output:**\n\`\`\`text\n${typeof result.data === 'object' ? JSON.stringify(result.data, null, 2) : String(result.data)}\n\`\`\``;
       } else {
-        systemConsoleOutput = `\n\n[KUSMUS Exec Error] Failed to run ${skillName}: ${result.error}`;
+        systemConsoleOutput = `\n\n**Execution Error:**\n\`\`\`text\n${result.error}\n\`\`\``;
       }
 
       return {

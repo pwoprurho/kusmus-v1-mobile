@@ -233,44 +233,7 @@ class PersonaStore {
   }
 
   updateLocation() {
-    if (process.env.NODE_ENV === 'test') {
-      return;
-    }
-    try {
-      const Geolocation = require('@react-native-community/geolocation').default;
-      Geolocation.getCurrentPosition(
-        (position: any) => {
-          const { latitude, longitude } = position.coords;
-          runInAction(() => {
-            this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)}`;
-          });
-
-          // Perform reverse geocoding via Nominatim API to resolve street-level address details
-          fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`, {
-            headers: {
-              'User-Agent': 'Kusmus-AI-Companion/1.0'
-            }
-          })
-            .then(res => res.json())
-            .then((data: any) => {
-              if (data && data.display_name) {
-                runInAction(() => {
-                  this.currentLocation = `Coordinates: latitude ${latitude.toFixed(4)}, longitude ${longitude.toFixed(4)} | Address: ${data.display_name}`;
-                });
-              }
-            })
-            .catch(err => {
-              console.warn('[PersonaStore] Reverse geocoding failed:', err);
-            });
-        },
-        (error: any) => {
-          console.warn('[PersonaStore] Geolocation error:', error);
-        },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 10000 }
-      );
-    } catch (err) {
-      console.warn('[PersonaStore] Failed to load Geolocation module:', err);
-    }
+    // Disabled location requests per user instruction
   }
 
   get activePersona(): Persona {

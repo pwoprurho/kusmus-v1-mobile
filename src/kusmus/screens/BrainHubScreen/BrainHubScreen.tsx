@@ -288,7 +288,8 @@ export const BrainHubScreen: React.FC = observer(() => {
               borderRadius: 20,
             }}
             onPress={() => {
-              (navigation as any).navigate('Explore');
+              const {ROUTES} = require('../../../utils/navigationConstants');
+              (navigation as any).navigate(ROUTES.MODELS);
             }}
           >
             <Text style={{color: '#0088FF', fontSize: 11, fontFamily: 'Inter-Bold', letterSpacing: 1.5}}>SEARCH HF</Text>
