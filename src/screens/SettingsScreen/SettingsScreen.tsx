@@ -1149,6 +1149,35 @@ export const SettingsScreen: React.FC = observer(() => {
             </Card>
           )}
 
+          {/* App Experience */}
+          <Card elevation={0} style={styles.card}>
+            <Card.Title title="App Experience" />
+            <Card.Content>
+              <View style={styles.settingItemContainer}>
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      Restart App Tour
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      Replay the introductory guide on the Chat screen.
+                    </Text>
+                  </View>
+                  <Button
+                    mode="outlined"
+                    onPress={() => {
+                      const { kusmusStore } = require('../../kusmus/store/KusmusStore');
+                      kusmusStore.setAppTourSeen(false);
+                      Alert.alert('App Tour Reset', 'The tour will start next time you visit the Chat screen.');
+                    }}
+                    style={styles.menuButton}>
+                    Restart
+                  </Button>
+                </View>
+              </View>
+            </Card.Content>
+          </Card>
+
           {/* Export Options */}
           <Card elevation={0} style={styles.card}>
             <Card.Title title={l10n.settings.exportOptions} />

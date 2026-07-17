@@ -55,6 +55,7 @@ class KusmusStore {
 
   // First-run flag
   hasCompletedOnboarding: boolean = false;
+  hasSeenAppTour: boolean = false;
 
   // Sovereignty Settings
   allowMobileDataSync: boolean = false;
@@ -72,6 +73,7 @@ class KusmusStore {
       properties: [
         'activePersona',
         'hasCompletedOnboarding',
+        'hasSeenAppTour',
         'installedSkills',
         'allowMobileDataSync',
         'useBiometrics',
@@ -116,6 +118,12 @@ class KusmusStore {
   completeOnboarding() {
     runInAction(() => {
       this.hasCompletedOnboarding = true;
+    });
+  }
+
+  setAppTourSeen(value: boolean) {
+    runInAction(() => {
+      this.hasSeenAppTour = value;
     });
   }
 

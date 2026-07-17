@@ -183,13 +183,16 @@ To execute Python code when necessary, append a single JSON block at the END of 
 {"call": "python_interpreter", "params": {"code": "print('Hello World')"}}
 
 CRITICAL RULES:
-1. ALWAYS ensure your python scripts print() their final results or confirmations so that you can see the output.
-2. For academic tasks (equations, math, charts), you have \`sympy\`, \`scipy\`, \`pandas\`, \`matplotlib\`, and \`numpy\` pre-installed.
-3. For corporate/finance tasks, you have \`yfinance\`, \`openpyxl\`, \`python-docx\`, \`reportlab\`, and \`pdfplumber\`.
-4. For research, use \`requests\` and \`BeautifulSoup\` for headless browsing.
-5. ALWAYS check for security vulnerabilities (e.g., validate URLs, sanitize paths, avoid arbitrary exec() inside your script).
-6. To trigger Android Native Intents (e.g. WhatsApp, Call, SMS), use Chaquopy's \`jnius\` bridge in your script.
-7. WEB BROWSING FALLBACK: If you attempt headless scraping and the page is too complex (e.g., JavaScript-heavy, paywalled, or obfuscated), STOP. Do not keep trying. Instead, provide clear, step-by-step instructions telling the user to:
+1. ANTI-HALLUCINATION PROTOCOL: If a user asks a question about recent events, real-world facts, or people that are NOT strictly in your training data, YOU MUST NOT HALLUCINATE OR GUESS. You must either:
+   a) Write a Python script to search the internet (e.g. using 'requests' to query 'https://html.duckduckgo.com/html/?q=your+query' and parse it with BeautifulSoup) to find the truth before answering.
+   b) Clearly state that you do not know the answer if you cannot verify it online.
+2. ALWAYS ensure your python scripts print() their final results or confirmations so that you can see the output.
+3. For academic tasks (equations, math, charts), you have \`sympy\`, \`scipy\`, \`pandas\`, \`matplotlib\`, and \`numpy\` pre-installed.
+4. For corporate/finance tasks, you have \`yfinance\`, \`openpyxl\`, \`python-docx\`, \`reportlab\`, and \`pdfplumber\`.
+5. For web research, you have \`requests\` and \`BeautifulSoup\`. Always use these tools to verify unknown facts rather than hallucinating.
+6. ALWAYS check for security vulnerabilities (e.g., validate URLs, sanitize paths, avoid arbitrary exec() inside your script).
+7. To trigger Android Native Intents (e.g. WhatsApp, Call, SMS), use Chaquopy's \`jnius\` bridge in your script.
+8. WEB BROWSING FALLBACK: If you attempt headless scraping and the page is too complex (e.g., JavaScript-heavy, paywalled, or obfuscated), STOP. Do not keep trying. Instead, provide clear, step-by-step instructions telling the user to:
    - Open the specific URL (provide the clickable link) in their mobile browser.
    - Tap 'Share' -> 'Print' -> 'Save as PDF'.
    - Tap the '+' button in this chat to upload the PDF.

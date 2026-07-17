@@ -49,6 +49,7 @@ import {BrainHubScreen} from './src/kusmus/screens/BrainHubScreen/BrainHubScreen
 import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
 import {PythonIdeScreen} from './src/kusmus/screens/PythonIdeScreen/PythonIdeScreen';
 import {BiometricGateWrapper, OnboardingWrapper} from './src/kusmus/components';
+import {TourGuideProvider} from 'rn-tourguide';
 
 // Check if app is in debug mode
 const isDebugMode = __DEV__;
@@ -104,9 +105,13 @@ const App = observer(() => {
               <NavigationContainer>
                 <BiometricGateWrapper>
                   <OnboardingWrapper>
-                    <DeepLinkHandler />
-                    <BottomSheetModalProvider>
-                      <Drawer.Navigator
+                    <TourGuideProvider
+                      preventOutsideInteraction
+                      androidStatusBarVisible
+                      backdropColor="rgba(0, 0, 0, 0.7)">
+                      <DeepLinkHandler />
+                      <BottomSheetModalProvider>
+                        <Drawer.Navigator
                     id="MainDrawer"
                     screenOptions={{
                       headerLeft: () => <HeaderLeft />,
@@ -209,7 +214,8 @@ const App = observer(() => {
                     )}
                   </Drawer.Navigator>
                       <TTSSetupSheet />
-                    </BottomSheetModalProvider>
+                      </BottomSheetModalProvider>
+                    </TourGuideProvider>
                   </OnboardingWrapper>
                 </BiometricGateWrapper>
               </NavigationContainer>

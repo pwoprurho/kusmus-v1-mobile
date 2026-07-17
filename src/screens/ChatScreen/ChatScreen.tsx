@@ -24,6 +24,8 @@ import {user, assistant} from '../../utils/chat';
 
 import {VideoPalScreen} from './VideoPalScreen';
 import {getModelCapabilities} from '../../utils/modelCapabilities';
+import {useTourGuideController} from 'rn-tourguide';
+import {kusmusStore} from '../../kusmus/store/KusmusStore';
 
 const renderBubble = ({
   child,
@@ -45,6 +47,25 @@ const renderBubble = ({
 );
 
 export const ChatScreen: React.FC = observer(() => {
+  const {canStart, start, eventEmitter} = useTourGuideController();
+
+  React.useEffect(() => {
+    if (canStart && !kusmusStore.hasSeenAppTour && kusmusStore.hasCompletedOnboarding) {
+      setTimeout(() => start(), 500); // Small delay to ensure layout is ready
+    }
+  }, [canStart, start]);
+
+  React.useEffect(() => {
+    if (!eventEmitter) return;
+    const handleOnStop = () => {
+      kusmusStore.setAppTourSeen(true);
+    };
+    eventEmitter.on('stop', handleOnStop);
+    return () => {
+      eventEmitter.off('stop', handleOnStop);
+    };
+  }, [eventEmitter]);
+
   const currentMessageInfo = useRef<{
     createdAt: number;
     id: string;
