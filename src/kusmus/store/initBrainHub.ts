@@ -38,7 +38,13 @@ async function checkExternalDownloadFolder(
           await RNFS.copyFile(externalPath, targetPath);
           console.log(`[BrainHub] Import of ${assetName} complete.`);
           
-          const storeModel = modelStore.models.find(m => m.id === model.id);
+          let storeModel = modelStore.models.find(m => m.id === model.id);
+          if (!storeModel) {
+            runInAction(() => {
+              modelStore.models.push(model);
+            });
+            storeModel = modelStore.models.find(m => m.id === model.id);
+          }
           if (storeModel) {
             runInAction(() => {
               storeModel.isDownloaded = true;
@@ -154,10 +160,10 @@ export async function initializeBrainHubWithPocketPal() {
     DISPATCHER_MODEL,
   );
 
-  const gemmaModel = ELITE_7_MODELS.find(m => m.id.includes('gemma-4-E2B'));
+  const gemmaModel = ELITE_7_MODELS.find(m => m.id.includes('gemma-2-2b'));
   if (gemmaModel) {
     await checkExternalDownloadFolder(
-      'gemma-4-E2B-it-Q4_K_M.gguf',
+      'gemma-2-2b-it-Q3_K_M.gguf',
       gemmaModel,
     );
   }
@@ -166,7 +172,14 @@ export async function initializeBrainHubWithPocketPal() {
   for (const model of [DISPATCHER_MODEL, ...ELITE_7_MODELS]) {
     const targetPath = await modelStore.getModelFullPath(model);
     if (await RNFS.exists(targetPath)) {
-      const storeModel = modelStore.models.find(m => m.id === model.id);
+      let storeModel = modelStore.models.find(m => m.id === model.id);
+      if (!storeModel) {
+        // Force inject if it's missing in store
+        runInAction(() => {
+          modelStore.models.push(model);
+        });
+        storeModel = modelStore.models.find(m => m.id === model.id);
+      }
       if (storeModel) {
         runInAction(() => {
           storeModel.isDownloaded = true;

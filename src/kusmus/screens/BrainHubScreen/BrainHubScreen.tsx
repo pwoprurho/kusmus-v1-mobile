@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import {observer} from 'mobx-react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
 
 import {GlassmorphicCard} from '../../components/GlassmorphicCard/GlassmorphicCard';
 import {StatusIndicator} from '../../components/StatusIndicator/StatusIndicator';
@@ -264,6 +265,7 @@ const HiveControlCard: React.FC = observer(() => {
 export const BrainHubScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const budget = brainHubStore.storageBudget;
+  const navigation = useNavigation();
 
   return (
     <View style={[styles.screen, {paddingTop: insets.top}]}>
@@ -271,9 +273,26 @@ export const BrainHubScreen: React.FC = observer(() => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>KUSPOD BRAINS</Text>
-          <Text style={styles.subtitle}>THE ELITE 7</Text>
+        <View style={[styles.header, {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}]}>
+          <View>
+            <Text style={styles.title}>KUSPOD BRAINS</Text>
+            <Text style={styles.subtitle}>THE ELITE 7</Text>
+          </View>
+          <TouchableOpacity
+            style={{
+              backgroundColor: 'rgba(0, 136, 255, 0.15)',
+              borderWidth: 1,
+              borderColor: 'rgba(0, 136, 255, 0.3)',
+              paddingVertical: 8,
+              paddingHorizontal: 16,
+              borderRadius: 20,
+            }}
+            onPress={() => {
+              (navigation as any).navigate('Explore');
+            }}
+          >
+            <Text style={{color: '#0088FF', fontSize: 11, fontFamily: 'Inter-Bold', letterSpacing: 1.5}}>SEARCH HF</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Storage Budget Bar */}
