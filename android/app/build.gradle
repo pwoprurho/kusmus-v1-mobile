@@ -153,6 +153,31 @@ android {
                 // Academic & Corporate
                 install "sympy"
                 install "yfinance"
+
+                // Enhanced Information Retrieval & Research
+                install "wikipedia"
+                install "youtube-transcript-api"
+                install "feedparser"
+
+                // Time, Location & Conversions
+                install "python-dateutil"
+                install "pytz"
+                install "geopy"
+                install "pint"
+
+                // Productivity & File Formats
+                install "ics"
+                install "vobject"
+                install "jinja2"
+
+                // Multimedia
+                install "qrcode"
+                install "pyzbar"
+                install "pydub"
+
+                // Advanced Parsing & Security
+                install "lxml"
+                install "cryptography"
             }
         }
     }

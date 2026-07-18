@@ -1,0 +1,24 @@
+﻿{
+  "root": "C:\\Users\\Administrator\\pocketpal-ai",
+  "reactNativePath": "C:\\Users\\Administrator\\pocketpal-ai\\node_modules\\react-native",
+  "reactNativeVersion": "0.82",
+  "dependencies": {
+    "react-native-code-push": {
+      "root": "C:\\Users\\Administrator\\pocketpal-ai\\node_modules\\react-native-code-push",
+      "name": "react-native-code-push",
+      "platforms": {
+        "android": {
+          "sourceDir": "../node_modules/react-native-code-push/android/app",
+          "buildTypes": []
+        }
+      }
+    }
+  },
+  "commands": [],
+  "healthChecks": [],
+  "platforms": {},
+  "assets": [
+    "./src/assets/fonts"
+  ],
+  "project": {}
+}

@@ -2,7 +2,11 @@
 module.exports = {
   project: {
     ios: {},
-    android: {},
+    android: {
+      sourceDir: './android',
+      manifestPath: 'app/src/main/AndroidManifest.xml',
+      packageName: 'org.kusmus',
+    },
   },
   assets: ['./src/assets/fonts'],
   dependencies: {
