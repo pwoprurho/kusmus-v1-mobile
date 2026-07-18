@@ -355,6 +355,35 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       },
     },
   },
+  {
+    id: 'moslab',
+    name: 'Mobile Science Laboratory',
+    category: 'Intelligence',
+    description:
+      'Improvise hands-on science labs using common household items and smartphone sensors. Generates ELI5 science blueprints.',
+    icon: '🔬',
+    version: '1.0.0',
+    source: 'kusmus/moslab',
+    isInstalled: true,
+    schema: {
+      name: 'get_moslab_experiment',
+      description: 'Generate or guide a science experiment based on a scientific topic',
+      parameters: {
+        type: 'object',
+        properties: {
+          topic: {
+            type: 'string',
+            description: 'The science topic/principle (e.g. Gravity, Friction, Magnetism, Sound, Capillarity)',
+          },
+        },
+        required: ['topic'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Complete experiment blueprint and sensor instructions',
+      },
+    },
+  },
 ];
 
 /**
