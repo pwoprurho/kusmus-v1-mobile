@@ -36,7 +36,12 @@ class IntelligenceStore {
   isNodeLoading: boolean = false;
 
   // Python Environment Packages Info
-  installedPackages: string[] = ['sys', 'os', 'math', 'time', 'json', 're', 'pypdf'];
+  installedPackages: string[] = [
+    'sys', 'os', 'math', 'time', 'json', 're', 'pypdf',
+    'wikipedia', 'youtube_transcript_api', 'feedparser', 'dateutil', 'pytz',
+    'geopy', 'pint', 'ics', 'vobject', 'jinja2', 'qrcode', 'pyzbar', 'pydub',
+    'lxml', 'cryptography'
+  ];
 
   // Configuration: Strictly Local Sovereign Node
   serverUrl: string = Config.KUSMUS_SERVER_URL || 'http://10.0.2.2:5000';
