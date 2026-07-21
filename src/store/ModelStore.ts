@@ -1471,6 +1471,14 @@ class ModelStore {
   initContext = async (model: Model, mmProjPath?: string) => {
     // === Phase 1: Pre-flight checks OUTSIDE mutex ===
 
+    if (model.type === 'Whisper') {
+      Alert.alert(
+        'Invalid Model Type',
+        'Whisper is an offline speech-to-text (STT) model. It cannot be loaded as a text generation LLM assistant.'
+      );
+      return null;
+    }
+
     // Mark intent immediately - this is the "last-one-wins" tracking
     // If another model is requested while we're showing an Alert, their
     // pendingModelId will overwrite ours and we'll detect it later

@@ -87,6 +87,13 @@ const prepareCompletion = async ({
     isMultimodalEnabled,
   );
 
+  // Prune old chat history if it exceeds the context limits to prevent truncation/crashes
+  const maxHistoryMessages = 12; // Keep system prompts + last 12 messages (6 turns)
+  if (chatMessages.length > maxHistoryMessages) {
+    console.log(`[useChatSession] Pruning chat history context: keeping last ${maxHistoryMessages} messages.`);
+    chatMessages = chatMessages.slice(-maxHistoryMessages);
+  }
+
   // Check if we should include thinking parts in the context
   const includeThinkingInContext =
     (sessionCompletionSettings as CompletionParams)
@@ -266,7 +273,16 @@ Available offline commands:
       return;
     }
 
-    // Guard on engine instead of context -- supports both local and remote models
+    // Guard on engine and loading status -- supports both local and remote models
+    if (modelStore.isContextLoading) {
+      const {Alert} = require('react-native');
+      Alert.alert(
+        'Model Loading',
+        'The AI model is still loading into device memory. Please wait a moment before sending a message.',
+      );
+      return;
+    }
+
     const engine = modelStore.engine;
     if (!engine) {
       await addSystemMessage(l10n.chat.modelNotLoaded);
@@ -354,10 +370,23 @@ Available offline commands:
       while (loopCount < maxLoops) {
         const currentMessages = toJS(chatSessionStore.currentSessionMessages);
 
+        // If we are on the last loop iteration and the execution task is still going,
+        // instruct the model to ask the user to say "continue".
+        let activeSystemMessages = systemMessages;
+        if (loopCount === maxLoops - 1) {
+          activeSystemMessages = [
+            ...systemMessages,
+            {
+              role: 'system',
+              content: 'SYSTEM NOTE: You have reached the execution step limit. If your task is still incomplete or if you need to run more code, summarize your current progress and ask the user to say "continue" to proceed.',
+            },
+          ];
+        }
+
         const {cleanCompletionParams, messageInfo} = await prepareCompletion({
           imageUris: currentImageUris,
           message: { ...message, text: currentInputText },
-          systemMessages,
+          systemMessages: activeSystemMessages,
           contextId,
           assistant,
           conversationIdRef: conversationIdRef.current,
@@ -467,18 +496,23 @@ Available offline commands:
           const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
           const interception = await skillInterceptor.intercept(result.text);
 
+          const imageUrisToUpdate = (interception.hasAction && interception.result?.plotImagePath)
+            ? [interception.result.plotImagePath.startsWith('file://') ? interception.result.plotImagePath : `file://${interception.result.plotImagePath}`]
+            : undefined;
+
           await chatSessionStore.updateMessage(
             currentMessageInfo.current.id,
             currentMessageInfo.current.sessionId,
             {
               text: interception.hasAction ? interception.cleanedText : result.text,
+              imageUris: imageUrisToUpdate,
               metadata: {
                 timings: {
                   ...result.timings,
                   time_to_first_token_ms: timeToFirstToken,
                 },
                 copyable: true,
-                multimodal: currentImageUris.length > 0 && isMultimodalEnabled,
+                multimodal: (currentImageUris.length > 0 || !!imageUrisToUpdate) && isMultimodalEnabled,
                 completionResult: {
                   reasoning_content: result.reasoning_content,
                   content: result.text,
@@ -523,7 +557,12 @@ Available offline commands:
             };
             await addMessage(toolResultMessage);
 
-            currentInputText = `Formulate your final response to the user based on the tool result: ${toolOutputStr}`;
+            // Self-debugging: if the execution failed, instruct the model to correct the code and execute again.
+            if (interception.result && !interception.result.success) {
+              currentInputText = `The Python script execution failed with the following error: ${interception.result.error || 'Unknown error'}. Please analyze the traceback, correct the bugs in your code, and generate a new Python block to execute again.`;
+            } else {
+              currentInputText = 'Formulate your final response to the user based on the above tool output.';
+            }
             currentImageUris = [];
             loopCount++;
           } else {

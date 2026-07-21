@@ -54,6 +54,14 @@ export const styles = ({
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceVariant,
     },
+    plotImageThumbnail: {
+      width: '100%',
+      height: 200,
+      borderRadius: 8,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.surfaceVariant,
+      marginVertical: 4,
+    },
     imageContent: {
       width: '100%',
       height: '100%',

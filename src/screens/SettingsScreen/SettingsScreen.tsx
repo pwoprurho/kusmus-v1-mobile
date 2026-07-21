@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef, useContext} from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import {
   View,
   Platform,
@@ -11,10 +11,10 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import {debounce} from 'lodash';
-import {observer} from 'mobx-react-lite';
-import {toJS} from 'mobx';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import { debounce } from 'lodash';
+import { observer } from 'mobx-react-lite';
+import { toJS } from 'mobx';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Switch,
   Text,
@@ -41,25 +41,26 @@ import {
   InputSlider,
 } from '../../components';
 
-import {useTheme} from '../../hooks';
+import { useTheme } from '../../hooks';
 
-import {createStyles} from './styles';
+import { createStyles } from './styles';
 
-import {modelStore, uiStore, hfStore} from '../../store';
-import {brainHubStore} from '../../kusmus/store/BrainHubStore';
-import {languageDisplayNames} from '../../locales';
+import { modelStore, uiStore, hfStore } from '../../store';
+import { brainHubStore } from '../../kusmus/store/BrainHubStore';
+import { kusmusStore } from '../../kusmus/store/KusmusStore';
+import { languageDisplayNames } from '../../locales';
 
-import {CacheType} from '../../utils/types';
+import { CacheType } from '../../utils/types';
 import {
   L10nContext,
   formatBytes,
   clearAllSessionCaches,
   getSessionCacheInfo,
 } from '../../utils';
-import {t} from '../../locales';
-import {checkGpuSupport} from '../../utils/deviceCapabilities';
-import {exportLegacyChatSessions} from '../../utils/exportUtils';
-import {getDeviceOptions, DeviceOption} from '../../utils/deviceSelection';
+import { t } from '../../locales';
+import { checkGpuSupport } from '../../utils/deviceCapabilities';
+import { exportLegacyChatSessions } from '../../utils/exportUtils';
+import { getDeviceOptions, DeviceOption } from '../../utils/deviceSelection';
 import {
   inferBackendType,
   getAllowedCacheTypeKOptions,
@@ -85,15 +86,16 @@ export const SettingsScreen: React.FC = observer(() => {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [showHfTokenDialog, setShowHfTokenDialog] = useState(false);
   const [gpuSupported, setGpuSupported] = useState(false);
-  const [keyCacheAnchor, setKeyCacheAnchor] = useState<{x: number; y: number}>({
+  const [securityPasscode, setSecurityPasscode] = useState('');
+  const [keyCacheAnchor, setKeyCacheAnchor] = useState<{ x: number; y: number }>({
     x: 0,
     y: 0,
   });
   const [valueCacheAnchor, setValueCacheAnchor] = useState<{
     x: number;
     y: number;
-  }>({x: 0, y: 0});
-  const [languageAnchor, setLanguageAnchor] = useState<{x: number; y: number}>({
+  }>({ x: 0, y: 0 });
+  const [languageAnchor, setLanguageAnchor] = useState<{ x: number; y: number }>({
     x: 0.0,
     y: 0.0,
   });
@@ -251,7 +253,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
   const handleKeyCachePress = () => {
     keyCacheButtonRef.current?.measure((x, y, width, height, pageX, pageY) => {
-      setKeyCacheAnchor({x: pageX, y: pageY + height});
+      setKeyCacheAnchor({ x: pageX, y: pageY + height });
       setShowKeyCacheMenu(true);
     });
   };
@@ -259,7 +261,7 @@ export const SettingsScreen: React.FC = observer(() => {
   const handleValueCachePress = () => {
     valueCacheButtonRef.current?.measure(
       (x, y, width, height, pageX, pageY) => {
-        setValueCacheAnchor({x: pageX, y: pageY + height});
+        setValueCacheAnchor({ x: pageX, y: pageY + height });
         setShowValueCacheMenu(true);
       },
     );
@@ -267,7 +269,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
   const handleLanguagePress = () => {
     languageButtonRef.current?.measure((x, y, width, height, pageX, pageY) => {
-      setLanguageAnchor({x: pageX, y: pageY + height});
+      setLanguageAnchor({ x: pageX, y: pageY + height });
       setShowLanguageMenu(true);
     });
   };
@@ -365,7 +367,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={[
                             styles.textDescription,
-                            {color: theme.colors.primary},
+                            { color: theme.colors.primary },
                           ]}>
                           {l10n.settings.openCLDocsLink}
                         </Text>
@@ -439,7 +441,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           modelStore.contextInitParams.n_batch.toString(),
                         effectiveBatch:
                           modelStore.contextInitParams.n_batch >
-                          modelStore.contextInitParams.n_ctx
+                            modelStore.contextInitParams.n_ctx
                             ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
                             : '',
                       })}
@@ -466,14 +468,14 @@ export const SettingsScreen: React.FC = observer(() => {
                           modelStore.contextInitParams.n_ubatch.toString(),
                         effectivePhysicalBatch:
                           modelStore.contextInitParams.n_ubatch >
-                          Math.min(
-                            modelStore.contextInitParams.n_batch,
-                            modelStore.contextInitParams.n_ctx,
-                          )
+                            Math.min(
+                              modelStore.contextInitParams.n_batch,
+                              modelStore.contextInitParams.n_ctx,
+                            )
                             ? ` (${l10n.settings.effectiveLabel}: ${Math.min(
-                                modelStore.contextInitParams.n_batch,
-                                modelStore.contextInitParams.n_ctx,
-                              )})`
+                              modelStore.contextInitParams.n_batch,
+                              modelStore.contextInitParams.n_ctx,
+                            )})`
                             : '',
                       })}
                     </Text>
@@ -600,7 +602,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={styles.textDescription}>
                           {modelStore.contextInitParams.flash_attn_type &&
-                          modelStore.contextInitParams.flash_attn_type !== 'off'
+                            modelStore.contextInitParams.flash_attn_type !== 'off'
                             ? l10n.settings.keyCacheTypeDescription
                             : l10n.settings.keyCacheTypeDisabledDescription}
                         </Text>
@@ -615,9 +617,9 @@ export const SettingsScreen: React.FC = observer(() => {
                           disabled={
                             !modelStore.contextInitParams.flash_attn_type ||
                             modelStore.contextInitParams.flash_attn_type ===
-                              'off'
+                            'off'
                           }
-                          icon={({size, color}) => (
+                          icon={({ size, color }) => (
                             <Icon
                               source="chevron-down"
                               size={size}
@@ -669,7 +671,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={styles.textDescription}>
                           {modelStore.contextInitParams.flash_attn_type &&
-                          modelStore.contextInitParams.flash_attn_type !== 'off'
+                            modelStore.contextInitParams.flash_attn_type !== 'off'
                             ? l10n.settings.valueCacheTypeDescription
                             : l10n.settings.valueCacheTypeDisabledDescription}
                         </Text>
@@ -684,9 +686,9 @@ export const SettingsScreen: React.FC = observer(() => {
                           disabled={
                             !modelStore.contextInitParams.flash_attn_type ||
                             modelStore.contextInitParams.flash_attn_type ===
-                              'off'
+                            'off'
                           }
-                          icon={({size, color}) => (
+                          icon={({ size, color }) => (
                             <Icon
                               source="chevron-down"
                               size={size}
@@ -914,7 +916,7 @@ export const SettingsScreen: React.FC = observer(() => {
                       onPress={handleLanguagePress}
                       style={styles.menuButton}
                       contentStyle={styles.buttonContent}
-                      icon={({size, color}) => (
+                      icon={({ size, color }) => (
                         <Icon source="chevron-down" size={size} color={color} />
                       )}>
                       {languageDisplayNames[uiStore.language]}
@@ -1112,7 +1114,7 @@ export const SettingsScreen: React.FC = observer(() => {
                                       await clearAllSessionCaches();
                                     const successMessage = t(
                                       l10n.settings.clearCachesSuccess,
-                                      {count: deletedCount.toString()},
+                                      { count: deletedCount.toString() },
                                     );
                                     Alert.alert(
                                       l10n.settings.clearPalCaches,
@@ -1149,32 +1151,80 @@ export const SettingsScreen: React.FC = observer(() => {
             </Card>
           )}
 
-          {/* App Experience */}
+          {/* Sovereign Security & Biometrics */}
           <Card elevation={0} style={styles.card}>
-            <Card.Title title="App Experience" />
+            <Card.Title title="Sovereign Security" />
             <Card.Content>
-              <View style={styles.settingItemContainer}>
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      Restart App Tour
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      Replay the introductory guide on the Chat screen.
-                    </Text>
-                  </View>
-                  <Button
+              {/* Biometrics Switch */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    Use Biometric Authentication
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    Enable fingerprint or face unlock to access the app sandbox.
+                  </Text>
+                </View>
+                <Switch
+                  value={kusmusStore.useBiometrics}
+                  onValueChange={value => kusmusStore.setUseBiometrics(value)}
+                />
+              </View>
+
+              <Divider style={styles.divider} />
+
+              {/* Passcode Switch */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    Enable Passcode Protection
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    Require a secure numeric passcode when starting the application.
+                  </Text>
+                </View>
+                <Switch
+                  value={kusmusStore.appPasscode !== null}
+                  onValueChange={value => {
+                    if (!value) {
+                      kusmusStore.setAppPasscode(null);
+                    } else {
+                      kusmusStore.setAppPasscode('');
+                    }
+                  }}
+                />
+              </View>
+
+              {/* Passcode Configuration Input */}
+              {kusmusStore.appPasscode !== null && (
+                <View style={{ marginTop: 16 }}>
+                  <TextInput
+                    label={kusmusStore.appPasscode ? "Change Passcode" : "Set New Passcode"}
+                    secureTextEntry
+                    keyboardType="numeric"
+                    maxLength={16}
+                    placeholder="Enter min 6 digit passcode"
+                    value={securityPasscode}
+                    onChangeText={setSecurityPasscode}
                     mode="outlined"
+                    style={{ marginBottom: 8 }}
+                  />
+                  <Button
+                    mode="contained"
                     onPress={() => {
-                      const { kusmusStore } = require('../../kusmus/store/KusmusStore');
-                      kusmusStore.setAppTourSeen(false);
-                      Alert.alert('App Tour Reset', 'The tour will start next time you visit the Chat screen.');
+                      if (securityPasscode.length < 6) {
+                        Alert.alert('Security Constraint', 'Passcode must be at least 6 digits long.');
+                      } else {
+                        kusmusStore.setAppPasscode(securityPasscode);
+                        setSecurityPasscode('');
+                        Alert.alert('Success', 'Passcode updated successfully!');
+                      }
                     }}
-                    style={styles.menuButton}>
-                    Restart
+                    style={{ alignSelf: 'flex-start' }}>
+                    Save Passcode
                   </Button>
                 </View>
-              </View>
+              )}
             </Card.Content>
           </Card>
 

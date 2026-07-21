@@ -18,7 +18,6 @@ import {
 
 import {Menu} from '../Menu';
 import {styles} from './styles';
-import {TourGuideZone} from 'rn-tourguide';
 
 import {chatSessionStore, modelStore, uiStore} from '../../store';
 
@@ -163,17 +162,12 @@ export const HeaderRight: React.FC = observer(() => {
         onDismiss={closeMenu}
         anchorPosition="bottom"
         anchor={
-          <TourGuideZone
-            zone={2}
-            text="Tap here to change models, access chat settings, or export your data."
-            borderRadius={16}>
-            <IconButton
-              icon={() => <DotsVerticalIcon fill={theme.colors.primary} />}
-              style={styles.menuBtn}
-              onPress={openMenu}
-              testID="menu-button"
-            />
-          </TourGuideZone>
+          <IconButton
+            icon={() => <DotsVerticalIcon fill={theme.colors.primary} />}
+            style={styles.menuBtn}
+            onPress={openMenu}
+            testID="menu-button"
+          />
         }>
         <Menu.Item
           onPress={onPressGenerationSettings}

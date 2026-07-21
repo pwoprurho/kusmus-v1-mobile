@@ -37,10 +37,11 @@ class IntelligenceStore {
 
   // Python Environment Packages Info
   installedPackages: string[] = [
-    'sys', 'os', 'math', 'time', 'json', 're', 'pypdf',
-    'wikipedia', 'youtube_transcript_api', 'feedparser', 'dateutil', 'pytz',
-    'geopy', 'pint', 'ics', 'vobject', 'jinja2', 'qrcode', 'pyzbar', 'pydub',
-    'lxml', 'cryptography'
+    'numpy', 'matplotlib', 'pandas', 'seaborn', 'scipy', 'scikit-learn',
+    'statsmodels', 'sympy', 'networkx', 'tabulate', 'Pillow',
+    'docx', 'pptx', 'openpyxl', 'xlrd', 'pdfplumber', 'reportlab',
+    'requests', 'bs4', 'urllib3', 'youtube_transcript_api', 'yfinance',
+    'sys', 'os', 'math', 'time', 'json', 're', 'pytz', 'pyyaml', 'markdown', 'chardet'
   ];
 
   // Configuration: Strictly Local Sovereign Node

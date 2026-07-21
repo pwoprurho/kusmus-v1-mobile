@@ -287,6 +287,31 @@ describe('AuthSheet', () => {
         expect(authService.signUpWithEmail).not.toHaveBeenCalled();
       });
     });
+
+    it('shows error alert when password is less than 6 characters during sign up', async () => {
+      const {getByTestId, getByText} = render(<AuthSheet {...defaultProps} />);
+
+      const signUpToggle = getByText('Sign Up');
+      fireEvent.press(signUpToggle);
+
+      const fullNameInput = getByTestId('full-name-input');
+      const emailInput = getByTestId('email-input');
+      const passwordInput = getByTestId('password-input');
+      const createButton = getByText('Create Account');
+
+      fireEvent.changeText(fullNameInput, 'Test User');
+      fireEvent.changeText(emailInput, 'test@example.com');
+      fireEvent.changeText(passwordInput, '12345');
+      fireEvent.press(createButton);
+
+      await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledWith(
+          'Error',
+          'Password must be at least 6 characters long.',
+        );
+        expect(authService.signUpWithEmail).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('Google Sign In', () => {

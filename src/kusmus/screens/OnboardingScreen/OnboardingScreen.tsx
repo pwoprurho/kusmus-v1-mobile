@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -9,14 +9,15 @@ import {
   Easing,
   Switch,
   TextInput,
+  Alert,
 } from 'react-native';
-import {Text, Button} from 'react-native-paper';
-import {observer} from 'mobx-react';
-import {kusmusStore} from '../../store/KusmusStore';
-import {useTheme} from '../../../hooks';
+import { Text, Button } from 'react-native-paper';
+import { observer } from 'mobx-react';
+import { kusmusStore } from '../../store/KusmusStore';
+import { useTheme } from '../../../hooks';
 import LinearGradient from 'react-native-linear-gradient';
 
-const {width, height} = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 
 // 3D Orbital Background component
 const OrbitalBackground = () => {
@@ -52,9 +53,9 @@ const OrbitalBackground = () => {
           styles.ring1,
           {
             transform: [
-              {perspective: 1000},
-              {rotateX: '60deg'},
-              {rotateZ: spin},
+              { perspective: 1000 },
+              { rotateX: '60deg' },
+              { rotateZ: spin },
             ],
           },
         ]}
@@ -66,9 +67,9 @@ const OrbitalBackground = () => {
           styles.ring2,
           {
             transform: [
-              {perspective: 1000},
-              {rotateY: '60deg'},
-              {rotateZ: spin},
+              { perspective: 1000 },
+              { rotateY: '60deg' },
+              { rotateZ: spin },
             ],
           },
         ]}
@@ -80,10 +81,10 @@ const OrbitalBackground = () => {
           styles.ring3,
           {
             transform: [
-              {perspective: 1000},
-              {rotateX: '45deg'},
-              {rotateY: '45deg'},
-              {rotateZ: spinReverse},
+              { perspective: 1000 },
+              { rotateX: '45deg' },
+              { rotateY: '45deg' },
+              { rotateZ: spinReverse },
             ],
           },
         ]}
@@ -136,9 +137,16 @@ export const OnboardingScreen = observer(() => {
     if (currentSlide < SLIDES.length - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
+      if (passcode.trim() && passcode.trim().length < 6) {
+        Alert.alert(
+          'Security Constraint',
+          'A passcode must be at least 6 digits long. Clear the field if you prefer no passcode.'
+        );
+        return;
+      }
       // Save settings to store and complete onboarding
       kusmusStore.setUseBiometrics(useBio);
-      if (passcode.length >= 4) {
+      if (passcode.length >= 6) {
         kusmusStore.setAppPasscode(passcode);
       } else {
         kusmusStore.setAppPasscode(null);
@@ -151,20 +159,20 @@ export const OnboardingScreen = observer(() => {
 
   return (
     <View
-      style={[styles.container, {backgroundColor: theme.colors.background}]}>
+      style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <LinearGradient
         colors={slide.color}
         style={styles.gradient}
-        start={{x: 0, y: 0}}
-        end={{x: 1, y: 1}}>
-        
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}>
+
         {/* Render animated 3D Orbital Background */}
         <OrbitalBackground />
 
         <View style={styles.content}>
           <Text style={styles.icon}>{slide.icon}</Text>
           <Text style={styles.title}>{slide.title}</Text>
-          
+
           {!slide.isSecuritySlide ? (
             <Text style={styles.description}>{slide.description}</Text>
           ) : (
@@ -174,13 +182,13 @@ export const OnboardingScreen = observer(() => {
                 <Switch
                   value={useBio}
                   onValueChange={setUseBio}
-                  trackColor={{false: '#444', true: '#0072ff'}}
+                  trackColor={{ false: '#444', true: '#0072ff' }}
                   thumbColor={'#fff'}
                 />
               </View>
-              
+
               <View style={styles.passcodeBox}>
-                <Text style={styles.configLabel}>Optional Numeric Passcode (min 4 digits)</Text>
+                <Text style={styles.configLabel}>Optional Numeric Passcode (min 6 digits)</Text>
                 <TextInput
                   secureTextEntry
                   keyboardType="numeric"
@@ -249,7 +257,7 @@ const styles = StyleSheet.create({
     borderRadius: (width * 1.2) / 2,
     borderWidth: 2,
     shadowColor: '#0072ff',
-    shadowOffset: {width: 0, height: 0},
+    shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 10,
     elevation: 4,

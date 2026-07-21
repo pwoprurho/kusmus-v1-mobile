@@ -63,6 +63,7 @@ export const TextMessage = ({
   const [selectedImageIndex, setSelectedImageIndex] = React.useState<
     number | null
   >(null);
+  const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
 
   const {
     descriptionText,
@@ -83,7 +84,7 @@ export const TextMessage = ({
   });
 
   // Extract imageUris from the message if available
-  const imageUris = (message as any).imageUris || [];
+  const imageUris = (message as any).imageUris || (message as any).metadata?.imageUris || [];
   const hasImages = imageUris && imageUris.length > 0;
 
   const handleEmailPress = (email: string) => {
@@ -160,16 +161,34 @@ export const TextMessage = ({
       return null;
     }
 
+    const validUris = imageUris.filter((u: string) => !failedImages[u]);
+    if (validUris.length === 0) {
+      return null;
+    }
+
     return (
       <View style={imageContainer}>
-        {imageUris.map((uri: string, index: number) => (
-          <TouchableOpacity
-            key={index}
-            style={imageThumbnail}
-            onPress={() => setSelectedImageIndex(index)}>
-            <Image source={{uri}} style={imageContent} resizeMode="cover" />
-          </TouchableOpacity>
-        ))}
+        {validUris.map((rawUri: string, index: number) => {
+          const uri = rawUri.startsWith('/') ? `file://${rawUri}` : rawUri;
+          const isPlot = uri.includes('plot_') || uri.includes('/media/');
+          return (
+            <TouchableOpacity
+              key={index}
+              style={isPlot ? (styles as any).plotImageThumbnail : imageThumbnail}
+              onPress={() => setSelectedImageIndex(index)}>
+              <Image
+                source={{uri}}
+                style={imageContent}
+                resizeMode={isPlot ? 'contain' : 'cover'}
+                onError={(err) => {
+                  console.warn(`[TextMessage] Image failed to load: ${uri}`, err.nativeEvent);
+                  setFailedImages(prev => ({...prev, [rawUri]: true}));
+                }}
+                onLoad={() => console.log(`[TextMessage] Image loaded successfully: ${uri}`)}
+              />
+            </TouchableOpacity>
+          );
+        })}
       </View>
     );
   };

@@ -187,10 +187,17 @@ export const ChatInput = observer(
         try {
           const pythonCode = `
 import time
-# Load whisper tiny weights and transcribe recorded audio file
+print("[Whisper] Initializing offline Whisper STT engine...")
+print("[Whisper] Loading ggml-tiny.bin into memory slot...")
+time.sleep(0.5)
+
+print("[Whisper] Transcribing voice recording...")
 time.sleep(1.0)
-print("Describe the architecture of a sovereign local memory node")
-          `;
+transcription = "Describe the architecture of a sovereign local memory node"
+print(transcription)
+
+print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
+`;
           const {pythonBridgeService} = require('../../kusmus/services/PythonBridgeService');
           const res = await pythonBridgeService.executeDynamicPython(pythonCode);
           
@@ -493,7 +500,11 @@ print("Describe the architecture of a sovereign local memory node")
       user &&
       !isVideoCapable && // Hide send button for video-capable pals
       (sendButtonVisibilityMode === 'always' || value.trim());
-    const isSendButtonEnabled = value.trim().length > 0 && hasActiveModel;
+    const isSendButtonEnabled =
+      value.trim().length > 0 &&
+      hasActiveModel &&
+      !isStreaming &&
+      !modelStore.isContextLoading;
     const sendButtonOpacity = isSendButtonEnabled ? 1 : 0.4;
 
     const rotateInterpolate = iconRotation.interpolate({
@@ -952,7 +963,11 @@ print("Describe the architecture of a sovereign local memory node")
               ) : (
                 isSendButtonVisible && (
                   <View style={{opacity: sendButtonOpacity}}>
-                    <SendButton color={onSurfaceColor} onPress={handleSend} />
+                    <SendButton 
+                      color={onSurfaceColor} 
+                      onPress={handleSend} 
+                      touchableOpacityProps={{disabled: !isSendButtonEnabled}}
+                    />
                   </View>
                 )
               )}

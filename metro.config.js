@@ -9,11 +9,23 @@ const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
  * @type {import('@react-native/metro-config').MetroConfig}
  */
 
-const defaultConfig = getDefaultConfig(__dirname);
+const fs = require('fs');
+const path = require('path');
+
+// Override process.cwd() to return the real canonical C:\ path
+const canonicalRoot = fs.realpathSync(__dirname);
+process.cwd = () => canonicalRoot;
+
+const projectRoot = canonicalRoot;
+
+const defaultConfig = getDefaultConfig(projectRoot);
 const {assetExts, sourceExts} = defaultConfig.resolver;
 
 const config = {
+  projectRoot: projectRoot,
+  watchFolders: [projectRoot],
   resolver: {
+    useWatchman: false,
     //nodeModulesPaths: [...localPackagePaths], // update to resolver
     assetExts: assetExts.filter(ext => ext !== 'svg'),
     sourceExts: [...sourceExts, 'svg'],
@@ -31,7 +43,6 @@ const config = {
     // Make sure decorators are properly transformed
     enableBabelRuntime: true,
   },
-  //watchFolders: [...localPackagePaths],
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+module.exports = mergeConfig(defaultConfig, config);

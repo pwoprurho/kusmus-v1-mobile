@@ -462,61 +462,10 @@ const crossPlatformModels: Model[] = [
       canFitInStorage: true,
     },
   },
-  // -------- Whisper (STT) --------
-  {
-    id: 'ggerganov/whisper.cpp/ggml-tiny.bin',
-    author: 'ggerganov',
-    repo: 'whisper.cpp',
-    name: 'Whisper-Tiny (STT)',
-    type: 'Whisper',
-    capabilities: ['multilingual'],
-    size: 77700000,
-    params: 39000000,
-    isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin',
-    hfUrl: 'https://huggingface.co/ggerganov/whisper.cpp',
-    progress: 0,
-    filename: 'ggml-tiny.bin',
-    isLocal: false,
-    origin: ModelOrigin.PRESET,
-    modelType: ModelType.LLM,
-    defaultChatTemplate: {
-      name: 'whisper',
-      addBosToken: false,
-      addEosToken: false,
-      bosToken: '',
-      eosToken: '',
-      chatTemplate: '',
-      addGenerationPrompt: false,
-    },
-    chatTemplate: {
-      name: 'whisper',
-      addBosToken: false,
-      addEosToken: false,
-      bosToken: '',
-      eosToken: '',
-      chatTemplate: '',
-      addGenerationPrompt: false,
-    },
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-    },
-    defaultStopWords: [],
-    stopWords: [],
-    hfModelFile: {
-      rfilename: 'ggml-tiny.bin',
-      url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin',
-      size: 77700000,
-      canFitInStorage: true,
-    },
-  },
 ];
 
 export const defaultModels =
   Platform.OS === 'android'
     ? [...androidOnlyModels, ...crossPlatformModels]
     : [...iosOnlyModels, ...crossPlatformModels];
+

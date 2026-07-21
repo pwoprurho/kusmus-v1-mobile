@@ -39,7 +39,51 @@ class PythonBridgeService {
     if (NativePythonModule && NativePythonModule.runPythonCode) {
       try {
         console.log('[PythonBridge] Running dynamic code locally via Chaquopy/Apple Support...');
-        const result = await NativePythonModule.runPythonCode(code);
+        
+        // Wrap user script to pre-configure matplotlib Agg backend, suppress warnings, and capture active plots
+        const wrappedCode = `
+import os
+import warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+# User Script
+${code}
+
+# Post-execution plot capture
+try:
+    if plt.get_fignums():
+        import uuid
+        try:
+            from com.chaquo.python import Python
+            context = Python.getPlatform().getApplication()
+            ext_dir = context.getExternalFilesDir(None)
+            if ext_dir is not None:
+                plot_dir = os.path.join(ext_dir.getAbsolutePath(), "media")
+            else:
+                plot_dir = "/storage/emulated/0/Android/data/org.kusmus/files/media"
+        except Exception:
+            plot_dir = "/storage/emulated/0/Android/data/org.kusmus/files/media"
+
+        if not os.path.exists(plot_dir):
+            try:
+                os.makedirs(plot_dir)
+            except Exception:
+                plot_dir = "/data/user/0/org.kusmus/files/media"
+                if not os.path.exists(plot_dir):
+                    os.makedirs(plot_dir)
+
+        plot_path = os.path.join(plot_dir, f"plot_{uuid.uuid4().hex[:8]}.png")
+        plt.savefig(plot_path, bbox_inches='tight')
+        plt.close('all')
+        print(f"[PLOT_IMAGE_PATH]{plot_path}")
+except Exception:
+    pass
+`.trim();
+
+        const result = await NativePythonModule.runPythonCode(wrappedCode);
         return {
           success: true,
           skill_id: 'dynamic_code',

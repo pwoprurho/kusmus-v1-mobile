@@ -20,42 +20,45 @@ export function resolveSystemPrompt(
 ): string {
   const {pal, model} = dependencies;
 
-  // ─── KUSMUS V1.0 INTEGRATION ───
-  // If we are in KUSMUS mode (no specific Pal selected), use PersonaStore
-  if (!pal) {
-    let basePrompt = personaStore.activeSystemPrompt;
-
-    // Append Python Environment Packages context if available
-    if (intelligenceStore.installedPackages && intelligenceStore.installedPackages.length > 0) {
-      basePrompt += `\n\nOFFLINE PYTHON ENVIRONMENT INFORMATION:\nYou have access to a local Python interpreter skill. The following third-party and built-in Python modules are pre-installed and available for import:\n[${intelligenceStore.installedPackages.join(', ')}].\nDo NOT try to import packages outside of this list.`;
-    }
-
-    // Append Market Intelligence if available
-    const trend = intelligenceStore.marketTrend;
-    if (trend) {
-      basePrompt += `\n\nCURRENT MARKET INTELLIGENCE:\nStatus: ${trend.status} | Signal: ${trend.score}\nS&P 500: ${trend.sp500_change}%`;
-    }
-
-    return basePrompt;
-  }
+  let basePrompt = '';
 
   // Priority 1: Pal's system prompt
   if (pal?.systemPrompt) {
-    // Check if the pal has parameters that need rendering
     if (pal.parameters && Object.keys(pal.parameters).length > 0) {
-      return generateFinalSystemPrompt(pal.systemPrompt, pal.parameters);
+      basePrompt = generateFinalSystemPrompt(pal.systemPrompt, pal.parameters);
     } else {
-      return pal.systemPrompt;
+      basePrompt = pal.systemPrompt;
     }
+  } else if (model?.chatTemplate?.systemPrompt) {
+    // Priority 2: Model's chat template system prompt
+    basePrompt = model.chatTemplate.systemPrompt;
+  } else {
+    // Priority 3: Kusmus active system prompt
+    basePrompt = personaStore.activeSystemPrompt;
   }
 
-  // Priority 2: Model's chat template system prompt
-  if (model?.chatTemplate?.systemPrompt) {
-    return model.chatTemplate.systemPrompt;
+  // ─── KUSMUS V1.0 LOCAL ENVIRONMENT & CAPABILITIES ───
+  basePrompt += `\n\n=== AGENT CAPABILITIES & LOCAL PYTHON ENVIRONMENT ===
+1. PRE-INSTALLED PYTHON PACKAGES:
+You have access to a local Python interpreter skill ('python_interpreter'). The following third-party and built-in Python modules are pre-installed:
+- Data Science & Math: numpy, matplotlib, pandas, seaborn, scipy, scikit-learn, statsmodels, sympy, networkx, tabulate, Pillow
+- Documents & Reports: docx (python-docx), pptx (python-pptx), openpyxl, xlrd, pdfplumber, reportlab, markdown, pyyaml
+- Web & Search: requests, bs4 (beautifulsoup4), urllib3, youtube_transcript_api, yfinance
+- Standard Built-ins: os, sys, math, time, json, re, uuid, io, base64, datetime
+CRITICAL: Do NOT attempt to import packages outside of this list.
+
+2. MEDIA, FILE & PLOT CREATION RULES:
+- Graph Plotting: Write natural Python code using matplotlib or seaborn. All generated figures are automatically captured and saved to '/storage/emulated/0/Android/data/org.kusmus/files/media/' and rendered inline in the chat screen.
+- File & Document Creation: When creating Word documents (.docx), PowerPoint slides (.pptx), Excel spreadsheets (.xlsx), PDFs, or text files, save them into '/storage/emulated/0/Android/data/org.kusmus/files/media/' so the user can easily open them in their mobile File Manager app.
+- Document Transcription & Extraction: Use pdfplumber for PDFs, docx.Document for Word files, and pptx.Presentation for slides when reading, transcribing, or extracting text from uploaded files.`;
+
+  // Append Market Intelligence if available
+  const trend = intelligenceStore.marketTrend;
+  if (trend) {
+    basePrompt += `\n\nCURRENT MARKET INTELLIGENCE:\nStatus: ${trend.status} | Signal: ${trend.score}\nS&P 500: ${trend.sp500_change}%`;
   }
 
-  // Priority 3: Empty string
-  return '';
+  return basePrompt.trim();
 }
 
 /**

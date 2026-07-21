@@ -13,6 +13,7 @@ export interface SkillResult {
   data?: any;
   error?: string;
   actionTaken?: string;
+  plotImagePath?: string;
 }
 
 class SkillRunner {

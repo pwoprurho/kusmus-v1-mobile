@@ -56,26 +56,61 @@ class RagService {
    */
   async readTextFromFile(filePath: string): Promise<string> {
     try {
-      const isPdf = filePath.toLowerCase().endsWith('.pdf');
-      if (isPdf) {
-        const rawContent = await RNFS.readFile(filePath, 'ascii');
-        const matches = rawContent.match(/\(([^)]+)\)\s*Tj/g) || [];
-        if (matches.length > 0) {
-          return matches
-            .map(m => {
-              const text = m.substring(1, m.length - 4);
-              return text.replace(/\\([0-7]{3})/g, (_, oct) =>
-                String.fromCharCode(parseInt(oct, 8)),
-              );
-            })
-            .join(' ');
+      const ext = filePath.toLowerCase().split('.').pop() || '';
+      const usePython = ['pdf', 'docx', 'pptx'].includes(ext);
+
+      if (usePython) {
+        const pythonCode = `
+import os
+path = r"${filePath}"
+ext = os.path.splitext(path)[1].lower()
+try:
+    if ext == '.pdf':
+        try:
+            import pdfplumber
+            with pdfplumber.open(path) as pdf:
+                text = "\\n".join([page.extract_text() or "" for page in pdf.pages])
+        except Exception:
+            import pypdf
+            reader = pypdf.PdfReader(path)
+            text = "\\n".join([page.extract_text() or "" for page in reader.pages])
+    elif ext == '.docx':
+        import docx
+        doc = docx.Document(path)
+        text = "\\n".join([p.text for p in doc.paragraphs])
+    elif ext == '.pptx':
+        import pptx
+        prs = pptx.Presentation(path)
+        text_runs = []
+        for slide in prs.slides:
+            for shape in slide.shapes:
+                if hasattr(shape, "text"):
+                    text_runs.append(shape.text)
+        text = "\\n".join(text_runs)
+    else:
+        text = ""
+    print(text)
+except Exception as e:
+    print(f"Error: {str(e)}")
+        `.trim();
+
+        console.log(`[RagService] Extracting text from ${ext} file using Python bridge...`);
+        const res = await pythonBridgeService.executeDynamicPython(pythonCode);
+        if (res.success && res.data) {
+          let output = '';
+          if (typeof res.data === 'string') {
+            output = res.data;
+          } else if (res.data && typeof res.data === 'object') {
+            output = res.data.output || res.data.result || '';
+          }
+          if (output && !output.startsWith('Error:')) {
+            return output.trim();
+          }
         }
-        // Fallback ASCII extraction
-        const cleanText = rawContent.replace(/[^\x20-\x7E\s]/g, ' ');
-        return cleanText.replace(/\s+/g, ' ').slice(0, 50000);
-      } else {
-        return await RNFS.readFile(filePath, 'utf8');
       }
+
+      // Fallback: Read plain text files directly (txt, md, etc.)
+      return await RNFS.readFile(filePath, 'utf8');
     } catch (error) {
       console.error(`[RagService] Failed to read text from file: ${filePath}`, error);
       return '';

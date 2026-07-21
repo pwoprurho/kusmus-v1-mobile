@@ -194,7 +194,7 @@ export const AboutScreen: React.FC = observer(() => {
             <Text
               style={styles.legalLink}
               onPress={() =>
-                Linking.openURL('https://kusmus.org')
+                Linking.openURL('https://kusmus.org/privacy')
               }>
               {l10n.about.privacyPolicy}
             </Text>

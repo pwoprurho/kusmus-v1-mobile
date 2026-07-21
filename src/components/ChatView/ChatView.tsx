@@ -76,7 +76,6 @@ import {
   PencilLineIcon,
   RefreshIcon,
 } from '../../assets/icons';
-import {TourGuideZone} from 'rn-tourguide';
 
 type MenuItem = {
   label: string;
@@ -1067,40 +1066,35 @@ export const ChatView = observer(
                 suggestedPrompts={chatSessionStore.sessions.find(s => s.id === chatSessionStore.activeSessionId)?.suggestedPrompts}
                 onPromptPress={(prompt) => setInputText(prompt)}
               />
-              <TourGuideZone
-                zone={1}
-                text="Ask questions, write code, or use KUSMUS skills here."
-                borderRadius={16}>
-                <ChatInput
-                  {...{
-                    ...unwrap(inputProps),
-                    isStreaming,
-                    onSendPress: wrappedOnSendPress,
-                    onStopPress,
-                    chatInputHeight,
-                    inputBackgroundColor,
-                    onCancelEdit: handleCancelEdit,
-                    onPalBtnPress: () => setIsPickerVisible(!isPickerVisible),
-                    isStopVisible,
-                    isPickerVisible,
-                    sendButtonVisibilityMode,
-                    showImageUpload,
-                    isVisionEnabled,
-                    modelCapabilities,
-                    defaultImages: inputImages,
-                    onDefaultImagesChange: setInputImages,
-                    onDocumentsSelect: handleDocumentsSelect,
-                    textInputProps: {
-                      ...textInputProps,
-                      // Only override value and onChangeText if not using promptText
-                      ...(!(activePal && hasVideoCapability(activePal)) && {
-                        value: inputText,
-                        onChangeText: setInputText,
-                      }),
-                    },
-                  }}
-                />
-              </TourGuideZone>
+              <ChatInput
+                {...{
+                  ...unwrap(inputProps),
+                  isStreaming,
+                  onSendPress: wrappedOnSendPress,
+                  onStopPress,
+                  chatInputHeight,
+                  inputBackgroundColor,
+                  onCancelEdit: handleCancelEdit,
+                  onPalBtnPress: () => setIsPickerVisible(!isPickerVisible),
+                  isStopVisible,
+                  isPickerVisible,
+                  sendButtonVisibilityMode,
+                  showImageUpload,
+                  isVisionEnabled,
+                  modelCapabilities,
+                  defaultImages: inputImages,
+                  onDefaultImagesChange: setInputImages,
+                  onDocumentsSelect: handleDocumentsSelect,
+                  textInputProps: {
+                    ...textInputProps,
+                    // Only override value and onChangeText if not using promptText
+                    ...(!(activePal && hasVideoCapability(activePal)) && {
+                      value: inputText,
+                      onChangeText: setInputText,
+                    }),
+                  },
+                }}
+              />
             </Reanimated.View>
 
             {/* Pal/Model picker sheet */}

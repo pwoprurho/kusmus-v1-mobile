@@ -30,7 +30,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Llama 3.2 1B — Executive',
     type: 'Llama',
     capabilities: ['instructions', 'summarization', 'rewriting'],
-    size: 713280000,
+    size: 807690656,
     params: 1235814432,
     isDownloaded: false,
     downloadUrl:
@@ -58,7 +58,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'llama-3.2-1b-instruct-q4_k_m.gguf',
       url: 'https://huggingface.co/hugging-quants/Llama-3.2-1B-Instruct-Q4_K_M-GGUF/resolve/main/llama-3.2-1b-instruct-q4_k_m.gguf',
-      size: 713280000,
+      size: 807690656,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -125,7 +125,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Dolphin 3.0 1B — Strategist',
     type: 'Llama',
     capabilities: ['instructions', 'summarization', 'rewriting'],
-    size: 730000000,
+    size: 807697440,
     params: 1230000000,
     isDownloaded: false,
     downloadUrl:
@@ -152,7 +152,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
       url: 'https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-1B-GGUF/resolve/main/Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-      size: 730000000,
+      size: 807697440,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -172,7 +172,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'Qwen 2.5 Coder 1.5B — Tutor',
     type: 'Qwen2.5-Coder',
     capabilities: ['reasoning', 'code', 'math'],
-    size: 1100000000,
+    size: 1117320768,
     params: 1540000000,
     isDownloaded: false,
     downloadUrl:
@@ -199,7 +199,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
       url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-      size: 1100000000,
+      size: 1117320768,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -213,20 +213,20 @@ export const ELITE_7_MODELS: KusmusModel[] = [
 
   // 5. Gemma 2 2B — Assistant (General & Creative Specialist)
   {
-    id: 'lmstudio-community/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q3_K_M.gguf',
-    author: 'lmstudio-community',
+    id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q4_K_M.gguf',
+    author: 'bartowski',
     repo: 'gemma-2-2b-it-GGUF',
     name: 'Gemma 2 2B — Assistant',
     type: 'Gemma',
     capabilities: ['questionAnswering', 'summarization', 'reasoning'],
-    size: 1400000000,
+    size: 1708582752,
     params: 2600000000,
     isDownloaded: false,
     downloadUrl:
-      'https://huggingface.co/lmstudio-community/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q3_K_M.gguf',
-    hfUrl: 'https://huggingface.co/lmstudio-community/gemma-2-2b-it-GGUF',
+      'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF',
     progress: 0,
-    filename: 'gemma-2-2b-it-Q3_K_M.gguf',
+    filename: 'gemma-2-2b-it-Q4_K_M.gguf',
     isLocal: false,
     origin: ModelOrigin.PRESET,
     defaultChatTemplate: {...chatTemplates.gemmaIt},
@@ -249,9 +249,9 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     defaultProjectionModel: 'ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf',
     compatibleProjectionModels: ['ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf'],
     hfModelFile: {
-      rfilename: 'gemma-2-2b-it-Q3_K_M.gguf',
-      url: 'https://huggingface.co/lmstudio-community/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q3_K_M.gguf',
-      size: 1400000000,
+      rfilename: 'gemma-2-2b-it-Q4_K_M.gguf',
+      url: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
+      size: 1708582752,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -265,19 +265,19 @@ export const ELITE_7_MODELS: KusmusModel[] = [
 
   // 6. IBM Granite 3.0 — The Analyst (Corporate & Logic Specialist)
   {
-    id: 'ibm-granite/granite-3.0-3b-a800m-instruct-GGUF/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-    author: 'ibm-granite',
+    id: 'bartowski/granite-3.0-3b-a800m-instruct-GGUF/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
+    author: 'bartowski',
     repo: 'granite-3.0-3b-a800m-instruct-GGUF',
     name: 'IBM Granite 3.0 — Analyst',
     type: 'Granite',
     capabilities: ['instructions', 'reasoning', 'code'],
-    size: 2040000000,
+    size: 2059355712,
     params: 3000000000,
     isDownloaded: false,
     downloadUrl:
-      'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
+      'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
     hfUrl:
-      'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF',
+      'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF',
     progress: 0,
     filename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
     isLocal: false,
@@ -298,8 +298,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     stopWords: ['<|endoftext|>'],
     hfModelFile: {
       rfilename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-      url: 'https://huggingface.co/ibm-granite/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-      size: 2040000000,
+      url: 'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
+      size: 2059355712,
       canFitInStorage: true,
     },
     kusmusMeta: {
@@ -319,7 +319,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     name: 'SmolVLM 500M — Vision',
     type: 'SmolVLM',
     capabilities: ['questionAnswering', 'vision'],
-    size: 500000000,
+    size: 436806912,
     params: 500000000,
     isDownloaded: false,
     downloadUrl:
@@ -346,7 +346,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     hfModelFile: {
       rfilename: 'SmolVLM-500M-Instruct-Q8_0.gguf',
       url: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
-      size: 500000000,
+      size: 436806912,
       canFitInStorage: true,
     },
     kusmusMeta: {

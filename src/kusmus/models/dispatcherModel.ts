@@ -26,7 +26,7 @@ export const DISPATCHER_MODEL: KusmusModel = {
   name: 'AgentKusmus Dispatcher (Qwen 2.5 0.5B)',
   type: 'Qwen',
   capabilities: ['instructions', 'multilingual'],
-  size: 531000000, // ~531 MB Q8_0
+  size: 675710816, // ~675 MB Q8_0
   params: 494032768,
   isDownloaded: true,
   downloadUrl:
@@ -46,13 +46,15 @@ export const DISPATCHER_MODEL: KusmusModel = {
   chatTemplate: chatTemplates.qwen25,
   defaultCompletionSettings: {
     ...defaultCompletionParams,
-    n_predict: 200, // Short responses for routing
+    n_predict: 1024, // Increased to support full responses on chat screen
     temperature: 0.1, // Low temp for deterministic classification
+    penalty_repeat: 1.1, // Penalize token loop patterns
   },
   completionSettings: {
     ...defaultCompletionParams,
-    n_predict: 200,
+    n_predict: 1024,
     temperature: 0.1,
+    penalty_repeat: 1.1,
   },
   defaultStopWords: ['<|im_end|>'],
   stopWords: ['<|im_end|>'],
@@ -60,7 +62,7 @@ export const DISPATCHER_MODEL: KusmusModel = {
   hfModelFile: {
     rfilename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
     url: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
-    size: 531000000,
+    size: 675710816,
     canFitInStorage: true,
   },
 };

@@ -494,14 +494,14 @@ class ChatSessionRepository {
           if (update.text !== undefined) {
             record.text = update.text;
           }
-          if (update.metadata !== undefined) {
-            // MERGE metadata instead of replacing to preserve existing fields (e.g., timings)
-            const existingMetadata = JSON.parse(record.metadata || '{}');
-            record.metadata = JSON.stringify({
-              ...existingMetadata,
-              ...update.metadata,
-            });
+          const existingMetadata = JSON.parse(record.metadata || '{}');
+          if (update.imageUris !== undefined) {
+            existingMetadata.imageUris = update.imageUris;
           }
+          if (update.metadata !== undefined) {
+            Object.assign(existingMetadata, update.metadata);
+          }
+          record.metadata = JSON.stringify(existingMetadata);
         });
       });
 

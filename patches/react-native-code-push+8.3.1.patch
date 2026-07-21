@@ -1,17 +1,321 @@
+diff --git a/node_modules/react-native-code-push/android/app/build/generated/source/buildConfig/release/com/microsoft/codepush/react/BuildConfig.java b/node_modules/react-native-code-push/android/app/build/generated/source/buildConfig/release/com/microsoft/codepush/react/BuildConfig.java
+new file mode 100644
+index 0000000..dceee7f
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/generated/source/buildConfig/release/com/microsoft/codepush/react/BuildConfig.java
+@@ -0,0 +1,10 @@
++/**
++ * Automatically generated file. DO NOT MODIFY
++ */
++package com.microsoft.codepush.react;
++
++public final class BuildConfig {
++  public static final boolean DEBUG = false;
++  public static final String LIBRARY_PACKAGE_NAME = "com.microsoft.codepush.react";
++  public static final String BUILD_TYPE = "release";
++}
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json b/node_modules/react-native-code-push/android/app/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+new file mode 100644
+index 0000000..9e26dfe
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+@@ -0,0 +1 @@
++{}
+\ No newline at end of file
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar b/node_modules/react-native-code-push/android/app/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar
+new file mode 100644
+index 0000000..266f881
+Binary files /dev/null and b/node_modules/react-native-code-push/android/app/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar differ
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt b/node_modules/react-native-code-push/android/app/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/incremental/mergeReleaseJniLibFolders/merger.xml b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/mergeReleaseJniLibFolders/merger.xml
+new file mode 100644
+index 0000000..397d415
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/mergeReleaseJniLibFolders/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet config="main" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\main\jniLibs"/></dataSet><dataSet config="release" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\release\jniLibs"/></dataSet></merger>
+\ No newline at end of file
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+new file mode 100644
+index 0000000..38214f1
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+@@ -0,0 +1 @@
++#Sun Jul 19 01:55:31 WAT 2026
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/merger.xml b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+new file mode 100644
+index 0000000..3b0ccd5
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\main\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main" generated-set="main$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\main\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\release\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release" generated-set="release$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\src\release\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\build\generated\res\resValues\release"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated" generated-set="generated$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="P:\node_modules\react-native-code-push\android\app\build\generated\res\resValues\release"/></dataSet><mergedItems/></merger>
+\ No newline at end of file
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt b/node_modules/react-native-code-push/android/app/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+new file mode 100644
+index 0000000..78ac5b8
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+@@ -0,0 +1,2 @@
++R_DEF: Internal format may change without notice
++local
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt b/node_modules/react-native-code-push/android/app/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+new file mode 100644
+index 0000000..08f4ebe
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+@@ -0,0 +1 @@
++0 Warning/Error
+\ No newline at end of file
+diff --git a/node_modules/react-native-code-push/android/app/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt b/node_modules/react-native-code-push/android/app/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+new file mode 100644
+index 0000000..576d12e
+--- /dev/null
++++ b/node_modules/react-native-code-push/android/app/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+@@ -0,0 +1 @@
++com.microsoft.codepush.react
+diff --git a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePush.java b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePush.java
+index 2718204..ca8031a 100644
+--- a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePush.java
++++ b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePush.java
+@@ -5,13 +5,10 @@ import android.content.pm.PackageInfo;
+ import android.content.pm.PackageManager;
+ import android.content.res.Resources;
+ 
+-import com.facebook.react.ReactInstanceManager;
+ import com.facebook.react.ReactPackage;
+ import com.facebook.react.bridge.JavaScriptModule;
+ import com.facebook.react.bridge.NativeModule;
+ import com.facebook.react.bridge.ReactApplicationContext;
+-import com.facebook.react.devsupport.interfaces.DevSupportManager;
+-import com.facebook.react.modules.debug.interfaces.DeveloperSettings;
+ import com.facebook.react.uimanager.ViewManager;
+ 
+ import org.json.JSONException;
+@@ -20,7 +17,6 @@ import org.json.JSONObject;
+ import java.io.File;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.lang.reflect.Method;
+ 
+ public class CodePush implements ReactPackage {
+ 
+@@ -84,7 +80,7 @@ public class CodePush implements ReactPackage {
+         String serverUrlFromStrings = getCustomPropertyFromStringsIfExist("ServerUrl");
+         if (serverUrlFromStrings != null) mServerUrl = serverUrlFromStrings;
+ 
+-        clearDebugCacheIfNeeded(null);
++        clearDebugCacheIfNeeded();
+         initializeUpdateAfterRestart();
+     }
+ 
+@@ -146,31 +142,15 @@ public class CodePush implements ReactPackage {
+         return null;
+     }
+ 
+-    private boolean isLiveReloadEnabled(ReactInstanceManager instanceManager) {
+-        // Use instanceManager for checking if we use LiveReload mode. In this case we should not remove ReactNativeDevBundle.js file
+-        // because we get error with trying to get this after reloading. Issue: https://github.com/microsoft/react-native-code-push/issues/1272
+-        if (instanceManager != null) {
+-            DevSupportManager devSupportManager = instanceManager.getDevSupportManager();
+-            if (devSupportManager != null) {
+-                DeveloperSettings devSettings = devSupportManager.getDevSettings();
+-                Method[] methods = devSettings.getClass().getMethods();
+-                for (Method m : methods) {
+-                    if (m.getName().equals("isReloadOnJSChangeEnabled")) {
+-                        try {
+-                            return (boolean) m.invoke(devSettings);
+-                        } catch (Exception x) {
+-                            return false;
+-                        }
+-                    }
+-                }
+-            }
+-        }
+-
++    // RN 0.82+: ReactInstanceManager.getDevSupportManager() was removed.
++    // Live reload detection is no longer possible via this path, so we
++    // conservatively return false (safe default — cache will be cleared).
++    private boolean isLiveReloadEnabled() {
+         return false;
+     }
+ 
+-    public void clearDebugCacheIfNeeded(ReactInstanceManager instanceManager) {
+-        if (mIsDebugMode && mSettingsManager.isPendingUpdate(null) && !isLiveReloadEnabled(instanceManager)) {
++    public void clearDebugCacheIfNeeded() {
++        if (mIsDebugMode && mSettingsManager.isPendingUpdate(null) && !isLiveReloadEnabled()) {
+             // This needs to be kept in sync with https://github.com/facebook/react-native/blob/master/ReactAndroid/src/main/java/com/facebook/react/devsupport/DevSupportManager.java#L78
+             File cachedDevBundle = new File(mContext.getFilesDir(), "ReactNativeDevBundle.js");
+             if (cachedDevBundle.exists()) {
+@@ -411,13 +391,6 @@ public class CodePush implements ReactPackage {
+         mReactInstanceHolder = reactInstanceHolder;
+     }
+ 
+-    static ReactInstanceManager getReactInstanceManager() {
+-        if (mReactInstanceHolder == null) {
+-            return null;
+-        }
+-        return mReactInstanceHolder.getReactInstanceManager();
+-    }
+-
+     @Override
+     public List<NativeModule> createNativeModules(ReactApplicationContext reactApplicationContext) {
+         CodePushNativeModule codePushModule = new CodePushNativeModule(reactApplicationContext, this, mUpdateManager, mTelemetryManager, mSettingsManager);
 diff --git a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePushNativeModule.java b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePushNativeModule.java
-index e996486..cc67641 100644
+index e996486..c6fa3a2 100644
 --- a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePushNativeModule.java
 +++ b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/CodePushNativeModule.java
-@@ -20,7 +20,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
+@@ -7,10 +7,9 @@ import android.os.Handler;
+ import android.os.Looper;
+ import android.provider.Settings;
+ import android.view.View;
++import android.view.Choreographer;
+ 
+ import com.facebook.react.ReactApplication;
+-import com.facebook.react.ReactInstanceManager;
+-import com.facebook.react.ReactRootView;
+ import com.facebook.react.bridge.Arguments;
+ import com.facebook.react.bridge.JSBundleLoader;
+ import com.facebook.react.bridge.LifecycleEventListener;
+@@ -20,7 +19,6 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
  import com.facebook.react.bridge.ReactMethod;
  import com.facebook.react.bridge.ReadableMap;
  import com.facebook.react.bridge.WritableMap;
 -import com.facebook.react.modules.core.ChoreographerCompat;
-+import android.view.Choreographer;
  import com.facebook.react.modules.core.DeviceEventManagerModule;
  import com.facebook.react.modules.core.ReactChoreographer;
  
-@@ -320,7 +320,7 @@ public class CodePushNativeModule extends ReactContextBaseJavaModule {
+@@ -109,88 +107,12 @@ public class CodePushNativeModule extends ReactContextBaseJavaModule {
+         });
+     }
+ 
+-    // Use reflection to find and set the appropriate fields on ReactInstanceManager. See #556 for a proposal for a less brittle way
+-    // to approach this.
+-    private void setJSBundle(ReactInstanceManager instanceManager, String latestJSBundleFile) throws IllegalAccessException {
+-        try {
+-            JSBundleLoader latestJSBundleLoader;
+-            if (latestJSBundleFile.toLowerCase().startsWith("assets://")) {
+-                latestJSBundleLoader = JSBundleLoader.createAssetLoader(getReactApplicationContext(), latestJSBundleFile, false);
+-            } else {
+-                latestJSBundleLoader = JSBundleLoader.createFileLoader(latestJSBundleFile);
+-            }
+-
+-            Field bundleLoaderField = instanceManager.getClass().getDeclaredField("mBundleLoader");
+-            bundleLoaderField.setAccessible(true);
+-            bundleLoaderField.set(instanceManager, latestJSBundleLoader);
+-        } catch (Exception e) {
+-            CodePushUtils.log("Unable to set JSBundle - CodePush may not support this version of React Native");
+-            throw new IllegalAccessException("Could not setJSBundle");
+-        }
+-    }
+-
+     private void loadBundle() {
+         clearLifecycleEventListener();
+-        try {
+-            mCodePush.clearDebugCacheIfNeeded(resolveInstanceManager());
+-        } catch(Exception e) {
+-            // If we got error in out reflection we should clear debug cache anyway.
+-            mCodePush.clearDebugCacheIfNeeded(null);
+-        }
+-
+-        try {
+-            // #1) Get the ReactInstanceManager instance, which is what includes the
+-            //     logic to reload the current React context.
+-            final ReactInstanceManager instanceManager = resolveInstanceManager();
+-            if (instanceManager == null) {
+-                return;
+-            }
+-
+-            String latestJSBundleFile = mCodePush.getJSBundleFileInternal(mCodePush.getAssetsBundleFileName());
+-
+-            // #2) Update the locally stored JS bundle file path
+-            setJSBundle(instanceManager, latestJSBundleFile);
+-
+-            // #3) Get the context creation method and fire it on the UI thread (which RN enforces)
+-            new Handler(Looper.getMainLooper()).post(new Runnable() {
+-                @Override
+-                public void run() {
+-                    try {
+-                        // We don't need to resetReactRootViews anymore 
+-                        // due the issue https://github.com/facebook/react-native/issues/14533
+-                        // has been fixed in RN 0.46.0
+-                        //resetReactRootViews(instanceManager);
+-
+-                        instanceManager.recreateReactContextInBackground();
+-                        mCodePush.initializeUpdateAfterRestart();
+-                    } catch (Exception e) {
+-                        // The recreation method threw an unknown exception
+-                        // so just simply fallback to restarting the Activity (if it exists)
+-                        loadBundleLegacy();
+-                    }
+-                }
+-            });
+-
+-        } catch (Exception e) {
+-            // Our reflection logic failed somewhere
+-            // so fall back to restarting the Activity (if it exists)
+-            CodePushUtils.log("Failed to load the bundle, falling back to restarting the Activity (if it exists). " + e.getMessage());
+-            loadBundleLegacy();
+-        }
+-    }
+-
+-    // This workaround has been implemented in order to fix https://github.com/facebook/react-native/issues/14533
+-    // resetReactRootViews allows to call recreateReactContextInBackground without any exceptions
+-    // This fix also relates to https://github.com/microsoft/react-native-code-push/issues/878
+-    private void resetReactRootViews(ReactInstanceManager instanceManager) throws NoSuchFieldException, IllegalAccessException {
+-        Field mAttachedRootViewsField = instanceManager.getClass().getDeclaredField("mAttachedRootViews");
+-        mAttachedRootViewsField.setAccessible(true);
+-        List<ReactRootView> mAttachedRootViews = (List<ReactRootView>)mAttachedRootViewsField.get(instanceManager);
+-        for (ReactRootView reactRootView : mAttachedRootViews) {
+-            reactRootView.removeAllViews();
+-            reactRootView.setId(View.NO_ID);
+-        }
+-        mAttachedRootViewsField.set(instanceManager, mAttachedRootViews);
++        // Since ReactInstanceManager APIs have been removed in RN 0.82+,
++        // we directly clear the cache and trigger a legacy reload (Activity restart).
++        mCodePush.clearDebugCacheIfNeeded();
++        loadBundleLegacy();
+     }
+ 
+     private void clearLifecycleEventListener() {
+@@ -201,24 +123,6 @@ public class CodePushNativeModule extends ReactContextBaseJavaModule {
+         }
+     }
+ 
+-    // Use reflection to find the ReactInstanceManager. See #556 for a proposal for a less brittle way to approach this.
+-    private ReactInstanceManager resolveInstanceManager() throws NoSuchFieldException, IllegalAccessException {
+-        ReactInstanceManager instanceManager = CodePush.getReactInstanceManager();
+-        if (instanceManager != null) {
+-            return instanceManager;
+-        }
+-
+-        final Activity currentActivity = getCurrentActivity();
+-        if (currentActivity == null) {
+-            return null;
+-        }
+-
+-        ReactApplication reactApplication = (ReactApplication) currentActivity.getApplication();
+-        instanceManager = reactApplication.getReactNativeHost().getReactInstanceManager();
+-
+-        return instanceManager;
+-    }
+-
+     private void restartAppInternal(boolean onlyIfUpdateIsPending) {
+         if (this._restartInProgress) {
+             CodePushUtils.log("Restart request queued until the current restart is completed");
+@@ -302,7 +206,7 @@ public class CodePushNativeModule extends ReactContextBaseJavaModule {
+                         @Override
+                         public void call(DownloadProgress downloadProgress) {
+                             if (!notifyProgress) {
+-                                return;
++                                  return;
+                             }
+ 
+                             latestDownloadProgress = downloadProgress;
+@@ -320,7 +224,7 @@ public class CodePushNativeModule extends ReactContextBaseJavaModule {
                              getReactApplicationContext().runOnUiQueueThread(new Runnable() {
                                  @Override
                                  public void run() {
@@ -20,3 +324,28 @@ index e996486..cc67641 100644
                                          @Override
                                          public void doFrame(long frameTimeNanos) {
                                              if (!latestDownloadProgress.isCompleted()) {
+diff --git a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/ReactInstanceHolder.java b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/ReactInstanceHolder.java
+index dfe871f..9cc266a 100644
+--- a/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/ReactInstanceHolder.java
++++ b/node_modules/react-native-code-push/android/app/src/main/java/com/microsoft/codepush/react/ReactInstanceHolder.java
+@@ -1,17 +1,9 @@
+ package com.microsoft.codepush.react;
+ 
+-import com.facebook.react.ReactInstanceManager;
+-
+ /**
+- * Provides access to a {@link ReactInstanceManager}.
+- *
+- * ReactNativeHost already implements this interface, if you make use of that react-native
+- * component (just add `implements ReactInstanceHolder`).
++ * Marker interface for CodePush instance holder.
++ * In RN 0.82+ ReactInstanceManager APIs used by CodePush were removed,
++ * so this interface is now a no-op placeholder for compatibility.
+  */
+ public interface ReactInstanceHolder {
+-
+-  /**
+-   * Get the current {@link ReactInstanceManager} instance. May return null.
+-   */
+-  ReactInstanceManager getReactInstanceManager();
+ }

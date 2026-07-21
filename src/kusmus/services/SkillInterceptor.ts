@@ -76,9 +76,30 @@ class SkillInterceptor {
       
       cleanedText = cleanedText.replace(/\n\n+/g, '\n\n').trim();
 
+      let plotImagePath: string | undefined = undefined;
+      let cleanedData = result.data;
+      if (typeof result.data === 'string') {
+        let textData = result.data;
+        const plotMatch = textData.match(/\[PLOT_IMAGE_PATH\]([^\n]+)/);
+        if (plotMatch) {
+          plotImagePath = plotMatch[1].trim();
+          textData = textData.replace(/\[PLOT_IMAGE_PATH\][^\n]+\n?/, '').trim();
+          result.plotImagePath = plotImagePath;
+        }
+        // Filter out warning noise lines from python output to prevent context bloat
+        cleanedData = textData
+          .split('\n')
+          .filter(line => !line.includes('DeprecationWarning') && !line.includes('Warning:'))
+          .join('\n')
+          .trim();
+        result.data = cleanedData;
+      }
+
       let systemConsoleOutput = '';
       if (result.success) {
-        systemConsoleOutput = `\n\n**Console Output:**\n\`\`\`text\n${typeof result.data === 'object' ? JSON.stringify(result.data, null, 2) : String(result.data)}\n\`\`\``;
+        const outputText = typeof cleanedData === 'object' ? JSON.stringify(cleanedData, null, 2) : String(cleanedData).trim();
+        const displayOutput = outputText || (plotImagePath ? 'Plot generated successfully.' : 'Code executed successfully.');
+        systemConsoleOutput = `\n\n**Console Output:**\n\`\`\`text\n${displayOutput}\n\`\`\``;
       } else {
         systemConsoleOutput = `\n\n**Execution Error:**\n\`\`\`text\n${result.error}\n\`\`\``;
       }

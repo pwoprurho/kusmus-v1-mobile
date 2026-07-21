@@ -48,9 +48,15 @@ export const AuthSheet: React.FC<AuthSheetProps> = observer(
         return;
       }
 
-      if (isSignUp && !fullName.trim()) {
-        Alert.alert('Error', 'Please enter your full name.');
-        return;
+      if (isSignUp) {
+        if (!fullName.trim()) {
+          Alert.alert('Error', 'Please enter your full name.');
+          return;
+        }
+        if (password.length < 6) {
+          Alert.alert('Error', 'Password must be at least 6 characters long.');
+          return;
+        }
       }
 
       try {

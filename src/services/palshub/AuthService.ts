@@ -312,12 +312,14 @@ class AuthService {
           this.error = error.message;
         });
         console.error('Email sign-in error:', error);
+        throw error;
       }
     } catch (error) {
       runInAction(() => {
-        this.error = 'Failed to sign in with email';
+        this.error = error instanceof Error ? error.message : 'Failed to sign in with email';
       });
       console.error('Email sign-in error:', error);
+      throw error;
     } finally {
       runInAction(() => {
         this.isLoading = false;
@@ -354,12 +356,14 @@ class AuthService {
           this.error = error.message;
         });
         console.error('Email sign-up error:', error);
+        throw error;
       }
     } catch (error) {
       runInAction(() => {
-        this.error = 'Failed to sign up with email';
+        this.error = error instanceof Error ? error.message : 'Failed to sign up with email';
       });
       console.error('Email sign-up error:', error);
+      throw error;
     } finally {
       runInAction(() => {
         this.isLoading = false;
