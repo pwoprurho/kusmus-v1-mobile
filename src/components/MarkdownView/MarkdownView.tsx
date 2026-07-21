@@ -85,14 +85,15 @@ const CodeRenderer = ({TDefaultRenderer, ...props}: any) => {
   const content = decodeHTMLEntities(rawHtml);
 
   return (
-    <View>
+    <View style={{overflow: 'hidden', borderRadius: 8, marginVertical: 4}}>
       <CodeBlockHeader language={language} content={content} />
       <CodeHighlighter
         hljsStyle={atomOneDark}
+        containerStyle={{backgroundColor: '#282c34', overflow: 'hidden'}}
         language={language}
         textStyle={styles.codeHighlighterText}
         scrollViewProps={{
-          contentContainerStyle: styles.codeHighlighterScrollContent,
+          contentContainerStyle: [styles.codeHighlighterScrollContent, {backgroundColor: '#282c34'}],
         }}>
         {content}
       </CodeHighlighter>

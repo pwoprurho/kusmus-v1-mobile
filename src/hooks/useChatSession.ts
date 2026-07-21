@@ -87,30 +87,31 @@ const prepareCompletion = async ({
     isMultimodalEnabled,
   );
 
-  // Prune old chat history if it exceeds the context limits to prevent truncation/crashes
-  const maxHistoryMessages = 12; // Keep system prompts + last 12 messages (6 turns)
+  // Prune old chat history if it exceeds context limits to prevent truncation/crashes
+  const maxHistoryMessages = 8; // Keep system prompts + last 8 messages (4 clean turns)
   if (chatMessages.length > maxHistoryMessages) {
     console.log(`[useChatSession] Pruning chat history context: keeping last ${maxHistoryMessages} messages.`);
     chatMessages = chatMessages.slice(-maxHistoryMessages);
   }
 
-  // Check if we should include thinking parts in the context
-  const includeThinkingInContext =
-    (sessionCompletionSettings as CompletionParams)
-      ?.include_thinking_in_context !== false;
-
-  // If the user has disabled including thinking parts, remove them from assistant messages
-  if (!includeThinkingInContext) {
-    chatMessages = chatMessages.map(msg => {
-      if (msg.role === 'assistant' && typeof msg.content === 'string') {
-        return {
-          ...msg,
-          content: removeThinkingParts(msg.content),
-        };
-      }
-      return msg;
-    });
+  // Ensure pruned history always starts cleanly with a 'user' turn for model alignment
+  while (chatMessages.length > 0 && chatMessages[0].role !== 'user') {
+    chatMessages.shift();
   }
+
+  // Smart Context Compaction: Truncate past messages (except the latest) so context never overflows n_ctx
+  chatMessages = chatMessages.map((msg, idx) => {
+    // Leave the last user message untouched
+    if (idx === chatMessages.length - 1) return msg;
+
+    if (typeof msg.content === 'string' && msg.content.length > 600) {
+      return {
+        ...msg,
+        content: msg.content.slice(0, 600) + '\n...[prior context summarized]',
+      };
+    }
+    return msg;
+  });
 
   // Create the messages array for llama.rn - same format for all cases
   const messages = [
