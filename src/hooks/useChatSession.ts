@@ -286,12 +286,14 @@ Available offline commands:
 
     const contextId = modelStore.contextId || 'system';
 
-    // Extract imageUris from the message object
+    // Extract imageUris and documentUris from the message object
     const imageUris = message.imageUris;
+    const documentUris = (message as any).documentUris as Array<{name: string; uri: string}> | undefined;
+    
     // Check if we have images in the current message
     const hasImages = imageUris && imageUris.length > 0;
 
-    // Create the user message with embedded images
+    // Create the user message with embedded images and documents
     const textMessage: MessageType.Text = {
       author: user,
       createdAt: Date.now(),
@@ -304,11 +306,24 @@ Available offline commands:
         conversationId: conversationIdRef.current,
         copyable: true,
         multimodal: hasImages, // Mark as multimodal if it has images
+        documentUris: documentUris, // Include documents in metadata
       },
     };
     
     // IMMEDIATELY save the user message to prevent silent failure and data loss
     await addMessage(textMessage);
+
+    // Ingest uploaded documents into RAG
+    if (documentUris && documentUris.length > 0 && chatSessionStore.activeSessionId) {
+      try {
+        const {ragService} = require('../kusmus/services/RagService');
+        const filesToProcess = documentUris.map(d => ({name: d.name, path: d.uri}));
+        console.log(`[useChatSession] Auto-ingesting ${filesToProcess.length} document(s) for session ${chatSessionStore.activeSessionId}...`);
+        await ragService.ingestFiles(filesToProcess, chatSessionStore.activeSessionId);
+      } catch (ingestErr) {
+        console.warn('[useChatSession] Auto-ingestion failed:', ingestErr);
+      }
+    }
 
     // Guard on engine and loading status -- supports both local and remote models
     if (modelStore.isContextLoading) {
@@ -348,7 +363,7 @@ Available offline commands:
     let enrichedText = message.text;
     try {
       const {ragService} = require('../kusmus/services/RagService');
-      const ragRes = await ragService.queryContext(message.text);
+      const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
       if (ragRes.success && ragRes.context) {
         // Prevent native llama.rn OOM crashes by capping context length
         const safeContext = ragRes.context.length > 2500 

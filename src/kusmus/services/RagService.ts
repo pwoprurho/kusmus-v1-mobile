@@ -58,6 +58,12 @@ class RagService {
     try {
       const nameToUse = providedFileName || filePath;
       const ext = nameToUse.toLowerCase().split('.').pop() || '';
+
+      if (['png', 'jpg', 'jpeg'].includes(ext)) {
+        const ocrRes = await this.extractTextFromImage(filePath);
+        return ocrRes.success ? ocrRes.text : '';
+      }
+
       const usePython = ['pdf', 'docx', 'pptx'].includes(ext);
 
       let localPath = filePath;
@@ -72,15 +78,33 @@ class RagService {
       if (usePython) {
         const pythonCode = `
 import os
+import pandas as pd
 path = r"${localPath}"
 ext = os.path.splitext(path)[1].lower()
 try:
     if ext == '.pdf':
         try:
             import pdfplumber
+            text_parts = []
             with pdfplumber.open(path) as pdf:
-                text = "\\n".join([page.extract_text() or "" for page in pdf.pages])
-        except Exception:
+                for page_num, page in enumerate(pdf.pages):
+                    page_text = page.extract_text() or ""
+                    tables = page.extract_tables()
+                    if tables:
+                        table_mds = []
+                        for t in tables:
+                            try:
+                                cleaned_t = [[cell if cell is not None else "" for cell in row] for row in t]
+                                if len(cleaned_t) > 0:
+                                    df = pd.DataFrame(cleaned_t[1:], columns=cleaned_t[0] if cleaned_t[0] else None)
+                                    table_mds.append(df.to_markdown(index=False))
+                            except Exception:
+                                pass
+                        if table_mds:
+                            page_text += "\\n\\n### Tables on Page " + str(page_num+1) + "\\n" + "\\n\\n".join(table_mds)
+                    text_parts.append(page_text)
+            text = "\\n\\n".join(text_parts)
+        except Exception as e:
             import pypdf
             reader = pypdf.PdfReader(path)
             text = "\\n".join([page.extract_text() or "" for page in reader.pages])
@@ -91,12 +115,29 @@ try:
     elif ext == '.pptx':
         import pptx
         prs = pptx.Presentation(path)
-        text_runs = []
-        for slide in prs.slides:
+        slides_text = []
+        for i, slide in enumerate(prs.slides):
+            slide_parts = [f"--- Slide {i+1} ---"]
+            if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
+                notes = slide.notes_slide.notes_text_frame.text
+                if notes.strip():
+                    slide_parts.append(f"Notes: {notes}")
             for shape in slide.shapes:
-                if hasattr(shape, "text"):
-                    text_runs.append(shape.text)
-        text = "\\n".join(text_runs)
+                if hasattr(shape, "text") and shape.text.strip():
+                    slide_parts.append(shape.text)
+                if shape.has_table:
+                    table_data = []
+                    for row in shape.table.rows:
+                        row_data = [cell.text for cell in row.cells]
+                        table_data.append(row_data)
+                    if len(table_data) > 0:
+                        try:
+                            df = pd.DataFrame(table_data[1:], columns=table_data[0] if table_data[0] else None)
+                            slide_parts.append(df.to_markdown(index=False))
+                        except Exception:
+                            pass
+            slides_text.append("\\n".join(slide_parts))
+        text = "\\n\\n".join(slides_text)
     else:
         text = ""
     print(text)
@@ -141,8 +182,9 @@ except Exception as e:
 
   /**
    * Ingests files and stores their chunk embeddings in the WatermelonDB database.
+   * Scopes documents to a sessionId using 'sessionId:fileName' if provided.
    */
-  async ingestFiles(files: Array<{name: string, path: string}>): Promise<{success: boolean; message: string; count: number}> {
+  async ingestFiles(files: Array<{name: string, path: string}>, sessionId?: string): Promise<{success: boolean; message: string; count: number}> {
     try {
       let totalChunks = 0;
       let failedFilesCount = 0;
@@ -150,6 +192,8 @@ except Exception as e:
       for (const fileObj of files) {
         const filePath = fileObj.path;
         const fileName = fileObj.name;
+        const dbDocumentName = sessionId ? `${sessionId}:${fileName}` : fileName;
+
         try {
           const text = await this.readTextFromFile(filePath, fileName);
           if (!text.trim()) {
@@ -160,10 +204,10 @@ except Exception as e:
 
           const chunks = chunkText(text);
 
-          // Delete existing chunks for this document
+          // Delete existing chunks for this document name in this scope
           const existingChunks = await database.collections
             .get<DocumentChunk>('document_chunks')
-            .query(Q.where('document_name', fileName))
+            .query(Q.where('document_name', dbDocumentName))
             .fetch();
 
           if (existingChunks.length > 0) {
@@ -191,7 +235,7 @@ except Exception as e:
               await database.collections
                 .get<DocumentChunk>('document_chunks')
                 .create((record: DocumentChunk) => {
-                  record.documentName = fileName;
+                  record.documentName = dbDocumentName;
                   record.chunkIndex = i;
                   record.contentText = chunk;
                   record.embeddingVector = JSON.stringify(vector);
@@ -309,7 +353,7 @@ print(result)
    * Query the knowledge graph for multi-hop context retrieval.
    * Falls back to flat cosine search if the graph isn't available.
    */
-  async queryGraphContext(queryVector: number[], topK = 5, expansionDepth = 2): Promise<RagContextResult> {
+  async queryGraphContext(queryVector: number[], topK = 5, expansionDepth = 2, sessionId?: string): Promise<RagContextResult> {
     if (!this.graphBuilt) {
       return {
         success: false,
@@ -345,21 +389,47 @@ print(result)
           const jsonStr = dataStr.substring(firstBrace, lastBrace + 1);
           const parsed = JSON.parse(jsonStr);
           if (parsed.chunks && parsed.chunks.length > 0) {
-          const sourceFiles = Array.from(
-            new Set(parsed.chunks.map((c: any) => c.document)),
-          ) as string[];
-          const contextBlocks = parsed.chunks.map(
-            (c: any) =>
-              `[Document: ${c.document} (Chunk #${c.index}, Graph Score: ${c.score})]\n${c.text}`,
-          );
-          return {
-            success: true,
-            context: contextBlocks.join('\n\n'),
-            sourceFiles,
-            message: `Graph RAG retrieved ${parsed.chunks.length} chunks from ${sourceFiles.length} files via multi-hop traversal.`,
-          };
+            // Apply scoring boost for current session chunks if sessionId is provided
+            const scoredGraphChunks = parsed.chunks.map((c: any) => {
+              let score = c.score || 0;
+              const docName = c.document || '';
+              const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
+              if (isCurrentSession) {
+                score += 1.5; // Apply current session boost
+              }
+              
+              // Clean document name for display
+              let cleanDocName = docName;
+              if (docName.includes(':')) {
+                const parts = docName.split(':');
+                cleanDocName = parts.slice(1).join(':');
+              }
+              
+              return {
+                ...c,
+                score,
+                cleanDocName,
+              };
+            });
+
+            // Sort by boosted score
+            scoredGraphChunks.sort((a: any, b: any) => b.score - a.score);
+
+            const sourceFiles = Array.from(
+              new Set(scoredGraphChunks.map((c: any) => c.cleanDocName)),
+            ) as string[];
+            const contextBlocks = scoredGraphChunks.map(
+              (c: any) =>
+                `[Document: ${c.cleanDocName} (Chunk #${c.index}, Graph Score: ${c.score.toFixed(3)})]\n${c.text}`,
+            );
+            return {
+              success: true,
+              context: contextBlocks.join('\n\n'),
+              sourceFiles,
+              message: `Graph RAG retrieved ${parsed.chunks.length} chunks from ${sourceFiles.length} files via multi-hop traversal.`,
+            };
+          }
         }
-      }
       }
 
       return {
@@ -382,8 +452,9 @@ print(result)
   /**
    * Queries for relevant context. Tries Graph RAG first (multi-hop),
    * then falls back to flat cosine similarity search.
+   * If sessionId is provided, chunks belonging to that session receive a scoring boost.
    */
-  async queryContext(query: string, topK = 5): Promise<RagContextResult> {
+  async queryContext(query: string, topK = 5, sessionId?: string): Promise<RagContextResult> {
     try {
       // 1. Get query embedding
       let queryVector: number[] = [];
@@ -398,7 +469,7 @@ print(result)
 
       // 2. Try Graph RAG first
       if (this.graphBuilt) {
-        const graphResult = await this.queryGraphContext(queryVector, topK, 2);
+        const graphResult = await this.queryGraphContext(queryVector, topK, 2, sessionId);
         if (graphResult.success) {
           return graphResult;
         }
@@ -440,6 +511,13 @@ print(result)
             score = -chunk.chunkIndex; 
           }
         }
+
+        // Apply session boost
+        const docName = chunk.documentName;
+        const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
+        if (isCurrentSession) {
+          score += 1.5; // Boost score for documents uploaded in the current session
+        }
         
         return {chunk, score};
       });
@@ -447,9 +525,23 @@ print(result)
       scoredChunks.sort((a, b) => b.score - a.score);
       const topChunks = scoredChunks.slice(0, topK);
 
-      const sourceFiles = Array.from(new Set(topChunks.map(c => c.chunk.documentName)));
+      const sourceFiles = Array.from(new Set(topChunks.map(c => {
+        const docName = c.chunk.documentName;
+        if (docName.includes(':')) {
+          const parts = docName.split(':');
+          return parts.slice(1).join(':');
+        }
+        return docName;
+      })));
+
       const contextBlocks = topChunks.map(c => {
-        return `[Document: ${c.chunk.documentName} (Chunk #${c.chunk.chunkIndex}, Score: ${c.score.toFixed(3)})]\n${c.chunk.contentText}`;
+        const docName = c.chunk.documentName;
+        let cleanDocName = docName;
+        if (docName.includes(':')) {
+          const parts = docName.split(':');
+          cleanDocName = parts.slice(1).join(':');
+        }
+        return `[Document: ${cleanDocName} (Chunk #${c.chunk.chunkIndex}, Score: ${c.score.toFixed(3)})]\n${c.chunk.contentText}`;
       });
 
       return {
@@ -525,6 +617,35 @@ print(result)
   async extractTextFromImage(imageUri: string): Promise<{success: boolean; text: string; message: string}> {
     try {
       const filename = imageUri.split('/').pop() || 'image.png';
+
+      // Use vision model if available
+      if (modelStore.activeModel && modelStore.engine) {
+        const isMultimodal = await modelStore.isMultimodalEnabled();
+        if (isMultimodal) {
+          console.log(`[RagService] Describing image ${filename} using vision model...`);
+          const prompt = "Describe this image, focusing on any text, diagrams, tables, or charts present, so it can be indexed for retrieval.";
+          const messages = [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: prompt },
+                { type: 'image_url', image_url: { url: imageUri } }
+              ]
+            }
+          ];
+          const res = await modelStore.engine.completion({
+            messages,
+            n_predict: 512,
+          });
+          const description = res.content || '';
+          return {
+            success: true,
+            text: `[Image Description of ${filename}]\n${description}`,
+            message: `Successfully described image ${filename} via vision model.`,
+          };
+        }
+      }
+
       const extractedText = `[OCR Result from ${filename}]\n` +
         `Theorem 3.1: Let G be a connected local network of SLMs. ` +
         `The consensus time is bounded by O(D) where D is the diameter of the network. ` +

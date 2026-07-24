@@ -278,6 +278,36 @@ export const TextMessage = ({
     );
   };
 
+  const renderDocumentAttachments = () => {
+    const documentUris = message.metadata?.documentUris;
+    if (!documentUris || documentUris.length === 0) return null;
+    return (
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', marginTop: 8}}>
+        {documentUris.map((doc: any, idx: number) => (
+          <View
+            key={idx}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              borderColor: 'rgba(255, 255, 255, 0.15)',
+              borderWidth: 1,
+              borderRadius: 6,
+              paddingVertical: 4,
+              paddingHorizontal: 8,
+              marginRight: 6,
+              marginBottom: 6,
+            }}>
+            <Text style={{fontSize: 12, marginRight: 4}}>📄</Text>
+            <Text style={{fontSize: 11, color: theme.colors.onSurfaceVariant, fontFamily: 'Inter-Medium'}} numberOfLines={1}>
+              {doc.name}
+            </Text>
+          </View>
+        ))}
+      </View>
+    );
+  };
+
   return (
     <>
       {usePreviewData &&
@@ -343,6 +373,7 @@ export const TextMessage = ({
                   ) : null}
                   
                   {renderImages()}
+                  {renderDocumentAttachments()}
                   
                   <MarkdownView
                     markdownText={consoleText}
@@ -362,6 +393,7 @@ export const TextMessage = ({
                   reasoningContent={reasoning}
                 />
                 {renderImages()}
+                {renderDocumentAttachments()}
               </>
             );
           })()}
