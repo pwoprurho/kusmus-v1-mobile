@@ -52,40 +52,77 @@ class SkillInterceptor {
       const skillName = toolCall.call;
       const params = toolCall.params || {};
 
-      console.log(`[SkillInterceptor] Detected: ${skillName}`, params);
+      const {diagnosticLogger} = require('./DiagnosticLoggerService');
+      diagnosticLogger.logInfo('SkillInterceptor', `Executing tool: ${skillName}`, params);
 
       let result: SkillResult;
       try {
         result = await skillRunner.runSkill(skillName, params);
       } catch (runErr: any) {
-        console.error(`[SkillInterceptor] Skill execution failed:`, runErr);
+        diagnosticLogger.logBreak('SkillInterceptor', `Skill '${skillName}' crashed: ${runErr?.message || String(runErr)}`);
         result = {
           success: false,
           error: runErr?.message || String(runErr),
         };
       }
 
-      // If it was a hidden JSON format, remove it. If it was a natural python block, leave it visible!
+      // If it was a hidden JSON format, convert it to a visible python block so the user and LLM can see the code
       if (!pythonBlockMatch) {
-        if (codeBlockMatch) {
-          cleanedText = cleanedText.replace(codeBlockMatch[0], '');
-        } else if (looseMatch) {
-          cleanedText = cleanedText.replace(looseMatch[0], '');
+        let extractedCode = params.code || '';
+        if (extractedCode) {
+          const visibleBlock = `\`\`\`python\n${extractedCode}\n\`\`\``;
+          if (codeBlockMatch) {
+            cleanedText = cleanedText.replace(codeBlockMatch[0], visibleBlock);
+          } else if (looseMatch) {
+            cleanedText = cleanedText.replace(looseMatch[0], visibleBlock);
+          }
+        } else {
+          // If no code is present, just remove the JSON
+          if (codeBlockMatch) {
+            cleanedText = cleanedText.replace(codeBlockMatch[0], '');
+          } else if (looseMatch) {
+            cleanedText = cleanedText.replace(looseMatch[0], '');
+          }
         }
       }
       
       cleanedText = cleanedText.replace(/\n\n+/g, '\n\n').trim();
 
       let plotImagePath: string | undefined = undefined;
+      let plotBase64: string | undefined = undefined;
+      let diagnosticLogs: string[] = [];
+
       let cleanedData = result.data;
       if (typeof result.data === 'string') {
         let textData = result.data;
+
+        // Extract base64 URI first
+        const b64Match = textData.match(/\[PLOT_BASE64_DATA\](data:image\/png;base64,[A-Za-z0-9+/=]+)/);
+        if (b64Match) {
+          plotBase64 = b64Match[1].trim();
+          textData = textData.replace(/\[PLOT_BASE64_DATA\]data:image\/png;base64,[A-Za-z0-9+/=]+\n?/, '').trim();
+        }
+
+        // Extract file URI
         const plotMatch = textData.match(/\[PLOT_IMAGE_PATH\]([^\n]+)/);
         if (plotMatch) {
           plotImagePath = plotMatch[1].trim();
           textData = textData.replace(/\[PLOT_IMAGE_PATH\][^\n]+\n?/, '').trim();
-          result.plotImagePath = plotImagePath;
         }
+
+        // Extract diagnostic logs
+        const diagMatches = textData.match(/\[PLOT_DIAGNOSTIC\]([^\n]+)/g);
+        if (diagMatches) {
+          diagnosticLogs = diagMatches.map(m => m.replace('[PLOT_DIAGNOSTIC]', '').trim());
+          textData = textData.replace(/\[PLOT_DIAGNOSTIC\][^\n]+\n?/g, '').trim();
+        }
+
+        // Prefer file URI for fast native rendering with Fresco, fallback to base64 URI
+        result.plotImagePath = plotImagePath || plotBase64;
+        result.plotFilePath = plotImagePath;
+        result.plotBase64 = plotBase64;
+        (result as any).diagnosticLogs = diagnosticLogs;
+
         // Filter out warning noise lines from python output to prevent context bloat
         cleanedData = textData
           .split('\n')
@@ -98,7 +135,7 @@ class SkillInterceptor {
       let systemConsoleOutput = '';
       if (result.success) {
         const outputText = typeof cleanedData === 'object' ? JSON.stringify(cleanedData, null, 2) : String(cleanedData).trim();
-        const displayOutput = outputText || (plotImagePath ? 'Plot generated successfully.' : 'Code executed successfully.');
+        const displayOutput = outputText || (result.plotImagePath ? 'Plot generated successfully.' : 'Code executed successfully.');
         systemConsoleOutput = `\n\n**Console Output:**\n\`\`\`text\n${displayOutput}\n\`\`\``;
       } else {
         systemConsoleOutput = `\n\n**Execution Error:**\n\`\`\`text\n${result.error}\n\`\`\``;

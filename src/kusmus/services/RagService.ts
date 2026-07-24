@@ -54,15 +54,25 @@ class RagService {
   /**
    * Helper to extract readable text from various file formats offline.
    */
-  async readTextFromFile(filePath: string): Promise<string> {
+  async readTextFromFile(filePath: string, providedFileName?: string): Promise<string> {
     try {
-      const ext = filePath.toLowerCase().split('.').pop() || '';
+      const nameToUse = providedFileName || filePath;
+      const ext = nameToUse.toLowerCase().split('.').pop() || '';
       const usePython = ['pdf', 'docx', 'pptx'].includes(ext);
+
+      let localPath = filePath;
+      let isTempFile = false;
+      if (filePath.startsWith('content://') || filePath.startsWith('file://')) {
+        const destPath = `${RNFS.CachesDirectoryPath}/temp_extract_${Date.now()}.${ext}`;
+        await RNFS.copyFile(filePath, destPath);
+        localPath = destPath;
+        isTempFile = true;
+      }
 
       if (usePython) {
         const pythonCode = `
 import os
-path = r"${filePath}"
+path = r"${localPath}"
 ext = os.path.splitext(path)[1].lower()
 try:
     if ext == '.pdf':
@@ -103,13 +113,25 @@ except Exception as e:
           } else if (res.data && typeof res.data === 'object') {
             output = res.data.output || res.data.result || '';
           }
+          
+          // Strip diagnostic tags
+          output = output.replace(/\[PLOT_[^\]]+\][^\n]*\n?/g, '');
+          
           if (output && !output.startsWith('Error:')) {
             return output.trim();
+          } else {
+            console.warn(`[RagService] Python extraction failed or returned error for ${filePath}: ${output}`);
+            return ''; // Do not fallback to raw binary read
           }
+        }
+        if (isTempFile) {
+          try {
+            await RNFS.unlink(localPath);
+          } catch (e) {}
         }
       }
 
-      // Fallback: Read plain text files directly (txt, md, etc.)
+      // Fallback: Read plain text files directly (txt, md, csv, etc.)
       return await RNFS.readFile(filePath, 'utf8');
     } catch (error) {
       console.error(`[RagService] Failed to read text from file: ${filePath}`, error);
@@ -120,23 +142,16 @@ except Exception as e:
   /**
    * Ingests files and stores their chunk embeddings in the WatermelonDB database.
    */
-  async ingestFiles(filePaths: string[]): Promise<{success: boolean; message: string; count: number}> {
+  async ingestFiles(files: Array<{name: string, path: string}>): Promise<{success: boolean; message: string; count: number}> {
     try {
-      if (!modelStore.context) {
-        return {
-          success: false,
-          message: 'No active local LLM model loaded. Please load a model in the BrainHub screen first.',
-          count: 0,
-        };
-      }
-
       let totalChunks = 0;
       let failedFilesCount = 0;
 
-      for (const filePath of filePaths) {
+      for (const fileObj of files) {
+        const filePath = fileObj.path;
+        const fileName = fileObj.name;
         try {
-          const fileName = filePath.split('/').pop() || filePath;
-          const text = await this.readTextFromFile(filePath);
+          const text = await this.readTextFromFile(filePath, fileName);
           if (!text.trim()) {
             console.warn(`[RagService] Empty content or failed read for: ${fileName}`);
             failedFilesCount++;
@@ -163,19 +178,26 @@ except Exception as e:
           await database.write(async () => {
             for (let i = 0; i < chunks.length; i++) {
               const chunk = chunks[i];
-              const embResult = await modelStore.context!.embedding(chunk);
-            const vector = embResult.embedding;
+              let vector: number[] = [];
+              if (modelStore.context) {
+                try {
+                  const embResult = await modelStore.context.embedding(chunk);
+                  vector = embResult.embedding;
+                } catch (embErr) {
+                  console.warn('[RagService] Embedding failed, saving without vector:', embErr);
+                }
+              }
 
-            await database.collections
-              .get<DocumentChunk>('document_chunks')
-              .create((record: DocumentChunk) => {
-                record.documentName = fileName;
-                record.chunkIndex = i;
-                record.contentText = chunk;
-                record.embeddingVector = JSON.stringify(vector);
-                record.createdAt = Date.now();
-              });
-            totalChunks++;
+              await database.collections
+                .get<DocumentChunk>('document_chunks')
+                .create((record: DocumentChunk) => {
+                  record.documentName = fileName;
+                  record.chunkIndex = i;
+                  record.contentText = chunk;
+                  record.embeddingVector = JSON.stringify(vector);
+                  record.createdAt = Date.now();
+                });
+              totalChunks++;
             }
           });
         } catch (fileError) {
@@ -189,10 +211,10 @@ except Exception as e:
         await this.buildGraph();
       }
 
-      const succeededCount = filePaths.length - failedFilesCount;
+      const succeededCount = files.length - failedFilesCount;
       return {
         success: succeededCount > 0,
-        message: `Successfully ingested and indexed ${succeededCount} of ${filePaths.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.${failedFilesCount > 0 ? ` (${failedFilesCount} file(s) failed).` : ''}`,
+        message: `Successfully ingested and indexed ${succeededCount} of ${files.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.${failedFilesCount > 0 ? ` (${failedFilesCount} file(s) failed).` : ''}`,
         count: totalChunks,
       };
     } catch (error) {
@@ -250,14 +272,21 @@ print(result)
 
       if (res.success && res.data) {
         try {
-          const parsed = JSON.parse(res.data.trim());
-          if (parsed.ok) {
-            this.graphBuilt = true;
-            console.log(`[RagService] Graph built: ${parsed.nodes} nodes, ${parsed.edges} edges`);
-            return {
-              success: true,
-              message: `Graph RAG built with ${parsed.nodes} nodes and ${parsed.edges} edges.`,
-            };
+          // Robust JSON extraction
+          const dataStr = res.data.trim();
+          const firstBrace = dataStr.indexOf('{');
+          const lastBrace = dataStr.lastIndexOf('}');
+          if (firstBrace !== -1 && lastBrace !== -1 && lastBrace >= firstBrace) {
+            const jsonStr = dataStr.substring(firstBrace, lastBrace + 1);
+            const parsed = JSON.parse(jsonStr);
+            if (parsed.ok) {
+              this.graphBuilt = true;
+              console.log(`[RagService] Graph built: ${parsed.nodes} nodes, ${parsed.edges} edges`);
+              return {
+                success: true,
+                message: `Graph RAG built with ${parsed.nodes} nodes and ${parsed.edges} edges.`,
+              };
+            }
           }
         } catch (parseErr) {
           // Fall through to failure
@@ -308,8 +337,14 @@ print(result)
       const res = await pythonBridgeService.executeDynamicPython(pythonCode);
 
       if (res.success && res.data) {
-        const parsed = JSON.parse(res.data.trim());
-        if (parsed.chunks && parsed.chunks.length > 0) {
+        // Robust JSON extraction
+        const dataStr = res.data.trim();
+        const firstBrace = dataStr.indexOf('{');
+        const lastBrace = dataStr.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace >= firstBrace) {
+          const jsonStr = dataStr.substring(firstBrace, lastBrace + 1);
+          const parsed = JSON.parse(jsonStr);
+          if (parsed.chunks && parsed.chunks.length > 0) {
           const sourceFiles = Array.from(
             new Set(parsed.chunks.map((c: any) => c.document)),
           ) as string[];
@@ -324,6 +359,7 @@ print(result)
             message: `Graph RAG retrieved ${parsed.chunks.length} chunks from ${sourceFiles.length} files via multi-hop traversal.`,
           };
         }
+      }
       }
 
       return {
@@ -349,18 +385,16 @@ print(result)
    */
   async queryContext(query: string, topK = 5): Promise<RagContextResult> {
     try {
-      if (!modelStore.context) {
-        return {
-          success: false,
-          context: '',
-          sourceFiles: [],
-          message: 'No active local LLM model loaded. Please load a model in the BrainHub screen first.',
-        };
-      }
-
       // 1. Get query embedding
-      const queryEmbResult = await modelStore.context.embedding(query);
-      const queryVector = queryEmbResult.embedding;
+      let queryVector: number[] = [];
+      if (modelStore.context) {
+        try {
+          const queryEmbResult = await modelStore.context.embedding(query);
+          queryVector = queryEmbResult.embedding;
+        } catch (embErr) {
+          console.warn('[RagService] Query embedding failed, falling back to keyword search.');
+        }
+      }
 
       // 2. Try Graph RAG first
       if (this.graphBuilt) {
@@ -387,13 +421,26 @@ print(result)
       }
 
       const scoredChunks = allChunks.map(chunk => {
+        let score = 0;
         let chunkVector: number[] = [];
         try {
           chunkVector = JSON.parse(chunk.embeddingVector);
-        } catch (e) {
-          console.warn('Failed to parse embedding vector:', e);
+        } catch (e) {}
+
+        if (queryVector.length > 0 && chunkVector.length > 0) {
+          score = cosineSimilarity(queryVector, chunkVector);
+        } else {
+          // Keyword search fallback for API models
+          const queryWords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+          const chunkText = chunk.contentText.toLowerCase();
+          score = queryWords.reduce((acc, word) => acc + (chunkText.includes(word) ? 1 : 0), 0);
+          
+          if (score === 0) {
+            // Favor the beginning of the document if no keywords match
+            score = -chunk.chunkIndex; 
+          }
         }
-        const score = cosineSimilarity(queryVector, chunkVector);
+        
         return {chunk, score};
       });
 
@@ -429,23 +476,23 @@ print(result)
   async ingestAndQueryPdf(
     query: string,
     folderPath?: string,
-    fileUri?: string,
+    file?: {name: string, uri: string},
   ): Promise<RagContextResult> {
     try {
       const sourceFiles: string[] = [];
-      const filesToProcess: string[] = [];
+      const filesToProcess: Array<{name: string, path: string}> = [];
 
-      if (fileUri) {
-        filesToProcess.push(fileUri);
+      if (file) {
+        filesToProcess.push({name: file.name, path: file.uri});
       }
 
       if (folderPath) {
         const exists = await RNFS.exists(folderPath);
         if (exists) {
-          const files = await RNFS.readDir(folderPath);
-          const pdfFiles = files.filter(f => f.name.toLowerCase().endsWith('.pdf') || f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md'));
-          for (const file of pdfFiles) {
-            filesToProcess.push(file.path);
+          const filesDir = await RNFS.readDir(folderPath);
+          const pdfFiles = filesDir.filter(f => f.name.toLowerCase().endsWith('.pdf') || f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md'));
+          for (const f of pdfFiles) {
+            filesToProcess.push({name: f.name, path: f.path});
           }
         }
       }
@@ -459,26 +506,8 @@ print(result)
         };
       }
 
-      // Auto-ingest if model is loaded, otherwise fallback to simple mock/metadata
-      if (modelStore.context) {
-        await this.ingestFiles(filesToProcess);
-        return this.queryContext(query);
-      }
-
-      // Fallback simple keyword search simulator when model is not loaded
-      let extractedText = '';
-      for (const file of filesToProcess.slice(0, 3)) {
-        const name = file.split('/').pop() || file;
-        sourceFiles.push(file);
-        extractedText += `[Document: ${name}]\nThis is simulated matching content for query "${query}". To get active neural embeddings semantic RAG, please load an LLM model in BrainHub.\n`;
-      }
-
-      return {
-        success: true,
-        context: extractedText,
-        sourceFiles,
-        message: `[Simulated] Found ${sourceFiles.length} file(s) matching "${query}". (Load local model for semantic embeddings)`,
-      };
+      await this.ingestFiles(filesToProcess);
+      return this.queryContext(query);
     } catch (e) {
       console.error('[RagService] RAG extraction failed:', e);
       return {

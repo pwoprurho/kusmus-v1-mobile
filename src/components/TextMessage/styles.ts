@@ -1,7 +1,7 @@
-import {StyleSheet} from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import {getUserAvatarNameColor} from '../../utils';
-import {MessageType, Theme, User} from '../../utils/types';
+import { getUserAvatarNameColor } from '../../utils';
+import { MessageType, Theme, User } from '../../utils/types';
 
 export const styles = ({
   message,
@@ -56,11 +56,13 @@ export const styles = ({
     },
     plotImageThumbnail: {
       width: '100%',
-      height: 200,
-      borderRadius: 8,
+      height: 240,
+      borderRadius: 12,
       overflow: 'hidden',
-      backgroundColor: theme.colors.surfaceVariant,
-      marginVertical: 4,
+      backgroundColor: 'white',
+      marginVertical: 8,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.1)',
     },
     imageContent: {
       width: '100%',

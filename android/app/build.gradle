@@ -167,6 +167,9 @@ android {
                 install "ics"
                 install "vobject"
                 install "jinja2"
+                install "pypdf"
+                install "python-docx"
+                install "python-pptx"
 
                 // Multimedia
                 install "qrcode"

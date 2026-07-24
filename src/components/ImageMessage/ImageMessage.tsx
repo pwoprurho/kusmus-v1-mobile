@@ -50,7 +50,7 @@ export const ImageMessage = ({message, messageWidth}: ImageMessageProps) => {
       Image.getSize(
         message.uri,
         (width, height) => setSize({height, width}),
-        () => setSize({height: 0, width: 0}),
+        () => setSize({height: 240, width: 320}),
       );
     }
   }, [defaultHeight, defaultWidth, message.uri]);

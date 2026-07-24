@@ -16,8 +16,10 @@ export const styles = ({
   return StyleSheet.create({
     contentContainer: {
       backgroundColor:
-        !currentUserIsAuthor || message.type === 'image'
-          ? 'transparent' //theme.colors.secondary
+        !currentUserIsAuthor && message.type !== 'image'
+          ? theme.colors.secondary
+          : message.type === 'image'
+          ? 'transparent'
           : theme.colors.authorBubbleBackground,
       borderBottomLeftRadius:
         currentUserIsAuthor || roundBorder

@@ -88,7 +88,7 @@ const prepareCompletion = async ({
   );
 
   // Prune old chat history if it exceeds context limits to prevent truncation/crashes
-  const maxHistoryMessages = 8; // Keep system prompts + last 8 messages (4 clean turns)
+  const maxHistoryMessages = 16; // Keep system prompts + last 16 messages (8 clean turns)
   if (chatMessages.length > maxHistoryMessages) {
     console.log(`[useChatSession] Pruning chat history context: keeping last ${maxHistoryMessages} messages.`);
     chatMessages = chatMessages.slice(-maxHistoryMessages);
@@ -104,10 +104,10 @@ const prepareCompletion = async ({
     // Leave the last user message untouched
     if (idx === chatMessages.length - 1) return msg;
 
-    if (typeof msg.content === 'string' && msg.content.length > 600) {
+    if (typeof msg.content === 'string' && msg.content.length > 4000) {
       return {
         ...msg,
-        content: msg.content.slice(0, 600) + '\n...[prior context summarized]',
+        content: msg.content.slice(0, 3000) + '\n...[prior context summarized to save memory]',
       };
     }
     return msg;
@@ -194,7 +194,17 @@ export const useChatSession = (
       type: 'text',
       metadata: {system: true, ...metadata},
     };
-    await addMessage(textMessage);
+    try {
+      await addMessage(textMessage);
+    } catch (err) {
+      console.warn('[useChatSession] Database write failed for system message, falling back to in-memory push:', err);
+      const activeSession = chatSessionStore.sessions.find(s => s.id === chatSessionStore.activeSessionId);
+      if (activeSession) {
+        runInAction(() => {
+          activeSession.messages.unshift(textMessage);
+        });
+      }
+    }
   };
 
   const handleSendPress = async (message: MessageType.PartialText) => {
@@ -274,51 +284,12 @@ Available offline commands:
       return;
     }
 
-    // Guard on engine and loading status -- supports both local and remote models
-    if (modelStore.isContextLoading) {
-      const {Alert} = require('react-native');
-      Alert.alert(
-        'Model Loading',
-        'The AI model is still loading into device memory. Please wait a moment before sending a message.',
-      );
-      return;
-    }
-
-    const engine = modelStore.engine;
-    if (!engine) {
-      await addSystemMessage(l10n.chat.modelNotLoaded);
-      return;
-    }
-
-    const contextId = modelStore.contextId;
-    if (!contextId) {
-      await addSystemMessage(l10n.chat.modelNotLoaded);
-      return;
-    }
+    const contextId = modelStore.contextId || 'system';
 
     // Extract imageUris from the message object
     const imageUris = message.imageUris;
     // Check if we have images in the current message
     const hasImages = imageUris && imageUris.length > 0;
-
-    const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
-
-    // Query Graph RAG database to find relevant context
-    let enrichedText = message.text;
-    try {
-      const {ragService} = require('../kusmus/services/RagService');
-      const ragRes = await ragService.queryContext(message.text);
-      if (ragRes.success && ragRes.context) {
-        enrichedText = `[Context from indexed documents]\n${ragRes.context}\n\n[User Message]\n${message.text}`;
-        console.log('[useChatSession] Prepended Graph RAG context successfully.');
-      }
-    } catch (ragErr) {
-      console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
-    }
-
-    // Get the current session messages BEFORE adding the new user message
-    // Use toJS to get a snapshot and avoid MobX reactivity issues
-    const currentMessages = toJS(chatSessionStore.currentSessionMessages);
 
     // Create the user message with embedded images
     const textMessage: MessageType.Text = {
@@ -335,7 +306,66 @@ Available offline commands:
         multimodal: hasImages, // Mark as multimodal if it has images
       },
     };
+    
+    // IMMEDIATELY save the user message to prevent silent failure and data loss
     await addMessage(textMessage);
+
+    // Guard on engine and loading status -- supports both local and remote models
+    if (modelStore.isContextLoading) {
+      const {Platform, ToastAndroid} = require('react-native');
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('⏳ Model is still stretching. Please wait a moment and resend.', ToastAndroid.SHORT);
+      }
+      await addMessage({
+        author: assistant,
+        createdAt: Date.now(),
+        id: '', // Will be set by DB
+        text: '⏳ Model is still stretching or loading into device memory. Please wait a moment and resend your message.',
+        type: 'text',
+        metadata: {
+          copyable: false,
+        },
+      });
+      return;
+    }
+
+    const engine = modelStore.engine;
+    if (!engine) {
+      await addSystemMessage(l10n.chat.modelNotLoaded);
+      return;
+    }
+
+    if (!modelStore.contextId) {
+      await addSystemMessage(l10n.chat.modelNotLoaded);
+      return;
+    }
+
+
+
+    const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
+
+    // Query Graph RAG database to find relevant context
+    let enrichedText = message.text;
+    try {
+      const {ragService} = require('../kusmus/services/RagService');
+      const ragRes = await ragService.queryContext(message.text);
+      if (ragRes.success && ragRes.context) {
+        // Prevent native llama.rn OOM crashes by capping context length
+        const safeContext = ragRes.context.length > 2500 
+            ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
+            : ragRes.context;
+        
+        enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[User Message]\n${message.text}`;
+        console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
+      }
+    } catch (ragErr) {
+      console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
+    }
+
+    // Get the current session messages
+    // Use toJS to get a snapshot and avoid MobX reactivity issues
+    const currentMessages = toJS(chatSessionStore.currentSessionMessages);
+
     modelStore.setInferencing(true);
     modelStore.setIsStreaming(false);
     chatSessionStore.setIsGenerating(true);
@@ -498,8 +528,19 @@ Available offline commands:
           const interception = await skillInterceptor.intercept(result.text);
 
           const imageUrisToUpdate = (interception.hasAction && interception.result?.plotImagePath)
-            ? [interception.result.plotImagePath.startsWith('file://') ? interception.result.plotImagePath : `file://${interception.result.plotImagePath}`]
+            ? [
+                interception.result.plotImagePath.startsWith('file://') || interception.result.plotImagePath.startsWith('data:')
+                  ? interception.result.plotImagePath
+                  : `file://${interception.result.plotImagePath}`
+              ]
             : undefined;
+
+          console.log('[useChatSession] Plot debug:', {
+            hasAction: interception.hasAction,
+            plotImagePath: interception.result?.plotImagePath,
+            imageUrisToUpdate,
+            skillName: interception.skillName,
+          });
 
           await chatSessionStore.updateMessage(
             currentMessageInfo.current.id,
@@ -528,6 +569,7 @@ Available offline commands:
               },
             },
           );
+
 
           try {
             ttsStore.onAssistantMessageComplete(
@@ -558,14 +600,21 @@ Available offline commands:
             };
             await addMessage(toolResultMessage);
 
-            // Self-debugging: if the execution failed, instruct the model to correct the code and execute again.
-            if (interception.result && !interception.result.success) {
-              currentInputText = `The Python script execution failed with the following error: ${interception.result.error || 'Unknown error'}. Please analyze the traceback, correct the bugs in your code, and generate a new Python block to execute again.`;
+            // Self-debugging: if the execution failed, instruct the model to correct the code and execute again (max 1 retry).
+            if (interception.result && !interception.result.success && loopCount < 1) {
+              console.warn('[useChatSession] Python script failed. Triggering self-debug retry 1/1...');
+              currentInputText = `The script execution failed with error: ${interception.result.error || 'Unknown error'}. Please analyze, correct the bugs, and execute again.`;
+              currentImageUris = [];
+              loopCount++;
+            } else if (interception.result && interception.result.success && loopCount < maxLoops - 1) {
+              // Execution succeeded, feed result back so model can summarize it naturally
+              currentInputText = `Tool execution succeeded. Here is the console output:\n${JSON.stringify(interception.result.data)}\nPlease summarize the result for the user naturally.`;
+              currentImageUris = [];
+              loopCount++;
             } else {
-              currentInputText = 'Formulate your final response to the user based on the above tool output.';
+              // Max retries reached or loop completed
+              break;
             }
-            currentImageUris = [];
-            loopCount++;
           } else {
             break;
           }
@@ -623,11 +672,21 @@ Available offline commands:
             }
           }
 
-          const errorMessage = (error as Error).message;
-          if (errorMessage.includes('network')) {
+          const errorStr = typeof error === 'string' ? error : (error as Error).message || '';
+          const errorMessage = errorStr.toLowerCase();
+          if (
+            errorMessage.includes('busy') ||
+            errorMessage.includes('loading') ||
+            errorMessage.includes('context') ||
+            errorMessage.includes('reloading') ||
+            errorMessage.includes('initializing') ||
+            errorMessage.includes('not ready')
+          ) {
+            await addSystemMessage('⏳ Model is still stretching or loading into device memory. Please wait a moment and resend your message.');
+          } else if (errorMessage.includes('network')) {
             await addSystemMessage(l10n.common.networkError);
           } else {
-            await addSystemMessage(`${l10n.chat.completionFailed}${errorMessage}`);
+            await addSystemMessage(`${l10n.chat.completionFailed}${errorStr}`);
           }
           break;
         }

@@ -24,6 +24,7 @@ import {fetchModelInfo, fetchModelFilesDetails} from '../api/hf';
 import {HF_DOMAIN} from '../config/urls';
 
 import {palRepository} from '../repositories/PalRepository';
+import {KUSMUS_PERSONAS} from '../kusmus/store/PersonaStore';
 
 import {hfAsModel} from '../utils';
 import {isUSStorefront} from '../utils/region';
@@ -86,6 +87,9 @@ class PalStore {
 
       // Initialize Lookie pal after database is loaded
       await this.initializeLookiePal();
+      
+      // Initialize Web Personalities
+      await this.initializeWebPals();
 
       // Check storefront region for buy button gating
       this.checkRegion();
@@ -740,6 +744,41 @@ class PalStore {
       }
     } catch (error) {
       console.error('Error initializing Lookie pal:', error);
+    }
+  }
+
+  private async initializeWebPals() {
+    try {
+      const existingPals = this.pals;
+
+      for (const persona of KUSMUS_PERSONAS) {
+        const existingPal = existingPals.find(p => p.name === persona.name);
+        if (!existingPal) {
+          await this.addPal({
+            type: 'local',
+            name: persona.name,
+            description: persona.description,
+            systemPrompt: persona.systemPrompt,
+            isSystemPromptChanged: false,
+            useAIPrompt: false,
+            capabilities: {},
+            color: ['#4A90E2', '#D8E2F3'], 
+            source: 'local',
+            parameters: {},
+            parameterSchema: [],
+          });
+        } else {
+          // If it exists, update it to make sure the system prompt and description are in sync
+          if (existingPal.systemPrompt !== persona.systemPrompt || existingPal.description !== persona.description) {
+            await this.updatePal(existingPal.id, {
+              systemPrompt: persona.systemPrompt,
+              description: persona.description,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error initializing Web Pals:', error);
     }
   }
 }

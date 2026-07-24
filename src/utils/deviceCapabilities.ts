@@ -19,6 +19,7 @@ export interface GpuCapabilities {
   /** Detailed information about missing requirements */
   details?: {
     hasAdreno?: boolean;
+    hasMali?: boolean;
     hasI8mm?: boolean;
     hasDotProd?: boolean;
     iosVersion?: number;

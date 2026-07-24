@@ -468,6 +468,7 @@ class ModelStore {
       use_mlock: this.contextInitParams.use_mlock,
       use_mmap: effectiveUseMmap,
       no_extra_bufts: this.contextInitParams.no_extra_bufts,
+      embedding: true, // Enable embedding support to prevent native crashes in RagService
     };
 
     // Remove undefined values from the params object

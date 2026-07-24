@@ -60,6 +60,7 @@ export interface ChatInputTopLevelProps {
   onDocumentSelect?: (file: { name: string; uri: string }) => void;
   /** Callback for multi-document selection (files or folder) */
   onDocumentsSelect?: (files: Array<{ name: string; uri: string }>) => void;
+  onLiveVisionPress?: () => void;
 
   /** Camera-specific props */
   isCameraActive?: boolean;
@@ -133,6 +134,7 @@ export const ChatInput = observer(
     onThinkingToggle,
     onDocumentSelect,
     onDocumentsSelect,
+    onLiveVisionPress,
   }: ChatInputProps) => {
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
@@ -169,6 +171,8 @@ export const ChatInput = observer(
       Array<{name: string; uri: string}>
     >([]);
     const isEditMode = chatSessionStore.isEditMode;
+
+
 
     // Derive effective vision capability from modelCapabilities or legacy prop
     const effectiveHasVision = modelCapabilities?.hasVision ?? isVisionEnabled;
@@ -504,7 +508,9 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
       value.trim().length > 0 &&
       hasActiveModel &&
       !isStreaming &&
-      !modelStore.isContextLoading;
+      !modelStore.isContextLoading &&
+      !modelStore.inferencing &&
+      !chatSessionStore.isGenerating;
     const sendButtonOpacity = isSendButtonEnabled ? 1 : 0.4;
 
     const rotateInterpolate = iconRotation.interpolate({
@@ -729,7 +735,7 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
               editable={
                 isVideoCapable
                   ? !isStreaming && !isCameraActive
-                  : textInputProps?.editable !== false
+                  : (!chatSessionStore.isGenerating && !modelStore.isContextLoading && textInputProps?.editable !== false)
               }
               testID="chat-input"
               accessibilityLabel="Message input"
@@ -803,6 +809,7 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       setShowImageUploadMenu(false);
                       setIsLiveMoodActive(true);
                       setLiveMoodType('screen');
+                      // TODO: Implement screen recording sharing
                       Alert.alert("Live Mood", "Screen recording started. Sharing live feed with Brain Hub SLM.");
                     }}
                   />
@@ -813,7 +820,7 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       setShowImageUploadMenu(false);
                       setIsLiveMoodActive(true);
                       setLiveMoodType('camera');
-                      Alert.alert("Live Mood", "Camera stream started. Sharing live video with Brain Hub SLM.");
+                      onLiveVisionPress?.();
                     }}
                   />
                 </Menu>

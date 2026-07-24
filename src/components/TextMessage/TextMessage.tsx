@@ -6,6 +6,7 @@ import {
   Image,
   TouchableOpacity,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import {IconButton} from 'react-native-paper';
 
@@ -63,7 +64,9 @@ export const TextMessage = ({
   const [selectedImageIndex, setSelectedImageIndex] = React.useState<
     number | null
   >(null);
+  const [loadedImages, setLoadedImages] = React.useState<Record<string, boolean>>({});
   const [failedImages, setFailedImages] = React.useState<Record<string, boolean>>({});
+  const [fallbackUris, setFallbackUris] = React.useState<Record<string, string>>({});
 
   const {
     descriptionText,
@@ -73,6 +76,7 @@ export const TextMessage = ({
     textContainer,
     imageContainer,
     imageThumbnail,
+    plotImageThumbnail,
     imageContent,
     imagePreviewModal,
     imagePreviewCloseButton,
@@ -83,8 +87,11 @@ export const TextMessage = ({
     user,
   });
 
-  // Extract imageUris from the message if available
-  const imageUris = (message as any).imageUris || (message as any).metadata?.imageUris || [];
+  // Extract imageUris from the message if available, or fallback to kusmusAction plot image
+  let imageUris = (message as any).imageUris || (message as any).metadata?.imageUris || [];
+  if ((!imageUris || imageUris.length === 0) && (message as any).metadata?.kusmusAction?.result?.plotImagePath) {
+    imageUris = [(message as any).metadata.kusmusAction.result.plotImagePath];
+  }
   const hasImages = imageUris && imageUris.length > 0;
 
   const handleEmailPress = (email: string) => {
@@ -155,7 +162,24 @@ export const TextMessage = ({
     );
   };
 
-  // Render image thumbnails
+  // Auto-collapse external media images (non-plots) that fail to load within 15 seconds
+  React.useEffect(() => {
+    if (!hasImages) return;
+    const timer = setTimeout(() => {
+      imageUris.forEach((rawUri: string) => {
+        const isPlot = rawUri.includes('plot_') || rawUri.includes('/plots/') || rawUri.startsWith('data:image');
+        // Do NOT collapse plot images on timeout
+        if (!isPlot && !loadedImages[rawUri] && !failedImages[rawUri]) {
+          console.warn(`[TextMessage] Non-plot image timed out: ${rawUri}`);
+          setFailedImages(prev => ({...prev, [rawUri]: true}));
+        }
+      });
+    }, 15000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasImages, imageUris.length]);
+
+  // Render image thumbnails — hidden by default, visible only after onLoad fires
   const renderImages = () => {
     if (!hasImages) {
       return null;
@@ -166,25 +190,53 @@ export const TextMessage = ({
       return null;
     }
 
+    const kusmusResult = (message as any).metadata?.kusmusAction?.result;
+    const base64Fallback = kusmusResult?.plotBase64 || (kusmusResult?.plotImagePath?.startsWith('data:') ? kusmusResult.plotImagePath : undefined);
+
     return (
       <View style={imageContainer}>
         {validUris.map((rawUri: string, index: number) => {
-          const uri = rawUri.startsWith('/') ? `file://${rawUri}` : rawUri;
-          const isPlot = uri.includes('plot_') || uri.includes('/media/');
+          // Check if uri has fallen back to base64
+          const effectiveRawUri = fallbackUris[rawUri] || rawUri;
+          const uri = effectiveRawUri.startsWith('/') ? `file://${effectiveRawUri}` : effectiveRawUri;
+          const isPlot = uri.includes('plot_') || uri.includes('/media/') || uri.includes('/plots/') || uri.startsWith('data:image');
+          const isLoaded = loadedImages[effectiveRawUri] || loadedImages[rawUri];
+
           return (
             <TouchableOpacity
               key={index}
-              style={isPlot ? (styles as any).plotImageThumbnail : imageThumbnail}
-              onPress={() => setSelectedImageIndex(index)}>
+              style={[
+                isPlot ? plotImageThumbnail : imageThumbnail,
+                {justifyContent: 'center', alignItems: 'center'},
+              ]}
+              onPress={() => isLoaded && setSelectedImageIndex(index)}
+              disabled={!isLoaded}>
+              {!isLoaded && (
+                <ActivityIndicator
+                  size="small"
+                  color={theme.colors.primary}
+                  style={{position: 'absolute', zIndex: 1}}
+                />
+              )}
               <Image
                 source={{uri}}
-                style={imageContent}
+                style={[imageContent, !isLoaded && {opacity: 0}]}
                 resizeMode={isPlot ? 'contain' : 'cover'}
                 onError={(err) => {
-                  console.warn(`[TextMessage] Image failed to load: ${uri}`, err.nativeEvent);
-                  setFailedImages(prev => ({...prev, [rawUri]: true}));
+                  const {diagnosticLogger} = require('../../kusmus/services/DiagnosticLoggerService');
+                  diagnosticLogger.logWarn('TextMessage', `Image load error for ${uri.slice(0, 60)}...`, err.nativeEvent);
+                  if (base64Fallback && effectiveRawUri !== base64Fallback) {
+                    diagnosticLogger.logInfo('TextMessage', 'Triggered Base64 in-memory fallback for plot image');
+                    setFallbackUris(prev => ({...prev, [rawUri]: base64Fallback}));
+                  } else {
+                    diagnosticLogger.logBreak('TextMessage', `Plot image collapsed — both file URI and Base64 fallback failed. URI: ${uri.slice(0, 60)}`);
+                    setFailedImages(prev => ({...prev, [rawUri]: true}));
+                  }
                 }}
-                onLoad={() => console.log(`[TextMessage] Image loaded successfully: ${uri}`)}
+                onLoad={() => {
+                  console.log(`[TextMessage] Image loaded successfully: ${uri.slice(0, 50)}...`);
+                  setLoadedImages(prev => ({...prev, [rawUri]: true, [effectiveRawUri]: true}));
+                }}
               />
             </TouchableOpacity>
           );
@@ -198,6 +250,9 @@ export const TextMessage = ({
     if (selectedImageIndex === null) {
       return null;
     }
+
+    const rawUri = imageUris[selectedImageIndex] || '';
+    const uri = rawUri.startsWith('/') ? `file://${rawUri}` : rawUri;
 
     return (
       <Modal
@@ -214,7 +269,7 @@ export const TextMessage = ({
             onPress={() => setSelectedImageIndex(null)}
           />
           <Image
-            source={{uri: imageUris[selectedImageIndex]}}
+            source={{uri}}
             style={imagePreviewContent}
             resizeMode="contain"
           />
@@ -257,18 +312,59 @@ export const TextMessage = ({
               : null
           }
 
-          {/* Render images above the text */}
-          {renderImages()}
-
-          <MarkdownView
-            markdownText={message.text.trim()}
-            maxMessageWidth={messageWidth}
-            selectable={false}
-            reasoningContent={
-              message.metadata?.completionResult?.reasoning_content ||
-              message.metadata?.partialCompletionResult?.reasoning_content
+          {(() => {
+            const fullText = message.text.trim();
+            const consoleIndex = fullText.indexOf('\n\n**Console Output:**');
+            const errorIndex = fullText.indexOf('\n\n**Execution Error:**');
+            
+            // Find the split point (if any)
+            let splitIndex = -1;
+            if (consoleIndex !== -1) {
+              splitIndex = consoleIndex;
+            } else if (errorIndex !== -1) {
+              splitIndex = errorIndex;
             }
-          />
+            
+            const reasoning = message.metadata?.completionResult?.reasoning_content ||
+                              message.metadata?.partialCompletionResult?.reasoning_content;
+
+            if (splitIndex !== -1) {
+              const mainText = fullText.substring(0, splitIndex).trim();
+              const consoleText = fullText.substring(splitIndex).trim();
+              return (
+                <>
+                  {mainText ? (
+                    <MarkdownView
+                      markdownText={mainText}
+                      maxMessageWidth={messageWidth}
+                      selectable={false}
+                      reasoningContent={reasoning}
+                    />
+                  ) : null}
+                  
+                  {renderImages()}
+                  
+                  <MarkdownView
+                    markdownText={consoleText}
+                    maxMessageWidth={messageWidth}
+                    selectable={false}
+                  />
+                </>
+              );
+            }
+            
+            return (
+              <>
+                <MarkdownView
+                  markdownText={fullText}
+                  maxMessageWidth={messageWidth}
+                  selectable={false}
+                  reasoningContent={reasoning}
+                />
+                {renderImages()}
+              </>
+            );
+          })()}
 
           {/* KUSMUS V1.0: High-fidelity Skill Execution Feedback */}
           {message.metadata?.kusmusAction && (

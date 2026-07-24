@@ -578,10 +578,20 @@ class ChatSessionStore {
                 };
               }
 
+              if (update.imageUris !== undefined) {
+                mergedUpdate.metadata = {
+                  ...(mergedUpdate.metadata || existingMessage.metadata || {}),
+                  imageUris: update.imageUris,
+                };
+              }
+
               session.messages[index] = {
                 ...existingMessage,
                 ...mergedUpdate,
               } as MessageType.Text;
+              
+              // Force shallow copy of array to trigger React FlatList re-renders
+              session.messages = [...session.messages];
             });
           }
         }
@@ -954,8 +964,25 @@ class ChatSessionStore {
     return this.sessionDrafts.get(sessionId) || '';
   }
 
-  clearDraft(sessionId: string) {
-    this.sessionDrafts.delete(sessionId);
+  async clearDraft(sessionId: string) {
+    if (this.sessionDrafts.has(sessionId)) {
+      this.sessionDrafts.delete(sessionId);
+    }
+  }
+
+  async sendLiveVisionFrame(imageUri: string) {
+    if (!this.activeSessionId) return;
+    const systemMsg = {
+      id: require('uuid').v4(),
+      author: {id: 'system', name: 'AgentKus Vision System'},
+      text: '[Live Vision Frame Captured]',
+      type: 'image' as const,
+      uri: imageUri,
+      name: 'vision_frame.jpg',
+      size: 0,
+      createdAt: Date.now(),
+    };
+    await this.addMessageToCurrentSession(systemMsg as any);
   }
 
   async setActivePal(palId: string | undefined): Promise<void> {

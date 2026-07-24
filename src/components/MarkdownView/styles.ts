@@ -55,6 +55,11 @@ export const createTagsStyles = (theme: Theme) => ({
     fontFamily:
       '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   },
+  img: {
+    borderRadius: 8,
+    marginVertical: 8,
+    maxWidth: '100%',
+  },
 });
 
 export const createStyles = (theme: Theme) =>

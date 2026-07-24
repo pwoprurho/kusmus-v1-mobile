@@ -86,11 +86,11 @@ export const ChatPalModelPickerSheet = observer(
       () => [
         {
           id: 'pals' as Tab,
-          label: 'Brain Hub Specialists',
+          label: 'Kushub Specialists',
         },
         {
           id: 'models' as Tab,
-          label: 'Brain Hub Models',
+          label: 'Kuspod models',
         },
       ],
       [],
@@ -281,7 +281,7 @@ export const ChatPalModelPickerSheet = observer(
                     styles.itemSubtitle,
                     isActivePal && styles.activeItemSubtitle,
                   ]}>
-                  {getCapabilityText(pal)}
+                  {pal.description || getCapabilityText(pal)}
                 </Text>
               </View>
               {isActivePal && pal.type === 'local' && onPalSettingsSelect && (

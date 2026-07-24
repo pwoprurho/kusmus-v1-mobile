@@ -64,7 +64,39 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       returns: {type: 'object', description: 'Execution output, errors, and images'},
     },
   },
-
+  {
+    id: 'lookie_vision',
+    name: 'Lookie Vision & Camera OCR',
+    category: 'Vision',
+    description: 'Capture real-time camera frames or snapshots for VLM scene analysis and optical character recognition (OCR).',
+    icon: '👁️',
+    version: '1.0.0',
+    source: 'native/camera',
+    isInstalled: true,
+    schema: {
+      name: 'lookie_vision',
+      description: 'Analyze live camera feed or run OCR text extraction',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: {
+            type: 'string',
+            enum: ['ocr', 'describe', 'stream'],
+            description: 'Vision mode: ocr (text extraction), describe (scene description), or stream (continuous feed)',
+          },
+          prompt: {
+            type: 'string',
+            description: 'Custom question or instruction for the vision model',
+          },
+        },
+        required: ['mode'],
+      },
+      returns: {
+        type: 'object',
+        description: 'Extracted text or scene description result',
+      },
+    },
+  },
   {
     id: 'linguistic_learning',
     name: 'Linguistic Learning Engine',
@@ -145,6 +177,74 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
         type: 'object',
         description: 'Result of the omni-tool execution',
       },
+    },
+  },
+  {
+    id: 'web_search',
+    name: 'Web Search API',
+    category: 'Research',
+    description: 'Searches the web using Python (e.g. duckduckgo_search) to return relevant links and snippets.',
+    icon: '🔍',
+    version: '1.0.0',
+    source: 'native/python',
+    isInstalled: true,
+    schema: {
+      name: 'web_search',
+      description: 'Search the web for real-time information.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: {type: 'string', description: 'The search query'},
+          num_results: {type: 'number', description: 'Number of results to return (default 5)', default: 5},
+        },
+        required: ['query'],
+      },
+      returns: {type: 'object', description: 'Array of search results with titles, links, and snippets'},
+    },
+  },
+  {
+    id: 'web_scraper',
+    name: 'Web Scraper',
+    category: 'Research',
+    description: 'Extracts structured text data from a specific URL using Python requests and BeautifulSoup.',
+    icon: '📄',
+    version: '1.0.0',
+    source: 'native/python',
+    isInstalled: true,
+    schema: {
+      name: 'web_scraper',
+      description: 'Scrape readable text from a URL',
+      parameters: {
+        type: 'object',
+        properties: {
+          url: {type: 'string', description: 'The URL to scrape'},
+        },
+        required: ['url'],
+      },
+      returns: {type: 'string', description: 'The scraped text content'},
+    },
+  },
+  {
+    id: 'web_crawler',
+    name: 'Web Crawler',
+    category: 'Research',
+    description: 'Crawls a domain to map out interconnected links and extract a structured site map.',
+    icon: '🕸️',
+    version: '1.0.0',
+    source: 'native/python',
+    isInstalled: true,
+    schema: {
+      name: 'web_crawler',
+      description: 'Crawl a domain to find internal links and page titles.',
+      parameters: {
+        type: 'object',
+        properties: {
+          start_url: {type: 'string', description: 'The starting URL of the domain to crawl'},
+          max_depth: {type: 'number', description: 'Maximum link depth to crawl', default: 2},
+        },
+        required: ['start_url'],
+      },
+      returns: {type: 'object', description: 'Structured map of discovered links'},
     },
   },
   {

@@ -1,4 +1,5 @@
 export * from './AttachmentButton';
+export * from './AudiobookBottomSheet';
 export * from './Avatar';
 export * from './Bubble';
 export * from './ChatGenerationSettingsSheet';
@@ -25,6 +26,7 @@ export * from './HeaderLeft';
 export * from './HFTokenSheet';
 export * from './ImageMessage';
 export * from './KeyboardAccessoryView';
+export * from './LiveVisionScreen';
 export * from './LoadingBubble';
 export * from './MarkdownView';
 export * from './Menu';

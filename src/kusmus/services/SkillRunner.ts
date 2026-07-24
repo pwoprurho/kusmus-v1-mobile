@@ -14,6 +14,8 @@ export interface SkillResult {
   error?: string;
   actionTaken?: string;
   plotImagePath?: string;
+  plotFilePath?: string;
+  plotBase64?: string;
 }
 
 class SkillRunner {
@@ -31,6 +33,33 @@ class SkillRunner {
         data: result.data,
         error: result.error,
         actionTaken: 'python',
+      };
+    }
+
+    if (skillName === 'lookie_vision') {
+      const mode = params?.mode || 'ocr';
+      if (mode === 'ocr') {
+        try {
+          const {launchCamera} = require('react-native-image-picker');
+          const NativeOCR = require('../../NativeOCR').default;
+          const result = await launchCamera({mediaType: 'photo', quality: 0.8});
+          if (result.assets && result.assets.length > 0 && result.assets[0].uri) {
+            const recognizedText = await NativeOCR.recognizeText(result.assets[0].uri);
+            return {
+              success: true,
+              data: recognizedText || 'No text detected in camera capture.',
+              actionTaken: 'lookie_ocr',
+            };
+          }
+          return {success: false, error: 'Camera capture was cancelled.'};
+        } catch (e: any) {
+          return {success: false, error: e?.message || String(e)};
+        }
+      }
+      return {
+        success: true,
+        data: `Lookie Vision mode '${mode}' ready. Point camera at object or text.`,
+        actionTaken: `lookie_${mode}`,
       };
     }
 
@@ -109,9 +138,84 @@ class SkillRunner {
         return this.runImageOcr(params);
       case 'voice_cloning_profile':
         return this.runVoiceCloning(params);
+      case 'web_search':
+        return this.runWebSearch(params);
+      case 'web_scraper':
+        return this.runWebScraper(params);
+      case 'web_crawler':
+        return this.runWebCrawler(params);
       default:
         return {success: false, error: 'Skill implementation pending.'};
     }
+  }
+
+  private async runWebSearch(params: any): Promise<SkillResult> {
+    const code = `
+import json
+try:
+    from duckduckgo_search import DDGS
+    results = DDGS().text('${params.query}', max_results=${params.num_results || 5})
+    print(json.dumps(results))
+except Exception as e:
+    print(json.dumps({"error": str(e)}))
+`;
+    const result = await pythonBridgeService.executeDynamicPython(code);
+    return {
+      success: result.success,
+      data: result.data,
+      error: result.error,
+    };
+  }
+
+  private async runWebScraper(params: any): Promise<SkillResult> {
+    const code = `
+import json
+import requests
+try:
+    from bs4 import BeautifulSoup
+    res = requests.get('${params.url}', timeout=10)
+    soup = BeautifulSoup(res.text, 'html.parser')
+    for script in soup(["script", "style"]):
+        script.extract()
+    text = soup.get_text(separator=' ', strip=True)
+    print(json.dumps({"text": text[:5000]}))
+except Exception as e:
+    print(json.dumps({"error": str(e)}))
+`;
+    const result = await pythonBridgeService.executeDynamicPython(code);
+    return {
+      success: result.success,
+      data: result.data,
+      error: result.error,
+    };
+  }
+
+  private async runWebCrawler(params: any): Promise<SkillResult> {
+    const code = `
+import json
+import requests
+from urllib.parse import urljoin
+try:
+    from bs4 import BeautifulSoup
+    res = requests.get('${params.start_url}', timeout=10)
+    soup = BeautifulSoup(res.text, 'html.parser')
+    links = []
+    for a in soup.find_all('a', href=True):
+        href = a['href']
+        if href.startswith('/'):
+            href = urljoin('${params.start_url}', href)
+        if href not in links and href.startswith('http'):
+            links.append(href)
+    print(json.dumps({"links": links[:20]}))
+except Exception as e:
+    print(json.dumps({"error": str(e)}))
+`;
+    const result = await pythonBridgeService.executeDynamicPython(code);
+    return {
+      success: result.success,
+      data: result.data,
+      error: result.error,
+    };
   }
 
   private async runPdfRag(params: any): Promise<SkillResult> {

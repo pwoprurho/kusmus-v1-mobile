@@ -553,7 +553,12 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               onPress={() => props.navigation.navigate(ROUTES.KUSMUS_BRAIN_HUB)}
               style={styles.menuDrawerItem}
             />
-
+            <Drawer.Item
+              label="Agent Hub"
+              icon={() => <PalIcon stroke={theme.colors.primary} />}
+              onPress={() => props.navigation.navigate(ROUTES.KUSMUS_KUSHUB)}
+              style={styles.menuDrawerItem}
+            />
             <Drawer.Item
               label="Python IDE"
               icon={() => <ModelIcon stroke={theme.colors.primary} />}
