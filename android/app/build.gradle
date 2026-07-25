@@ -1,4 +1,5 @@
 apply plugin: "com.android.application"
+layout.buildDirectory.set(file("C:/b/app"))
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.facebook.react"
