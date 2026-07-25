@@ -76,9 +76,9 @@ export const ELITE_7_MODELS: KusmusModel[] = [
 
   // 2. CodeGemma 2B-it — Tutor (Math/Logic/Code Specialist)
   {
-    id: 'bartowski/CodeGemma-2b-it-GGUF/CodeGemma-2b-it-Q4_K_M.gguf',
-    author: 'bartowski',
-    repo: 'CodeGemma-2b-it-GGUF',
+    id: 'lmstudio-community/codegemma-2b-it-GGUF/codegemma-2b-it-q4_k_m.gguf',
+    author: 'lmstudio-community',
+    repo: 'codegemma-2b-it-GGUF',
     name: 'CodeGemma 2B — Tutor',
     type: 'CodeGemma',
     capabilities: ['reasoning', 'code', 'math'],
@@ -86,10 +86,10 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     params: 2000000000,
     isDownloaded: false,
     downloadUrl:
-      'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF/resolve/main/CodeGemma-2b-it-Q4_K_M.gguf',
-    hfUrl: 'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF',
+      'https://huggingface.co/lmstudio-community/codegemma-2b-it-GGUF/resolve/main/codegemma-2b-it-q4_k_m.gguf',
+    hfUrl: 'https://huggingface.co/lmstudio-community/codegemma-2b-it-GGUF',
     progress: 0,
-    filename: 'CodeGemma-2b-it-Q4_K_M.gguf',
+    filename: 'codegemma-2b-it-q4_k_m.gguf',
     isLocal: false,
     origin: ModelOrigin.PRESET,
     defaultChatTemplate: {...chatTemplates.gemmaIt},
@@ -107,8 +107,8 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     defaultStopWords: ['<end_of_turn>'],
     stopWords: ['<end_of_turn>'],
     hfModelFile: {
-      rfilename: 'CodeGemma-2b-it-Q4_K_M.gguf',
-      url: 'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF/resolve/main/CodeGemma-2b-it-Q4_K_M.gguf',
+      rfilename: 'codegemma-2b-it-q4_k_m.gguf',
+      url: 'https://huggingface.co/lmstudio-community/codegemma-2b-it-GGUF/resolve/main/codegemma-2b-it-q4_k_m.gguf',
       size: 1419747328,
       canFitInStorage: true,
     },
