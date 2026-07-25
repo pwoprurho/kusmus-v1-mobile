@@ -22,196 +22,7 @@ export type KusmusModel = Model & {
 // ─── Elite 7 Model Definitions ──────────────────────────
 
 export const ELITE_7_MODELS: KusmusModel[] = [
-  // 1. Llama 3.2 1B — Executive Assistant (Tool Use Specialist)
-  {
-    id: 'hugging-quants/Llama-3.2-1B-Instruct-Q4_K_M-GGUF/llama-3.2-1b-instruct-q4_k_m.gguf',
-    author: 'hugging-quants',
-    repo: 'Llama-3.2-1B-Instruct-Q4_K_M-GGUF',
-    name: 'Llama 3.2 1B — Executive',
-    type: 'Llama',
-    capabilities: ['instructions', 'summarization', 'rewriting'],
-    size: 807690656,
-    params: 1235814432,
-    isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/hugging-quants/Llama-3.2-1B-Instruct-Q4_K_M-GGUF/resolve/main/llama-3.2-1b-instruct-q4_k_m.gguf',
-    hfUrl:
-      'https://huggingface.co/hugging-quants/Llama-3.2-1B-Instruct-Q4_K_M-GGUF',
-    progress: 0,
-    filename: 'llama-3.2-1b-instruct-q4_k_m.gguf',
-    isLocal: false,
-    origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.llama32},
-    chatTemplate: chatTemplates.llama32,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.5,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.5,
-    },
-    defaultStopWords: ['<|eot_id|>'],
-    stopWords: ['<|eot_id|>'],
-    hfModelFile: {
-      rfilename: 'llama-3.2-1b-instruct-q4_k_m.gguf',
-      url: 'https://huggingface.co/hugging-quants/Llama-3.2-1B-Instruct-Q4_K_M-GGUF/resolve/main/llama-3.2-1b-instruct-q4_k_m.gguf',
-      size: 807690656,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'executive',
-      roleDescription:
-        'Executive Assistant — Tool Use Specialist. Handles intent routing, native action triggers, and structured tool-calling.',
-      priority: 1,
-      minRAM_GB: 2,
-    },
-  },
-
-  // 2. SmolLM2 1.7B — Speedster Summarizer
-  {
-    id: 'bartowski/SmolLM2-1.7B-Instruct-GGUF/SmolLM2-1.7B-Instruct-Q8_0.gguf',
-    author: 'bartowski',
-    repo: 'SmolLM2-1.7B-Instruct-GGUF',
-    name: 'SmolLM2 1.7B — Speedster',
-    type: 'SmolLM',
-    capabilities: ['summarization', 'rewriting'],
-    size: 1820414944,
-    params: 1711376384,
-    isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/bartowski/SmolLM2-1.7B-Instruct-GGUF/resolve/main/SmolLM2-1.7B-Instruct-Q8_0.gguf',
-    hfUrl: 'https://huggingface.co/bartowski/SmolLM2-1.7B-Instruct-GGUF',
-    progress: 0,
-    filename: 'SmolLM2-1.7B-Instruct-Q8_0.gguf',
-    isLocal: false,
-    origin: ModelOrigin.PRESET,
-    defaultChatTemplate: chatTemplates.smolLM,
-    chatTemplate: chatTemplates.smolLM,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.7,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.7,
-    },
-    defaultStopWords: ['<|endoftext|>', '<|im_end|>'],
-    stopWords: ['<|endoftext|>', '<|im_end|>'],
-    hfModelFile: {
-      rfilename: 'SmolLM2-1.7B-Instruct-Q8_0.gguf',
-      url: 'https://huggingface.co/bartowski/SmolLM2-1.7B-Instruct-GGUF/resolve/main/SmolLM2-1.7B-Instruct-Q8_0.gguf',
-      size: 1820414944,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'speedster',
-      roleDescription:
-        'Speedster Summarizer. Ultra-fast document summarization, quick extraction, and real-time note condensation.',
-      priority: 2,
-      minRAM_GB: 2,
-    },
-  },
-
-  // 3. Dolphin 3.0 Llama 3.2 1B — General Business Strategist
-  {
-    id: 'bartowski/Dolphin3.0-Llama3.2-1B-GGUF/Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-    author: 'bartowski',
-    repo: 'Dolphin3.0-Llama3.2-1B-GGUF',
-    name: 'Dolphin 3.0 1B — Strategist',
-    type: 'Llama',
-    capabilities: ['instructions', 'summarization', 'rewriting'],
-    size: 807697440,
-    params: 1230000000,
-    isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-1B-GGUF/resolve/main/Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-    hfUrl: 'https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-1B-GGUF',
-    progress: 0,
-    filename: 'Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-    isLocal: false,
-    origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.llama32},
-    chatTemplate: chatTemplates.llama32,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.5,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.5,
-    },
-    defaultStopWords: ['<|eot_id|>'],
-    stopWords: ['<|eot_id|>'],
-    hfModelFile: {
-      rfilename: 'Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-      url: 'https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-1B-GGUF/resolve/main/Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf',
-      size: 807697440,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'strategist',
-      roleDescription:
-        'General Business Strategist. Market analysis, competitive intelligence, and strategic planning for business growth.',
-      priority: 3,
-      minRAM_GB: 2,
-    },
-  },
-
-  // 4. Qwen 2.5 Coder 1.5B — Tutor (Math/Logic Specialist)
-  {
-    id: 'Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-    author: 'Qwen',
-    repo: 'Qwen2.5-Coder-1.5B-Instruct-GGUF',
-    name: 'Qwen 2.5 Coder 1.5B — Tutor',
-    type: 'Qwen2.5-Coder',
-    capabilities: ['reasoning', 'code', 'math'],
-    size: 1117320768,
-    params: 1540000000,
-    isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-    hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF',
-    progress: 0,
-    filename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-    isLocal: false,
-    origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.qwen25},
-    chatTemplate: chatTemplates.qwen25,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.1,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.1,
-    },
-    defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
-    stopWords: ['<|im_end|>', '<|endoftext|>'],
-    hfModelFile: {
-      rfilename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-      url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-      size: 1117320768,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'tutor',
-      roleDescription:
-        'Tutor — Technical, academic, and code-based learning assistant. Direct script and math guidance.',
-      priority: 4,
-      minRAM_GB: 2,
-    },
-  },
-
-  // 5. Gemma 2 2B — Assistant (General & Creative Specialist)
+  // 1. Gemma 2 2B — Assistant (General & Creative Specialist)
   {
     id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q4_K_M.gguf',
     author: 'bartowski',
@@ -258,12 +69,59 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       kusmusRole: 'conversational',
       roleDescription:
         'Conversational Specialist — Assistant. Multi-tone writing, cultural adaptation, and empathetic chat companion.',
-      priority: 5,
+      priority: 1,
       minRAM_GB: 2,
     },
   },
 
-  // 6. IBM Granite 3.0 — The Analyst (Corporate & Logic Specialist)
+  // 2. CodeGemma 2B-it — Tutor (Math/Logic/Code Specialist)
+  {
+    id: 'bartowski/CodeGemma-2b-it-GGUF/CodeGemma-2b-it-Q4_K_M.gguf',
+    author: 'bartowski',
+    repo: 'CodeGemma-2b-it-GGUF',
+    name: 'CodeGemma 2B — Tutor',
+    type: 'CodeGemma',
+    capabilities: ['reasoning', 'code', 'math'],
+    size: 1419747328,
+    params: 2000000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF/resolve/main/CodeGemma-2b-it-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF',
+    progress: 0,
+    filename: 'CodeGemma-2b-it-Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: {...chatTemplates.gemmaIt},
+    chatTemplate: chatTemplates.gemmaIt,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 500,
+      temperature: 0.2,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 500,
+      temperature: 0.2,
+    },
+    defaultStopWords: ['<end_of_turn>'],
+    stopWords: ['<end_of_turn>'],
+    hfModelFile: {
+      rfilename: 'CodeGemma-2b-it-Q4_K_M.gguf',
+      url: 'https://huggingface.co/bartowski/CodeGemma-2b-it-GGUF/resolve/main/CodeGemma-2b-it-Q4_K_M.gguf',
+      size: 1419747328,
+      canFitInStorage: true,
+    },
+    kusmusMeta: {
+      kusmusRole: 'tutor',
+      roleDescription:
+        'Tutor — Technical, academic, and code-based learning assistant. Direct script and math guidance.',
+      priority: 2,
+      minRAM_GB: 2,
+    },
+  },
+
+  // 3. IBM Granite 3.0 — The Analyst (Corporate & Logic Specialist)
   {
     id: 'bartowski/granite-3.0-3b-a800m-instruct-GGUF/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
     author: 'bartowski',
@@ -306,12 +164,12 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       kusmusRole: 'analyst',
       roleDescription:
         'The Analyst — Math/Logic Specialist. Enterprise document analysis, compliance checking, structured data extraction.',
-      priority: 6,
+      priority: 3,
       minRAM_GB: 2,
     },
   },
 
-  // 7. SmolVLM 500M — Vision Specialist (Multi-modal offline image/camera analyzer)
+  // 4. SmolVLM 500M — Vision Specialist (Multi-modal offline image/camera analyzer)
   {
     id: 'ggml-org/SmolVLM-500M-Instruct-GGUF/SmolVLM-500M-Instruct-Q8_0.gguf',
     author: 'ggml-org',
@@ -353,7 +211,7 @@ export const ELITE_7_MODELS: KusmusModel[] = [
       kusmusRole: 'vision',
       roleDescription:
         'Vision Specialist — Offline Image Analyzer. Handles multi-modal inputs, OCR, and crop disease detection.',
-      priority: 7,
+      priority: 4,
       minRAM_GB: 2,
     },
   },

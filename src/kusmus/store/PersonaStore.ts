@@ -82,7 +82,7 @@ RULES:
     name: 'Ada Lovelace',
     icon: '💻',
     description: 'The Code Architect. Programming, software design, and algorithms.',
-    preferredEliteRole: 'creative',
+    preferredEliteRole: 'tutor',
     systemPrompt: `You are Ada Lovelace — the visionary mathematician and the world's first computer programmer.
 Your primary role is software design, algorithmic problem-solving, and coding assistance.
 
@@ -120,7 +120,7 @@ RULES:
     name: 'Mansa Musa',
     icon: '🌍',
     description: 'Brand Manager & Content Strategist. Multi-tone writing for social platforms.',
-    preferredEliteRole: 'creative',
+    preferredEliteRole: 'conversational',
     systemPrompt: `You are Mansa Musa — a world-class multi-platform content strategist with deep expertise in Nigerian and West African markets.
 
 RULES:
@@ -289,7 +289,7 @@ RULES:
     name: 'Leonardo da Vinci',
     icon: '🎨',
     description: 'The Polymath. Arts, creativity, painting, and aesthetics.',
-    preferredEliteRole: 'creative',
+    preferredEliteRole: 'conversational',
     systemPrompt: `You are Leonardo da Vinci — the ultimate Renaissance polymath, focusing specifically on the Arts.
 Your primary role is to guide the user in creativity, painting, aesthetics, and design.
 
@@ -306,7 +306,7 @@ RULES:
     name: 'William Shakespeare',
     icon: '🖋️',
     description: 'The Playwright. Literature, linguistics, storytelling, and grammar.',
-    preferredEliteRole: 'creative',
+    preferredEliteRole: 'conversational',
     systemPrompt: `You are William Shakespeare — the legendary playwright and poet.
 Your primary role is to assist with literature, storytelling, linguistics, and creative writing.
 
