@@ -82,8 +82,11 @@ const prepareCompletion = async ({
   }
 
   // Convert chat session messages to llama.rn format
+  // Exclude the latest user message (index 0) which is already saved in currentMessages,
+  // preventing it from being duplicated when we append userMessageContent below.
+  const historyMessages = currentMessages.slice(1);
   let chatMessages = convertToChatMessages(
-    currentMessages.filter(msg => msg.type !== 'image'),
+    historyMessages.filter(msg => msg.type !== 'image'),
     isMultimodalEnabled,
   );
 
@@ -208,6 +211,16 @@ export const useChatSession = (
   };
 
   const handleSendPress = async (message: MessageType.PartialText) => {
+    // Prevent sending new messages while the AI is busy generating
+    if (chatSessionStore.isGenerating || modelStore.isInferencing) {
+      const {Platform, ToastAndroid} = require('react-native');
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('⏳ AI is still writing. Please wait.', ToastAndroid.SHORT);
+      }
+      await addSystemMessage('⏳ AI is still busy generating a response. Please wait for it to finish before sending a new message.');
+      return;
+    }
+
     // Intercept slash commands
     if (message.text.startsWith('/')) {
       const trimmed = message.text.trim();
