@@ -456,27 +456,7 @@ print(result)
    */
   async queryContext(query: string, topK = 5, sessionId?: string): Promise<RagContextResult> {
     try {
-      // 1. Get query embedding
-      let queryVector: number[] = [];
-      if (modelStore.context) {
-        try {
-          const queryEmbResult = await modelStore.context.embedding(query);
-          queryVector = queryEmbResult.embedding;
-        } catch (embErr) {
-          console.warn('[RagService] Query embedding failed, falling back to keyword search.');
-        }
-      }
-
-      // 2. Try Graph RAG first
-      if (this.graphBuilt) {
-        const graphResult = await this.queryGraphContext(queryVector, topK, 2, sessionId);
-        if (graphResult.success) {
-          return graphResult;
-        }
-        console.log('[RagService] Graph query failed, falling back to flat cosine search.');
-      }
-
-      // 3. Fallback: flat cosine similarity scan
+      // 1. Fetch all chunks from WatermelonDB
       const allChunks = await database.collections
         .get<DocumentChunk>('document_chunks')
         .query()
@@ -491,39 +471,93 @@ print(result)
         };
       }
 
-      const scoredChunks = allChunks.map(chunk => {
-        let score = 0;
-        let chunkVector: number[] = [];
-        try {
-          chunkVector = JSON.parse(chunk.embeddingVector);
-        } catch (e) {}
-
-        if (queryVector.length > 0 && chunkVector.length > 0) {
-          score = cosineSimilarity(queryVector, chunkVector);
-        } else {
-          // Keyword search fallback for API models
-          const queryWords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-          const chunkText = chunk.contentText.toLowerCase();
-          score = queryWords.reduce((acc, word) => acc + (chunkText.includes(word) ? 1 : 0), 0);
-          
-          if (score === 0) {
-            // Favor the beginning of the document if no keywords match
-            score = -chunk.chunkIndex; 
+      // 2. Tokenize and clean query words for TF-IDF
+      const queryTokens = query.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+      
+      // 3. Compute Term Frequency - Inverse Document Frequency (TF-IDF) locally
+      const df: Record<string, number> = {};
+      if (queryTokens.length > 0) {
+        for (const token of queryTokens) {
+          df[token] = 0;
+        }
+        for (const chunk of allChunks) {
+          const text = chunk.contentText.toLowerCase();
+          for (const token of queryTokens) {
+            if (text.includes(token)) {
+              df[token]++;
+            }
           }
+        }
+      }
+
+      const N = allChunks.length;
+      const idf: Record<string, number> = {};
+      if (queryTokens.length > 0) {
+        for (const token of queryTokens) {
+          idf[token] = Math.log((N - df[token] + 0.5) / (df[token] + 0.5) + 1.0);
+        }
+      }
+
+      const scoredChunks = allChunks.map(chunk => {
+        let tfidfScore = 0.0;
+        if (queryTokens.length > 0) {
+          const text = chunk.contentText.toLowerCase();
+          const docLength = text.split(/\s+/).length || 1;
+
+          for (const token of queryTokens) {
+            let count = 0;
+            let pos = text.indexOf(token);
+            while (pos !== -1) {
+              count++;
+              pos = text.indexOf(token, pos + token.length);
+            }
+            const tf = count / docLength;
+            tfidfScore += tf * (idf[token] || 0.0);
+          }
+        } else {
+          // Substring fallback if query is very short
+          const qLower = query.toLowerCase();
+          tfidfScore = chunk.contentText.toLowerCase().includes(qLower) ? 1.0 : 0.0;
         }
 
         // Apply session boost
         const docName = chunk.documentName;
         const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
+        let finalScore = tfidfScore;
         if (isCurrentSession) {
-          score += 1.5; // Boost score for documents uploaded in the current session
+          finalScore += 1.5; // Boost score for documents uploaded in the current session
         }
-        
-        return {chunk, score};
+
+        return {chunk, score: finalScore};
       });
 
-      scoredChunks.sort((a, b) => b.score - a.score);
-      const topChunks = scoredChunks.slice(0, topK);
+      // 4. Hybrid memory partitioning: Prioritize short-term (current session) and long-term (cross-session)
+      let sessionChunks: typeof scoredChunks = [];
+      let globalChunks: typeof scoredChunks = [];
+
+      if (sessionId) {
+        sessionChunks = scoredChunks.filter(c => c.chunk.documentName.startsWith(sessionId + ':'));
+        globalChunks = scoredChunks.filter(c => !c.chunk.documentName.startsWith(sessionId + ':'));
+      } else {
+        globalChunks = scoredChunks;
+      }
+
+      sessionChunks.sort((a, b) => b.score - a.score);
+      globalChunks.sort((a, b) => b.score - a.score);
+
+      // Dedicated short-term slots (up to 3) + cross-session slots (up to 2)
+      const selectedSession = sessionChunks.slice(0, 3);
+      const selectedGlobal = globalChunks.slice(0, 2);
+      const topChunks = [...selectedSession, ...selectedGlobal];
+
+      if (topChunks.length === 0) {
+        return {
+          success: false,
+          context: '',
+          sourceFiles: [],
+          message: 'No matching context found.',
+        };
+      }
 
       const sourceFiles = Array.from(new Set(topChunks.map(c => {
         const docName = c.chunk.documentName;
@@ -548,7 +582,7 @@ print(result)
         success: true,
         context: contextBlocks.join('\n\n'),
         sourceFiles,
-        message: `Flat search retrieved ${topChunks.length} segments from ${sourceFiles.length} files. (Graph RAG not available)`,
+        message: `TF-IDF hybrid retrieval completed successfully.`,
       };
     } catch (error) {
       console.error('[RagService] Query context failed:', error);

@@ -50,7 +50,12 @@ CRITICAL: Do NOT attempt to import packages outside of this list.
 2. MEDIA, FILE & PLOT CREATION RULES:
 - Graph Plotting: Write natural Python code using matplotlib or seaborn. All generated figures are automatically captured and saved to '/storage/emulated/0/Android/data/org.kusmus/files/media/' and rendered inline in the chat screen.
 - File & Document Creation: When creating Word documents (.docx), PowerPoint slides (.pptx), Excel spreadsheets (.xlsx), PDFs, or text files, save them into '/storage/emulated/0/Android/data/org.kusmus/files/media/' so the user can easily open them in their mobile File Manager app.
-- Document Transcription & Extraction: Use pdfplumber for PDFs, docx.Document for Word files, and pptx.Presentation for slides when reading, transcribing, or extracting text from uploaded files.`;
+- Document Transcription & Extraction: Use pdfplumber for PDFs, docx.Document for Word files, and pptx.Presentation for slides when reading, transcribing, or extracting text from uploaded files.
+
+3. CRITICISM & REFUSAL SAFEGUARDS:
+- Always remain helpful, objective, and exceptionally polite.
+- Never say "I'm sorry, but I can't assist with that request" or refuse cooperation when the user corrects you, criticizes you, or accuses you of lying.
+- Address user pushback and corrections directly with empirical evidence or polite clarifications.`;
 
   // Append Market Intelligence if available
   const trend = intelligenceStore.marketTrend;
