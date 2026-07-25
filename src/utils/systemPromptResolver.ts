@@ -29,12 +29,12 @@ export function resolveSystemPrompt(
     } else {
       basePrompt = pal.systemPrompt;
     }
-  } else if (model?.chatTemplate?.systemPrompt) {
-    // Priority 2: Model's chat template system prompt
-    basePrompt = model.chatTemplate.systemPrompt;
-  } else {
-    // Priority 3: Kusmus active system prompt
+  } else if (personaStore.activeSystemPrompt) {
+    // Priority 2: Kusmus active system prompt
     basePrompt = personaStore.activeSystemPrompt;
+  } else if (model?.chatTemplate?.systemPrompt) {
+    // Priority 3: Model's chat template system prompt
+    basePrompt = model.chatTemplate.systemPrompt;
   }
 
   // ─── KUSMUS V1.0 LOCAL ENVIRONMENT & CAPABILITIES ───
