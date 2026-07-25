@@ -252,8 +252,19 @@ export const useChatSession = (
           reply = result.success ? `[RAG System Result]\n${result.data}` : `[RAG Error]\n${result.error}`;
         } else if (trimmed.startsWith('/python ')) {
           const code = trimmed.substring(8);
+          // Release context to prevent OOM during heavy plotting tasks
+          const activeModel = modelStore.activeModel;
+          if (activeModel) {
+            console.log('[Python interpreter] Releasing LLM context to free RAM...');
+            await modelStore.releaseContext(false);
+          }
           const result = await skillRunner.runSkill('python_interpreter', { code });
           reply = result.success ? `[Python Console Output]\n${JSON.stringify(result.data, null, 2)}` : `[Python Error]\n${result.error}`;
+          // Reload model context
+          if (activeModel) {
+            console.log('[Python interpreter] Reloading LLM context...');
+            await modelStore.selectModel(activeModel);
+          }
         } else if (trimmed === '/ocr') {
           reply = "To run OCR, click the 'Camera OCR' button in the toolbar, or type `/ocr` and attach an image.";
         } else if (trimmed.startsWith('/ocr ')) {
@@ -357,7 +368,20 @@ Available offline commands:
       return;
     }
 
-    const engine = modelStore.engine;
+    let engine = modelStore.engine;
+    if (!engine) {
+      const targetModelId = modelStore.activeModelId || modelStore.lastUsedModelId || modelStore.models.find(m => m.isDownloaded)?.id;
+      if (targetModelId) {
+        const model = modelStore.models.find(m => m.id === targetModelId);
+        if (model) {
+          console.log('[useChatSession] Auto-loading model on message send:', model.id);
+          await addSystemMessage('⏳ Loading model into memory...');
+          await modelStore.selectModel(model);
+          engine = modelStore.engine;
+        }
+      }
+    }
+
     if (!engine) {
       await addSystemMessage(l10n.chat.modelNotLoaded);
       return;
@@ -553,7 +577,19 @@ Available offline commands:
           }
 
           const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
+          const isPythonAction = result.text.includes('[RUN_PYTHON]') || result.text.includes('<python>');
+          const activeModel = modelStore.activeModel;
+          if (isPythonAction && activeModel) {
+            console.log('[SkillInterceptor] Releasing LLM context before tool execution to prevent OOM...');
+            await modelStore.releaseContext(false);
+          }
+
           const interception = await skillInterceptor.intercept(result.text);
+
+          if (isPythonAction && activeModel) {
+            console.log('[SkillInterceptor] Reloading LLM context after tool execution...');
+            await modelStore.selectModel(activeModel);
+          }
 
           const imageUrisToUpdate = (interception.hasAction && interception.result?.plotImagePath)
             ? [
