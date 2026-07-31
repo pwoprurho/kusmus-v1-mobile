@@ -6,6 +6,7 @@
     "rename": "Rename",
     "reset": "Reset",
     "save": "Save",
+    "stop": "Stop",
     "update": "Update",
     "error": "Error",
     "export": "Export",
@@ -30,7 +31,8 @@
     "ok": "OK",
     "close": "Close",
     "clear": "Clear All",
-    "gallery": "Gallery"
+    "gallery": "Gallery",
+    "noResults": "No results"
   },
   "settings": {
     "modelInitializationSettings": "Model Initialization Settings",
@@ -87,6 +89,9 @@
     "useMmapFalseDescription": "Disabled is recommended when weight repacking is enabled to avoid doubling memory usage",
     "weightRepacking": "Enable Weight Repacking",
     "weightRepackingDescription": "Faster prompt processing with minimal memory overhead when memory mapping is disabled. Token generation is unaffected.",
+    "ttsAvailability": "Text-to-speech",
+    "ttsAvailabilityDescription": "Read assistant replies aloud.",
+    "ttsAvailabilityLowMemoryWarning": "Your device's memory is low — this may not work reliably.",
     "modelLoadingSettings": "Model Loading Settings",
     "autoOffloadLoad": "Auto Offload/Load",
     "autoOffloadLoadDescription": "Offload model when app is in background.",
@@ -94,6 +99,8 @@
     "autoNavigateToChatDescription": "Navigate to chat when loading starts.",
     "appSettings": "App Settings",
     "language": "Language",
+    "languageSheetTitle": "Language",
+    "languageSearchPlaceholder": "Search languages",
     "darkMode": "Dark Mode",
     "displayMemoryUsage": "Display Memory Usage",
     "displayMemoryUsageDescription": "Display memory usage in the chat page.",
@@ -106,6 +113,31 @@
     "importButton": "Import",
     "importSuccess": "Successfully imported {{count}} chat session(s).",
     "importError": "Failed to import chat sessions. Please check the file format.",
+    "internetSearch": {
+      "title": "Internet Search",
+      "description": "Let Pals search the web with their own tools. Bring your own API key — PocketPal never holds your keys or routes your queries.",
+      "providerLabel": "Search provider",
+      "providerGated": "Coming soon",
+      "keyLabel": "API key",
+      "keyIsSet": "Key is set for {{provider}}.",
+      "keyNotSet": "No key set for {{provider}}.",
+      "setKeyButton": "Set Key",
+      "updateKeyButton": "Update Key",
+      "clearKeyButton": "Clear Key",
+      "keyInputPlaceholder": "Paste your {{provider}} API key",
+      "keyUpdateError": "Couldn't update the key. Please try again.",
+      "showKeyAccessibilityLabel": "Show API key",
+      "hideKeyAccessibilityLabel": "Hide API key",
+      "resultCountLabel": "Results per search",
+      "resultCountDescription": "Fewer results keep more room in the model's context.",
+      "consentTitle": "Searches leave your device",
+      "consentDescription": "When a Pal searches the web, your query is sent to the selected provider over the internet. When a Pal reads a page, the URL and page content may instead be sent to a default reader service (r.jina.ai) if the selected provider has no native reader. Keys and queries are never sent to PocketPal.",
+      "consentAccept": "I understand",
+      "consentRequired": "Accept the disclosure above to set a key and enable search.",
+      "consentGivenTitle": "Searching the web is enabled",
+      "consentGivenDescription": "Queries and page reads may leave your device as described above.",
+      "consentRevoke": "Revoke"
+    },
     "apiSettingsTitle": "API Settings",
     "huggingFaceTokenLabel": "Hugging Face Token",
     "tokenIsSetDescription": "Token is set. Required for accessing gated models.",
@@ -125,6 +157,11 @@
     "serverName": "Server Name",
     "serverUrl": "Server URL",
     "serverUrlPlaceholder": "e.g., http://192.168.1.100:1234",
+    "requestTimeout": "Request Timeout (seconds)",
+    "requestTimeoutPlaceholder": "Optional - leave empty for default",
+    "requestTimeoutHelp": "Max wait for a slow server to respond. Leave empty for default.",
+    "serverType": "Server Type",
+    "serverTypeHelp": "Auto-detected; change if it's wrong.",
     "apiKey": "API Key",
     "apiKeyPlaceholder": "Optional - required for OpenAI/Groq",
     "apiKeyDescription": "Stored securely on device.",
@@ -317,6 +354,15 @@
         "sortLikes": "Most Liked"
       }
     },
+    "hubRun": {
+      "title": "Download model",
+      "resolving": "Loading model details…",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "invalidLinkTitle": "Invalid link",
+      "invalidLinkMessage": "This Hugging Face link is missing or has an invalid model or file.",
+      "resolveError": "Couldn't load model details. Check your connection and try again."
+    },
     "modelCard": {
       "alerts": {
         "deleteTitle": "Delete Model",
@@ -439,22 +485,25 @@
     "screenTitle": "App Info",
     "description": "An app that brings language models directly to your phone. Sits on the shoulders of llama.cpp and llama.rn.",
     "supportProject": "Support the Project",
-    "supportProjectDescription": "If you enjoy using Kusmus, please consider supporting the project by:",
-    "githubButton": "Partner with Kusmus",
+    "supportProjectDescription": "If you enjoy using PocketPal AI, please consider supporting the project by:",
+    "githubButton": "Star on GitHub",
     "orText": "or",
     "orBy": "or by",
     "sponsorButton": "Become a Sponsor",
     "versionCopiedTitle": "Version copied",
     "versionCopiedDescription": "Version information has been copied to clipboard",
+    "tour": "Tour",
+    "tourDescription": "Replay the welcome screens to see what PocketPal AI offers.",
+    "showIntroButton": "Show intro again",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service"
   },
   "feedback": {
     "title": "Send Feedback",
-    "description": "Your voice matters! Tell us how Kusmus is helping you and what we can do to make it even more useful.",
+    "description": "Your voice matters! Tell us how PocketPal AI is helping you and what we can do to make it even more useful.",
     "shareThoughtsButton": "Sharing your thoughts",
     "useCase": {
-      "label": "What are you using Kusmus for?",
+      "label": "What are you using PocketPal AI for?",
       "placeholder": "e.g., summarization, roleplay, etc."
     },
     "featureRequests": {
@@ -466,7 +515,7 @@
       "placeholder": "Share any other thoughts you may have."
     },
     "usageFrequency": {
-      "label": "How often do you use Kusmus? (Optional)",
+      "label": "How often do you use PocketPal AI? (Optional)",
       "options": {
         "daily": "Daily",
         "weekly": "Weekly",
@@ -494,7 +543,9 @@
     "bubble": {
       "msPerToken": "{{value}}ms/token",
       "tokensPerSec": "{{value}} tokens/sec",
-      "ttft": "{{value}}ms TTFT"
+      "ttft": "{{value}}ms TTFT",
+      "interrupted": "Interrupted",
+      "truncated": "Cut off — likely context full"
     },
     "exportUtils": {
       "fileSaved": "File Saved",
@@ -519,14 +570,27 @@
     "thinkingBubble": {
       "reasoning": "Reasoning"
     },
+    "pendingIndicator": {
+      "preparingTool": "Preparing tool",
+      "buildingPage": "Building page",
+      "calculating": "Calculating",
+      "lookingUpTime": "Looking up time",
+      "stopping": "Stopping…"
+    },
+    "toolMetrics": {
+      "tokens": "{{count}} tokens",
+      "elapsed": "{{seconds}}s"
+    },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "No Models Available",
-      "noModelsDescription": "Download a model to start chatting with Kusmus",
+      "noModelsDescription": "Download a model to start chatting with PocketPal",
       "noModelsButton": "Download Model",
       "activateModelTitle": "Activate Model To Get Started",
       "activateModelDescription": "Select the model and download it. After downloading, tap Load next to the model and start chatting.",
       "activateModelButton": "Select Model",
-      "loading": "Loading..."
+      "loading": "Loading...",
+      "gettingReadyTitle": "{{name}} is getting ready",
+      "gettingReadyDescription": "We’ll let you know the moment your pal can chat. Tap the banner up top to see how it’s going."
     },
     "chatInput": {
       "inputPlaceholder": "Message",
@@ -535,7 +599,8 @@
         "disableThinking": "Disable thinking mode",
         "thinkingEnabled": "Thinking mode enabled",
         "thinkingDisabled": "Thinking mode disabled",
-        "thinkText": "Think"
+        "thinkText": "Think",
+        "cycleEffort": "Reasoning effort: {{level}}. Double tap to cycle effort level"
       }
     },
     "contentReportSheet": {
@@ -571,7 +636,7 @@
     },
     "modelErrorReportSheet": {
       "title": "Report Model Loading Issue",
-      "privacyNote": "Help us improve Kusmus by sharing details about this error. Review below what will be shared - you can deselect any items you prefer not to include.",
+      "privacyNote": "Help us improve PocketPal by sharing details about this error. Review below what will be shared - you can deselect any items you prefer not to include.",
       "errorMessage": "Error message",
       "modelInfo": "Model Information",
       "modelName": "Name",
@@ -589,7 +654,7 @@
       "submit": "Submit Report",
       "success": {
         "title": "Report Submitted",
-        "message": "Thank you for helping us improve Kusmus. Your report will help us fix this issue."
+        "message": "Thank you for helping us improve PocketPal. Your report will help us fix this issue."
       },
       "error": {
         "title": "Report Failed",
@@ -718,7 +783,20 @@
     },
     "modelSettingsSheet": {
       "modelSettings": "Model Settings",
-      "saveChanges": "Save Changes"
+      "saveChanges": "Save Changes",
+      "reasoningSection": "Reasoning",
+      "isReasoningModel": "Reasoning model",
+      "isReasoningModelHelp": "Show the thinking control for this model, even if it wasn't auto-detected.",
+      "supportsEffort": "Supports graded effort",
+      "effortValues": "Effort levels this model supports",
+      "effortLevels": {
+        "minimal": "Minimal",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high",
+        "max": "Max"
+      }
     },
     "modelsHeaderRight": {
       "menuTitleHf": "Hugging Face Models",
@@ -745,6 +823,30 @@
         "nameRequired": "Name is required",
         "generatingPromptRequired": "Generating prompt is required when using AI prompt",
         "promptModelRequired": "Prompt generation model is required when using AI prompt"
+      },
+      "talents": "Talents",
+      "talentNames": {
+        "render_html": "HTML preview",
+        "calculate": "Math expressions",
+        "datetime": "Date & time",
+        "web_search": "Web search",
+        "read_url": "Read web page"
+      },
+      "talentDescriptions": {
+        "render_html": "Render HTML documents inline in chat",
+        "calculate": "Evaluate mathematical expressions",
+        "datetime": "Get the current date and time",
+        "web_search": "Search the internet for current information (requires API key in Settings)",
+        "read_url": "Read the full content of a web page (requires API key in Settings)"
+      },
+      "greeting": {
+        "sectionLabel": "Greeting",
+        "textLabel": "Greeting message",
+        "textPlaceholder": "What should this pal say on an empty chat?",
+        "suggestedPromptsLabel": "Suggested prompts",
+        "addPromptButton": "Add prompt",
+        "promptPlaceholder": "A short prompt for the chip",
+        "removePromptLabel": "Remove prompt"
       }
     },
     "assistantPalSheet": {
@@ -989,7 +1091,13 @@
       "failedToDownload": "Failed to download pal",
       "premiumPalMessage": "This is a Premium Pal.\n• If you've already unlocked it with your Palshub account, simply sign in to access the full details.\n• Haven't unlocked it yet? Visit palshub.ai app to learn more.",
       "notAvailable": "N/A",
-      "buyOnPalshub": "Buy on Palshub"
+      "buyOnPalshub": "Buy on Palshub",
+      "finalizingPurchase": "Finalizing your purchase…",
+      "processingPurchase": "Processing — will unlock shortly.",
+      "checkoutSessionExpired": "Your session expired. Sign in again to continue.",
+      "signInAgain": "Sign in again",
+      "palNotAvailable": "This pal is not available for purchase right now.",
+      "checkoutFailed": "Something went wrong. Please try again."
     }
   },
   "validation": {
@@ -1004,7 +1112,7 @@
   },
   "camera": {
     "permissionTitle": "Camera Permission Required",
-    "permissionMessage": "Kusmus needs camera access to analyze images",
+    "permissionMessage": "PocketPal needs camera access to analyze images",
     "requestingPermission": "Requesting camera permission...",
     "noDevice": "No camera device found",
     "errorTitle": "Camera Error",
@@ -1018,7 +1126,7 @@
   },
   "video": {
     "permissionTitle": "Camera Permission Required",
-    "permissionMessage": "Kusmus needs camera access for video analysis",
+    "permissionMessage": "PocketPal needs camera access for video analysis",
     "requestingPermission": "Requesting camera permission...",
     "noDevice": "No camera device found",
     "errorTitle": "Camera Error",
@@ -1055,6 +1163,7 @@
     "conversationReset": "Conversation reset!",
     "modelNotLoaded": "Model not loaded. Please initialize the model.",
     "completionFailed": "Completion failed: ",
+    "toolCallTruncated": "Tool call cut off — the model likely ran out of room. Try a larger context or a smaller request.",
     "loadingModel": "Loading model ...",
     "typeYourMessage": "Type your message here",
     "load": "Load",
@@ -1062,7 +1171,66 @@
     "readyToChat": "Ready to chat? Load the last used model.",
     "pleaseLoadModel": "Load a model to chat.",
     "multimodalNotEnabled": "Multimodal is not enabled for this model. Images will be displayed but not processed by the AI.",
-    "cannotSendWithoutModel": "Load a model first"
+    "cannotSendWithoutModel": "Load a model first",
+    "toolCompatWarning": "This model may not support tool calling. Results may be unreliable.",
+    "softCapWarning": "Start a new chat for best performance.",
+    "contextWarning": "This conversation is getting long and may soon run out of room.",
+    "contextRemoteHedged": "This reply may have been cut off. Try sending again or shortening the request.",
+    "contextFull": "The conversation ran out of room. Start a new chat or increase the context size.",
+    "contextFullRemote": "The conversation ran out of room. Start a new chat.",
+    "contextFullEscalated": "Still out of room. Start a new chat, or increase the context size to keep going.",
+    "contextFullHeavyTalent": "The conversation ran out of room — {{talent}} tends to need more. Start a new chat or increase the context size.",
+    "contextBannerDismiss": "Dismiss",
+    "contextNewChat": "New chat",
+    "contextIncrease": "Increase context",
+    "contextMoreRoom": "More room",
+    "increaseContextTitle": "Give this chat more room",
+    "increaseContextBody": "Room is the model's working memory — how much of this chat it can keep in mind at once. More room means longer chats before replies get cut off.",
+    "increaseContextTokensUnit": "tokens",
+    "increaseContextWordsRam": "~{{words}} words · ≈{{ram}} RAM",
+    "increaseContextFitsChip": "Fits",
+    "increaseContextTightChip": "Tight",
+    "increaseContextWontFitChip": "Won't fit",
+    "increaseContextFitsStatus": "Comfortable for this device.",
+    "increaseContextFitsUnconstrainedStatus": "Plenty of RAM — limited only by the model.",
+    "increaseContextTightStatus": "Past ~{{tokens}}, this device may run low on memory and slow down. It can still try.",
+    "increaseContextWontFitStatus": "~{{tokens}} likely won't fit in this device's memory. Pick a smaller size.",
+    "increaseContextModelMax": "{{tokens}} · model max",
+    "increaseContextHedge": "Reloading takes a few seconds. Nothing in your chat is lost.",
+    "increaseContextAdvanced": "Advanced",
+    "increaseContextAdvancedBody": "Context size for this chat: {{from}} → {{to}} tokens (model max {{max}}). The device limit is an estimate and rises as larger contexts load successfully.",
+    "increaseContextSliderA11yLabel": "Context size",
+    "increaseContextSliderA11yValue": "{{tokens}} tokens",
+    "increaseContextConfirmSize": "Set to {{size}}",
+    "increaseContextReloadingShort": "Reloading…",
+    "increaseContextNoFitBody": "This device can't fit a larger context for this model. Start a new chat to keep going.",
+    "increaseContextCancel": "Not now",
+    "increaseContextReloading": "Reloading model with a larger context…",
+    "increaseContextSuccess": "Context increased to {{target}} tokens.",
+    "increaseContextFailure": "Could not increase the context size. Your previous setting was restored.",
+    "palLoadHint": "This pal tends to need more room than the current context size allows.",
+    "generatingPreview": "Generating preview… ({{tokens}} tokens)",
+    "generatingPreviewPending": "Generating preview…",
+    "toolUsedChip": "used {{name}}",
+    "toolErrorBlock": "{{name}} failed",
+    "webSearch": {
+      "searched": "Searched: {{query}}",
+      "noResults": "No results",
+      "noResultsFor": "No results for {{query}}",
+      "resultsCount": "{{count}} results",
+      "resultsCountOne": "1 result",
+      "searchResultsTitle": "Search results",
+      "showResultsAccessibilityLabel": "Show web search results for {{query}}",
+      "openLinkError": "Couldn't open this link."
+    }
+  },
+  "htmlPreview": {
+    "defaultTitle": "Preview",
+    "showPreview": "Show rendered preview",
+    "showCode": "Show HTML code",
+    "copyHtml": "Copy HTML",
+    "closePreview": "Close preview",
+    "openFullscreen": "Open fullscreen: {{title}}"
   },
   "benchmark": {
     "title": "Benchmark",
@@ -1227,6 +1395,43 @@
     "voicesTitle": "Voices",
     "voicesEmptyHint": "Tap any voice to install it and use it. Or pick a system voice — those are always available.",
     "supertonicStepsLabel": "Quality (diffusion steps)",
+    "supertonicLanguageLabel": "Language",
+    "supertonicLanguageAuto": "Auto",
+    "supertonicLanguageSheetTitle": "Language",
+    "supertonicLanguageSearchPlaceholder": "Search languages",
+    "supertonicLanguageNames": {
+      "ar": "Arabic",
+      "bg": "Bulgarian",
+      "hr": "Croatian",
+      "cs": "Czech",
+      "da": "Danish",
+      "nl": "Dutch",
+      "en": "English",
+      "et": "Estonian",
+      "fi": "Finnish",
+      "fr": "French",
+      "de": "German",
+      "el": "Greek",
+      "hi": "Hindi",
+      "hu": "Hungarian",
+      "id": "Indonesian",
+      "it": "Italian",
+      "ja": "Japanese",
+      "ko": "Korean",
+      "lv": "Latvian",
+      "lt": "Lithuanian",
+      "pl": "Polish",
+      "pt": "Portuguese",
+      "ro": "Romanian",
+      "ru": "Russian",
+      "sk": "Slovak",
+      "sl": "Slovenian",
+      "es": "Spanish",
+      "sv": "Swedish",
+      "tr": "Turkish",
+      "uk": "Ukrainian",
+      "vi": "Vietnamese"
+    },
     "toggleAutoSpeakLabel": "Toggle auto-speak",
     "openSettingsLabel": "TTS settings",
     "playMessageLabel": "Play message",
@@ -1260,5 +1465,101 @@
     "voicesEmptyState": "No voices found.",
     "kokoroDeviceNote": "Some voices may not work on all devices.",
     "insufficientStorage": "Not enough space — free up {{requiredMb}} MB to install this engine ({{freeMb}} MB available)."
+  },
+  "onboarding": {
+    "back": "Back",
+    "skip": "Skip",
+    "skipForNow": "Skip for now",
+    "splash": {
+      "brand": "PocketPal"
+    },
+    "screen1": {
+      "title": "Meet your pals.",
+      "titleAccent": "pals.",
+      "body": "Smart little friends that live inside your phone.\nLet’s get you set up - it’ll take a minute.",
+      "cta": "Show me Around",
+      "eyebrow": "Welcome to PocketPal"
+    },
+    "screen2": {
+      "title": "Anytime,\nAnywhere.",
+      "body": "Your pals live inside your phone.\nNo internet, no signal - they work on planes, off-grid, in remote villages.",
+      "highlight": "No internet, no signal",
+      "cta": "Next",
+      "eyebrow": "The idea",
+      "titleAccent": "Anytime,"
+    },
+    "screen3": {
+      "title": "Smaller,\nbut yours.",
+      "titleAccent": "Smaller,",
+      "body": "Pals on your phone are quick and private - but lighter than Cloud AI. Think pocket companion, not all-knowing oracle.",
+      "highlight": "quick and private",
+      "cta": "Got it",
+      "eyebrow": "A heads-up"
+    },
+    "screen4": {
+      "title": "Nothing leaves your phone.",
+      "titleAccent": "leaves",
+      "body": "No accounts. No cloud. No tracking. Your conversations stay yours.",
+      "highlight": "No accounts. No cloud. No tracking.",
+      "cta": "Get Started",
+      "eyebrow": "Privacy promised"
+    },
+    "screen5": {
+      "title": "What’s your pal for?",
+      "body": "Pick what you’d like to discuss - we’ll match a pal that fits your phone.",
+      "topic": {
+        "smartchat": "Smart Chat",
+        "coding": "Coding",
+        "education": "Education",
+        "roleplay": "Roleplay",
+        "creative_writing": "Creative Writing",
+        "else": "Looking for something else?"
+      },
+      "topicDescription": {
+        "smartchat": "Friendly everyday companion",
+        "coding": "Code, debug, explain",
+        "education": "Learn, explain, quiz",
+        "roleplay": "Characters, scenarios",
+        "creative_writing": "Stories, ideas, drafts",
+        "else": "Browse all pals later in the app"
+      }
+    },
+    "screen6": {
+      "cta": "Download {{name}}",
+      "ctaTemplate": "Download {{name}} ({{size}})",
+      "useTemplate": "Use {{name}}",
+      "deviceRamSuffix": "GB RAM",
+      "deviceFreeSuffix": "GB free",
+      "recommended": "Recommended",
+      "downloaded": "Downloaded",
+      "modelTier": {
+        "quick": "Quick",
+        "balanced": "Balanced",
+        "best": "Best"
+      },
+      "subtitleTemplate": "{{name}} thinks using a small AI model on your phone - pick one that fits.",
+      "pal": {
+        "pip": {
+          "body": "We found a perfect pal for you - a friendly everyday companion. Smart enough for most things, light enough for any phone."
+        },
+        "codie": {
+          "body": "Meet Codie — your local pair-programmer. Reads code, writes code, explains tricky bits without ever leaving your phone."
+        },
+        "sage": {
+          "body": "Sage is patient, curious, and walks you through ideas step by step. A study buddy you keep in your pocket."
+        },
+        "echo": {
+          "body": "Echo is a versatile roleplay companion — stays in character, paints scenes, follows wherever your story leads."
+        },
+        "muse": {
+          "body": "Muse helps you write. Suggests phrasing, finds the rhythm, and keeps your tone intact."
+        }
+      }
+    }
+  },
+  "downloadBanner": {
+    "titleByPal": "{{name}} is downloading",
+    "titleByModel": "{{name}} is downloading",
+    "extraInProgress": "+{{count}} more in progress"
   }
 }

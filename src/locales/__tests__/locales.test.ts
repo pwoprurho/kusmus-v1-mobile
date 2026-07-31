@@ -33,6 +33,9 @@ const EXPECTED_SECTIONS = [
   'errors',
   'simulator',
   'voiceAndSpeech',
+  'htmlPreview',
+  'onboarding',
+  'downloadBanner',
 ];
 
 const ALL_LANGUAGES: AvailableLanguage[] = [
@@ -43,6 +46,9 @@ const ALL_LANGUAGES: AvailableLanguage[] = [
   'ja',
   'ko',
   'ms',
+  'pl',
+  'pt',
+  'pt_BR',
   'ru',
   'uk',
   'zh',
@@ -60,7 +66,7 @@ describe('l10n object', () => {
   });
 
   it.each(ALL_LANGUAGES)(
-    'l10n.%s has all 20 expected top-level sections',
+    'l10n.%s has all expected top-level sections',
     lang => {
       const sections = Object.keys(l10n[lang]);
       for (const section of EXPECTED_SECTIONS) {
@@ -81,6 +87,9 @@ describe('l10n object', () => {
     'ja',
     'ko',
     'ms',
+    'pl',
+    'pt',
+    'pt_BR',
     'ru',
     'uk',
     'zh',
@@ -101,6 +110,9 @@ describe('l10n object', () => {
     'ja',
     'ko',
     'ms',
+    'pl',
+    'pt',
+    'pt_BR',
     'ru',
     'uk',
     'zh',
@@ -150,6 +162,9 @@ describe('l10n object', () => {
     expect('ja' in l10n).toBe(true);
     expect('ko' in l10n).toBe(true);
     expect('ms' in l10n).toBe(true);
+    expect('pl' in l10n).toBe(true);
+    expect('pt' in l10n).toBe(true);
+    expect('pt_BR' in l10n).toBe(true);
     expect('ru' in l10n).toBe(true);
     expect('uk' in l10n).toBe(true);
     expect('zh' in l10n).toBe(true);
@@ -207,13 +222,23 @@ describe('exports', () => {
     }
   });
 
+  it('every display name carries its parenthesised locale code', () => {
+    for (const lang of supportedLanguages) {
+      expect(languageDisplayNames[lang]).toContain(`(${lang.toUpperCase()})`);
+    }
+  });
+
   it('languageDisplayNames contains expected values', () => {
     expect(languageDisplayNames.en).toBe('English (EN)');
+    expect(languageDisplayNames.fa).toBe('\u0641\u0627\u0631\u0633\u06CC (FA)');
     expect(languageDisplayNames.he).toBe('\u05E2\u05D1\u05E8\u05D9\u05EA (HE)');
     expect(languageDisplayNames.id).toBe('Indonesia (ID)');
     expect(languageDisplayNames.ja).toBe('\u65E5\u672C\u8A9E (JA)');
     expect(languageDisplayNames.ko).toBe('\uD55C\uAD6D\uC5B4 (KO)');
     expect(languageDisplayNames.ms).toBe('Melayu (MS)');
+    expect(languageDisplayNames.pl).toBe('Polski (PL)');
+    expect(languageDisplayNames.pt).toBe('Português (PT)');
+    expect(languageDisplayNames.pt_BR).toBe('Português (PT_BR)');
     expect(languageDisplayNames.ru).toBe(
       '\u0420\u0443\u0441\u0441\u043A\u0438\u0439 (RU)',
     );
@@ -223,6 +248,15 @@ describe('exports', () => {
     expect(languageDisplayNames.zh).toBe('\u4E2D\u6587 (ZH)');
     expect(languageDisplayNames.zh_Hant).toBe(
       '\u7E41\u9AD4\u4E2D\u6587 (ZH_HANT)',
+    );
+  });
+
+  it('resolves pt and pt_BR to different translations', () => {
+    // European vs Brazilian Portuguese are separate locales, and their
+    // Settings header strings happen to be identical — so a wiring mistake
+    // that pointed both at one JSON would not show up on screen.
+    expect(l10n.pt.settings.useMmapDescription).not.toBe(
+      l10n.pt_BR.settings.useMmapDescription,
     );
   });
 
@@ -259,6 +293,9 @@ describe('lazy loading', () => {
     'ja',
     'ko',
     'ms',
+    'pl',
+    'pt',
+    'pt_BR',
     'ru',
     'uk',
     'zh',
@@ -317,6 +354,9 @@ describe('type safety', () => {
       'ja',
       'ko',
       'ms',
+      'pl',
+      'pt',
+      'pt_BR',
       'ru',
       'uk',
       'zh',

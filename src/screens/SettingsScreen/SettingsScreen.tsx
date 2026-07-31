@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import React, {useState, useEffect, useRef, useContext} from 'react';
 import {
   View,
   Platform,
@@ -11,10 +11,11 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { debounce } from 'lodash';
-import { observer } from 'mobx-react-lite';
-import { toJS } from 'mobx';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {debounce} from 'lodash';
+import {observer} from 'mobx-react-lite';
+import {toJS} from 'mobx';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useIsFocused} from '@react-navigation/native';
 import {
   Switch,
   Text,
@@ -31,6 +32,7 @@ import {
   CpuChipIcon,
   ShareIcon,
   LinkExternalIcon,
+  VolumeOnIcon,
 } from '../../assets/icons';
 
 import {
@@ -38,29 +40,35 @@ import {
   Menu,
   Divider,
   HFTokenSheet,
+  LanguageSelector,
+  SearchProviderKeySheet,
   InputSlider,
 } from '../../components';
 
-import { useTheme } from '../../hooks';
+import {useTheme} from '../../hooks';
 
-import { createStyles } from './styles';
+import {createStyles} from './styles';
 
-import { modelStore, uiStore, hfStore } from '../../store';
-import { brainHubStore } from '../../kusmus/store/BrainHubStore';
-import { kusmusStore } from '../../kusmus/store/KusmusStore';
-import { languageDisplayNames } from '../../locales';
+import {
+  modelStore,
+  uiStore,
+  hfStore,
+  ttsStore,
+  searchProviderStore,
+} from '../../store';
+import type {SearchProviderId} from '../../services/search/types';
 
-import { CacheType } from '../../utils/types';
+import {CacheType} from '../../utils/types';
 import {
   L10nContext,
   formatBytes,
   clearAllSessionCaches,
   getSessionCacheInfo,
 } from '../../utils';
-import { t } from '../../locales';
-import { checkGpuSupport } from '../../utils/deviceCapabilities';
-import { exportLegacyChatSessions } from '../../utils/exportUtils';
-import { getDeviceOptions, DeviceOption } from '../../utils/deviceSelection';
+import {t} from '../../locales';
+import {checkGpuSupport} from '../../utils/deviceCapabilities';
+import {exportLegacyChatSessions} from '../../utils/exportUtils';
+import {getDeviceOptions, DeviceOption} from '../../utils/deviceSelection';
 import {
   inferBackendType,
   getAllowedCacheTypeKOptions,
@@ -75,6 +83,7 @@ export const SettingsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const theme = useTheme();
   const styles = createStyles(theme);
+  const isFocused = useIsFocused();
   const [contextSize, setContextSize] = useState(
     modelStore.contextInitParams.n_ctx.toString(),
   );
@@ -83,29 +92,29 @@ export const SettingsScreen: React.FC = observer(() => {
   const inputRef = useRef<RNTextInput>(null);
   const [showKeyCacheMenu, setShowKeyCacheMenu] = useState(false);
   const [showValueCacheMenu, setShowValueCacheMenu] = useState(false);
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [showHfTokenDialog, setShowHfTokenDialog] = useState(false);
+  const [showSearchProviderMenu, setShowSearchProviderMenu] = useState(false);
+  const [searchProviderAnchor, setSearchProviderAnchor] = useState<{
+    x: number;
+    y: number;
+  }>({x: 0, y: 0});
+  const [showSearchKeySheet, setShowSearchKeySheet] = useState(false);
+  const searchProviderButtonRef = useRef<View>(null);
   const [gpuSupported, setGpuSupported] = useState(false);
-  const [securityPasscode, setSecurityPasscode] = useState('');
-  const [keyCacheAnchor, setKeyCacheAnchor] = useState<{ x: number; y: number }>({
+  const [keyCacheAnchor, setKeyCacheAnchor] = useState<{x: number; y: number}>({
     x: 0,
     y: 0,
   });
   const [valueCacheAnchor, setValueCacheAnchor] = useState<{
     x: number;
     y: number;
-  }>({ x: 0, y: 0 });
-  const [languageAnchor, setLanguageAnchor] = useState<{ x: number; y: number }>({
-    x: 0.0,
-    y: 0.0,
-  });
+  }>({x: 0, y: 0});
   const [deviceOptions, setDeviceOptions] = useState<DeviceOption[]>([]);
   const [currentBackend, setCurrentBackend] = useState<
     'metal' | 'opencl' | 'hexagon' | 'cpu' | 'blas'
   >(Platform.OS === 'ios' ? 'metal' : 'cpu');
   const keyCacheButtonRef = useRef<View>(null);
   const valueCacheButtonRef = useRef<View>(null);
-  const languageButtonRef = useRef<View>(null);
   const debouncedUpdateStore = useRef(
     debounce((value: number) => {
       modelStore.setNContext(value);
@@ -139,6 +148,17 @@ export const SettingsScreen: React.FC = observer(() => {
     loadDeviceOptions();
   }, []);
 
+  // Re-sync the displayed context size when the screen regains focus or the
+  // global n_ctx changes elsewhere (e.g. the chat banner's increase-context
+  // flow). Skipped while the input is actively edited so it never fights typing.
+  const configuredNCtx = modelStore.contextInitParams.n_ctx;
+  useEffect(() => {
+    if (isFocused && !inputRef.current?.isFocused()) {
+      setContextSize(configuredNCtx.toString());
+      setIsValidInput(true);
+    }
+  }, [isFocused, configuredNCtx]);
+
   // Compute current backend type based on device selection
   // Convert MobX observable to plain JS for dependency tracking
   const devicesKey = JSON.stringify(toJS(modelStore.contextInitParams.devices));
@@ -167,7 +187,6 @@ export const SettingsScreen: React.FC = observer(() => {
     setIsValidInput(true);
     setShowKeyCacheMenu(false);
     setShowValueCacheMenu(false);
-    setShowLanguageMenu(false);
   };
 
   const handleContextSizeChange = (text: string) => {
@@ -253,7 +272,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
   const handleKeyCachePress = () => {
     keyCacheButtonRef.current?.measure((x, y, width, height, pageX, pageY) => {
-      setKeyCacheAnchor({ x: pageX, y: pageY + height });
+      setKeyCacheAnchor({x: pageX, y: pageY + height});
       setShowKeyCacheMenu(true);
     });
   };
@@ -261,18 +280,26 @@ export const SettingsScreen: React.FC = observer(() => {
   const handleValueCachePress = () => {
     valueCacheButtonRef.current?.measure(
       (x, y, width, height, pageX, pageY) => {
-        setValueCacheAnchor({ x: pageX, y: pageY + height });
+        setValueCacheAnchor({x: pageX, y: pageY + height});
         setShowValueCacheMenu(true);
       },
     );
   };
 
-  const handleLanguagePress = () => {
-    languageButtonRef.current?.measure((x, y, width, height, pageX, pageY) => {
-      setLanguageAnchor({ x: pageX, y: pageY + height });
-      setShowLanguageMenu(true);
-    });
+  const handleSearchProviderPress = () => {
+    searchProviderButtonRef.current?.measure(
+      (x, y, width, height, pageX, pageY) => {
+        setSearchProviderAnchor({x: pageX, y: pageY + height});
+        setShowSearchProviderMenu(true);
+      },
+    );
   };
+
+  const activeSearchProvider = searchProviderStore.providers.find(
+    p => p.id === searchProviderStore.activeProviderId,
+  );
+  const activeSearchProviderId = searchProviderStore.activeProviderId;
+  const searchHasConsent = searchProviderStore.hasConsentedToSearch;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
@@ -367,7 +394,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={[
                             styles.textDescription,
-                            { color: theme.colors.primary },
+                            {color: theme.colors.primary},
                           ]}>
                           {l10n.settings.openCLDocsLink}
                         </Text>
@@ -441,7 +468,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           modelStore.contextInitParams.n_batch.toString(),
                         effectiveBatch:
                           modelStore.contextInitParams.n_batch >
-                            modelStore.contextInitParams.n_ctx
+                          modelStore.contextInitParams.n_ctx
                             ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
                             : '',
                       })}
@@ -468,14 +495,14 @@ export const SettingsScreen: React.FC = observer(() => {
                           modelStore.contextInitParams.n_ubatch.toString(),
                         effectivePhysicalBatch:
                           modelStore.contextInitParams.n_ubatch >
-                            Math.min(
-                              modelStore.contextInitParams.n_batch,
-                              modelStore.contextInitParams.n_ctx,
-                            )
+                          Math.min(
+                            modelStore.contextInitParams.n_batch,
+                            modelStore.contextInitParams.n_ctx,
+                          )
                             ? ` (${l10n.settings.effectiveLabel}: ${Math.min(
-                              modelStore.contextInitParams.n_batch,
-                              modelStore.contextInitParams.n_ctx,
-                            )})`
+                                modelStore.contextInitParams.n_batch,
+                                modelStore.contextInitParams.n_ctx,
+                              )})`
                             : '',
                       })}
                     </Text>
@@ -602,7 +629,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={styles.textDescription}>
                           {modelStore.contextInitParams.flash_attn_type &&
-                            modelStore.contextInitParams.flash_attn_type !== 'off'
+                          modelStore.contextInitParams.flash_attn_type !== 'off'
                             ? l10n.settings.keyCacheTypeDescription
                             : l10n.settings.keyCacheTypeDisabledDescription}
                         </Text>
@@ -617,9 +644,9 @@ export const SettingsScreen: React.FC = observer(() => {
                           disabled={
                             !modelStore.contextInitParams.flash_attn_type ||
                             modelStore.contextInitParams.flash_attn_type ===
-                            'off'
+                              'off'
                           }
-                          icon={({ size, color }) => (
+                          icon={({size, color}) => (
                             <Icon
                               source="chevron-down"
                               size={size}
@@ -671,7 +698,7 @@ export const SettingsScreen: React.FC = observer(() => {
                           variant="labelSmall"
                           style={styles.textDescription}>
                           {modelStore.contextInitParams.flash_attn_type &&
-                            modelStore.contextInitParams.flash_attn_type !== 'off'
+                          modelStore.contextInitParams.flash_attn_type !== 'off'
                             ? l10n.settings.valueCacheTypeDescription
                             : l10n.settings.valueCacheTypeDisabledDescription}
                         </Text>
@@ -686,9 +713,9 @@ export const SettingsScreen: React.FC = observer(() => {
                           disabled={
                             !modelStore.contextInitParams.flash_attn_type ||
                             modelStore.contextInitParams.flash_attn_type ===
-                            'off'
+                              'off'
                           }
-                          icon={({ size, color }) => (
+                          icon={({size, color}) => (
                             <Icon
                               source="chevron-down"
                               size={size}
@@ -813,34 +840,6 @@ export const SettingsScreen: React.FC = observer(() => {
             </Card.Content>
           </Card>
 
-          {/* KUSMUS Storage Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title="KUSMUS Storage Settings" />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                <Text variant="titleMedium" style={styles.textLabel}>
-                  Model Quota Budget (GB)
-                </Text>
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  Set the maximum local storage allocated for specialist models (Default: 10 GB).
-                </Text>
-                <InputSlider
-                  testID="kusmus-storage-slider"
-                  value={brainHubStore.storageCeilingGB}
-                  onValueChange={value =>
-                    brainHubStore.setStorageCeilingGB(Math.round(value))
-                  }
-                  min={2}
-                  max={30}
-                  step={1}
-                />
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  Current Quota: {brainHubStore.storageCeilingGB} GB
-                </Text>
-              </View>
-            </Card.Content>
-          </Card>
-
           {/* Model Loading Settings */}
           <Card elevation={0} style={styles.card}>
             <Card.Title title={l10n.settings.modelLoadingSettings} />
@@ -908,39 +907,7 @@ export const SettingsScreen: React.FC = observer(() => {
                       </Text>
                     </View>
                   </View>
-                  <View style={styles.menuContainer}>
-                    <Button
-                      ref={languageButtonRef}
-                      testID="language-selector-button"
-                      mode="outlined"
-                      onPress={handleLanguagePress}
-                      style={styles.menuButton}
-                      contentStyle={styles.buttonContent}
-                      icon={({ size, color }) => (
-                        <Icon source="chevron-down" size={size} color={color} />
-                      )}>
-                      {languageDisplayNames[uiStore.language]}
-                    </Button>
-                    <Menu
-                      visible={showLanguageMenu}
-                      onDismiss={() => setShowLanguageMenu(false)}
-                      anchor={languageAnchor}
-                      selectable>
-                      {uiStore.supportedLanguages.map(lang => (
-                        <Menu.Item
-                          key={lang}
-                          testID={`language-option-${lang}`}
-                          style={styles.menu}
-                          label={languageDisplayNames[lang]}
-                          selected={lang === uiStore.language}
-                          onPress={() => {
-                            uiStore.setLanguage(lang);
-                            setShowLanguageMenu(false);
-                          }}
-                        />
-                      ))}
-                    </Menu>
-                  </View>
+                  <LanguageSelector />
                 </View>
                 <Divider />
 
@@ -965,6 +932,39 @@ export const SettingsScreen: React.FC = observer(() => {
                     onValueChange={value =>
                       uiStore.setColorScheme(value ? 'dark' : 'light')
                     }
+                  />
+                </View>
+                <Divider />
+
+                {/* Text-to-speech availability toggle */}
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <View style={styles.labelWithIconContainer}>
+                      <VolumeOnIcon
+                        width={20}
+                        height={20}
+                        style={styles.settingIcon}
+                        stroke={theme.colors.onSurface}
+                      />
+                      <Text variant="titleMedium" style={styles.textLabel}>
+                        {l10n.settings.ttsAvailability}
+                      </Text>
+                    </View>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.ttsAvailabilityDescription}
+                    </Text>
+                    {!ttsStore.deviceMeetsMemory && (
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {l10n.settings.ttsAvailabilityLowMemoryWarning}
+                      </Text>
+                    )}
+                  </View>
+                  <Switch
+                    testID="tts-availability-switch"
+                    value={
+                      ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory
+                    }
+                    onValueChange={value => ttsStore.setUserTTSOverride(value)}
                   />
                 </View>
 
@@ -1001,6 +1001,169 @@ export const SettingsScreen: React.FC = observer(() => {
                     </View>
                   </>
                 )}
+              </View>
+            </Card.Content>
+          </Card>
+
+          {/* Internet Search */}
+          <Card elevation={0} style={styles.card} testID="internet-search-card">
+            <Card.Title title={l10n.settings.internetSearch.title} />
+            <Card.Content>
+              <View style={styles.settingItemContainer}>
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  {l10n.settings.internetSearch.description}
+                </Text>
+
+                {/* First-enable consent gate / revoke affordance */}
+                {!searchHasConsent ? (
+                  <View
+                    testID="internet-search-consent"
+                    style={styles.consentContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.internetSearch.consentTitle}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.internetSearch.consentDescription}
+                    </Text>
+                    <Button
+                      testID="internet-search-consent-accept"
+                      mode="contained"
+                      onPress={() => searchProviderStore.setConsent(true)}
+                      style={styles.consentButton}>
+                      {l10n.settings.internetSearch.consentAccept}
+                    </Button>
+                  </View>
+                ) : (
+                  <View
+                    testID="internet-search-consent-given"
+                    style={styles.consentContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.internetSearch.consentGivenTitle}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.internetSearch.consentGivenDescription}
+                    </Text>
+                    <Button
+                      testID="internet-search-consent-revoke"
+                      mode="outlined"
+                      onPress={() => searchProviderStore.setConsent(false)}
+                      style={styles.consentButton}>
+                      {l10n.settings.internetSearch.consentRevoke}
+                    </Button>
+                  </View>
+                )}
+
+                {/* Provider picker */}
+                <Divider style={styles.divider} />
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.internetSearch.providerLabel}
+                    </Text>
+                  </View>
+                  <View style={styles.menuContainer}>
+                    <Button
+                      ref={searchProviderButtonRef}
+                      testID="search-provider-selector-button"
+                      mode="outlined"
+                      onPress={handleSearchProviderPress}
+                      style={styles.menuButton}
+                      contentStyle={styles.buttonContent}
+                      icon={({size, color}) => (
+                        <Icon source="chevron-down" size={size} color={color} />
+                      )}>
+                      {activeSearchProvider?.label ?? activeSearchProviderId}
+                    </Button>
+                    <Menu
+                      visible={showSearchProviderMenu}
+                      onDismiss={() => setShowSearchProviderMenu(false)}
+                      anchor={searchProviderAnchor}
+                      selectable>
+                      {searchProviderStore.providers.map(provider => (
+                        <Menu.Item
+                          key={provider.id}
+                          testID={`search-provider-option-${provider.id}`}
+                          disabled={!provider.selectable}
+                          style={styles.menu}
+                          label={
+                            provider.selectable
+                              ? provider.label
+                              : `${provider.label} (${l10n.settings.internetSearch.providerGated})`
+                          }
+                          selected={provider.id === activeSearchProviderId}
+                          onPress={() => {
+                            searchProviderStore.setActiveProvider(
+                              provider.id as SearchProviderId,
+                            );
+                            setShowSearchProviderMenu(false);
+                          }}
+                        />
+                      ))}
+                    </Menu>
+                  </View>
+                </View>
+
+                {/* Per-provider BYOK key entry */}
+                <Divider style={styles.divider} />
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.internetSearch.keyLabel}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {searchProviderStore.hasKey(activeSearchProviderId)
+                        ? t(l10n.settings.internetSearch.keyIsSet, {
+                            provider:
+                              activeSearchProvider?.label ??
+                              activeSearchProviderId,
+                          })
+                        : t(l10n.settings.internetSearch.keyNotSet, {
+                            provider:
+                              activeSearchProvider?.label ??
+                              activeSearchProviderId,
+                          })}
+                    </Text>
+                    {!searchHasConsent && (
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {l10n.settings.internetSearch.consentRequired}
+                      </Text>
+                    )}
+                  </View>
+                  <Button
+                    testID="search-provider-key-button"
+                    mode="outlined"
+                    disabled={!searchHasConsent}
+                    onPress={() => setShowSearchKeySheet(true)}
+                    style={styles.menuButton}>
+                    {searchProviderStore.hasKey(activeSearchProviderId)
+                      ? l10n.settings.internetSearch.updateKeyButton
+                      : l10n.settings.internetSearch.setKeyButton}
+                  </Button>
+                </View>
+
+                {/* Result-count control */}
+                <Divider style={styles.divider} />
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.internetSearch.resultCountLabel}
+                  </Text>
+                  <InputSlider
+                    testID="search-result-count-slider"
+                    accessibilityLabel={
+                      l10n.settings.internetSearch.resultCountLabel
+                    }
+                    value={searchProviderStore.resultCount}
+                    onValueChange={value =>
+                      searchProviderStore.setResultCount(Math.round(value))
+                    }
+                    min={1}
+                    max={8}
+                    step={1}
+                  />
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.internetSearch.resultCountDescription}
+                  </Text>
+                </View>
               </View>
             </Card.Content>
           </Card>
@@ -1114,7 +1277,7 @@ export const SettingsScreen: React.FC = observer(() => {
                                       await clearAllSessionCaches();
                                     const successMessage = t(
                                       l10n.settings.clearCachesSuccess,
-                                      { count: deletedCount.toString() },
+                                      {count: deletedCount.toString()},
                                     );
                                     Alert.alert(
                                       l10n.settings.clearPalCaches,
@@ -1150,83 +1313,6 @@ export const SettingsScreen: React.FC = observer(() => {
               </Card.Content>
             </Card>
           )}
-
-          {/* Sovereign Security & Biometrics */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title="Sovereign Security" />
-            <Card.Content>
-              {/* Biometrics Switch */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    Use Biometric Authentication
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    Enable fingerprint or face unlock to access the app sandbox.
-                  </Text>
-                </View>
-                <Switch
-                  value={kusmusStore.useBiometrics}
-                  onValueChange={value => kusmusStore.setUseBiometrics(value)}
-                />
-              </View>
-
-              <Divider style={styles.divider} />
-
-              {/* Passcode Switch */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    Enable Passcode Protection
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    Require a secure numeric passcode when starting the application.
-                  </Text>
-                </View>
-                <Switch
-                  value={kusmusStore.appPasscode !== null}
-                  onValueChange={value => {
-                    if (!value) {
-                      kusmusStore.setAppPasscode(null);
-                    } else {
-                      kusmusStore.setAppPasscode('');
-                    }
-                  }}
-                />
-              </View>
-
-              {/* Passcode Configuration Input */}
-              {kusmusStore.appPasscode !== null && (
-                <View style={{ marginTop: 16 }}>
-                  <TextInput
-                    label={kusmusStore.appPasscode ? "Change Passcode" : "Set New Passcode"}
-                    secureTextEntry
-                    keyboardType="numeric"
-                    maxLength={16}
-                    placeholder="Enter min 6 digit passcode"
-                    value={securityPasscode}
-                    onChangeText={setSecurityPasscode}
-                    mode="outlined"
-                    style={{ marginBottom: 8 }}
-                  />
-                  <Button
-                    mode="contained"
-                    onPress={() => {
-                      if (securityPasscode.length < 6) {
-                        Alert.alert('Security Constraint', 'Passcode must be at least 6 digits long.');
-                      } else {
-                        kusmusStore.setAppPasscode(securityPasscode);
-                        setSecurityPasscode('');
-                        Alert.alert('Success', 'Passcode updated successfully!');
-                      }
-                    }}
-                    style={{ alignSelf: 'flex-start' }}>
-                    Save Passcode
-                  </Button>
-                </View>
-              )}
-            </Card.Content>
-          </Card>
 
           {/* Export Options */}
           <Card elevation={0} style={styles.card}>
@@ -1276,6 +1362,12 @@ export const SettingsScreen: React.FC = observer(() => {
         isVisible={showHfTokenDialog}
         onDismiss={() => setShowHfTokenDialog(false)}
         onSave={() => setShowHfTokenDialog(false)}
+      />
+      <SearchProviderKeySheet
+        isVisible={showSearchKeySheet}
+        providerId={activeSearchProviderId}
+        providerLabel={activeSearchProvider?.label ?? activeSearchProviderId}
+        onDismiss={() => setShowSearchKeySheet(false)}
       />
     </SafeAreaView>
   );
