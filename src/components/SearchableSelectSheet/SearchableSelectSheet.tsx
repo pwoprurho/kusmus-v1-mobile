@@ -1,11 +1,11 @@
 import React, {useContext, useMemo, useState} from 'react';
-import {View, Text} from 'react-native';
+import {View, Text, Pressable} from 'react-native';
 import {BottomSheetFlatList} from '@gorhom/bottom-sheet';
 
 import {CheckMdIcon, SearchIcon} from '../../assets/icons';
 import {useTheme} from '../../hooks';
 import {L10nContext} from '../../utils';
-import {Pressable} from '../ui/primitives/Pressable';
+
 import {Sheet} from '../Sheet';
 
 import {createStyles} from './styles';

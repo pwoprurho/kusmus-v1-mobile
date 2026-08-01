@@ -1,0 +1,1 @@
+error node_modules\phonemize\dist\en-g2p.cjs: A jest worker process (pid=21016) was terminated by another process: signal=SIGTERM, exitCode=null. Operating system logs may contain more information on why this occurred.
