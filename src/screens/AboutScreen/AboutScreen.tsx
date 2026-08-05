@@ -150,13 +150,31 @@ export const AboutScreen: React.FC = observer(() => {
               <Text variant="bodyMedium">
                 • <Text style={{fontWeight: 'bold'}}>Offline Status:</Text> Network Sandbox Enabled
               </Text>
-              <Text variant="bodyMedium">
-                • <Text style={{fontWeight: 'bold'}}>Model Storage Space:</Text> {
-                  formatBytes(brainHubStore.storageBudget.used)
-                } / {
-                  formatBytes(brainHubStore.storageBudget.totalCeiling)
-                } ({brainHubStore.storageBudget.percentUsed.toFixed(0)}% quota)
-              </Text>
+              
+              <View style={{marginTop: 6}}>
+                <Text variant="bodyMedium" style={{fontWeight: 'bold'}}>Model Storage Quota:</Text>
+                {(() => {
+                  const budget = brainHubStore.storageBudget;
+                  const dispPercent = (budget.dispatcherSize / budget.totalCeiling) * 100;
+                  const elitePercent = (budget.eliteModelsSize / budget.totalCeiling) * 100;
+                  const freePercent = Math.max(0, 100 - dispPercent - elitePercent);
+                  return (
+                    <View style={{marginTop: 6, marginBottom: 12}}>
+                      <View style={{height: 12, width: '100%', flexDirection: 'row', borderRadius: 6, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.08)'}}>
+                        <View style={{width: `${dispPercent}%`, backgroundColor: '#8a2be2'}} />
+                        <View style={{width: `${elitePercent}%`, backgroundColor: '#007bff'}} />
+                        <View style={{width: `${freePercent}%`}} />
+                      </View>
+                      <View style={{flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 6}}>
+                        <Text style={{fontSize: 11, color: '#a060eb'}}>🟣 Butler: {formatBytes(budget.dispatcherSize)}</Text>
+                        <Text style={{fontSize: 11, color: '#3b82f6'}}>🔵 Specialists: {formatBytes(budget.eliteModelsSize)}</Text>
+                        <Text style={{fontSize: 11, color: '#888'}}>⚪ Free Quota: {formatBytes(Math.max(0, budget.totalCeiling - budget.used))}</Text>
+                      </View>
+                    </View>
+                  );
+                })()}
+              </View>
+
               <Text variant="bodyMedium">
                 • <Text style={{fontWeight: 'bold'}}>Local Specialists:</Text> {
                   brainHubStore.downloadedEliteModels.length

@@ -19,21 +19,20 @@ import {KusmusModel} from './elite7Models';
  *
  * At ~350MB, it fits comfortably alongside any Elite 7 model.
  */
-export const DISPATCHER_MODEL: KusmusModel = {
-  id: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q8_0.gguf',
-  author: 'Qwen',
-  repo: 'Qwen2.5-0.5B-Instruct-GGUF',
-  name: 'AgentKusmus Dispatcher (Qwen 2.5 0.5B)',
-  type: 'Qwen',
-  capabilities: ['instructions', 'multilingual'],
-  size: 675710816, // ~675 MB Q8_0
-  params: 494032768,
-  isDownloaded: true,
-  downloadUrl:
-    'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
-  hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF',
-  progress: 1,
-  filename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
+export const GEMMA_3_1B_DISPATCHER: KusmusModel = {
+  id: 'bartowski/google_gemma-3-1b-it-GGUF/google_gemma-3-1b-it-Q4_K_M.gguf',
+  author: 'Google',
+  repo: 'google_gemma-3-1b-it-GGUF',
+  name: 'AgentKusmus Dispatcher (Gemma 3 1B)',
+  type: 'Gemma',
+  capabilities: ['instructions', 'multilingual', 'reasoning'],
+  size: 850000000,
+  params: 1000000000,
+  isDownloaded: false,
+  downloadUrl: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF/resolve/main/google_gemma-3-1b-it-Q4_K_M.gguf',
+  hfUrl: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF',
+  progress: 0,
+  filename: 'google_gemma-3-1b-it-Q4_K_M.gguf',
   isLocal: false,
   origin: ModelOrigin.PRESET,
   kusmusMeta: {
@@ -42,13 +41,60 @@ export const DISPATCHER_MODEL: KusmusModel = {
     priority: 0,
     minRAM_GB: 1,
   },
-  defaultChatTemplate: {...chatTemplates.qwen25},
-  chatTemplate: chatTemplates.qwen25,
+  defaultChatTemplate: {...chatTemplates.gemmaIt},
+  chatTemplate: chatTemplates.gemmaIt,
   defaultCompletionSettings: {
     ...defaultCompletionParams,
-    n_predict: 1024, // Increased to support full responses on chat screen
-    temperature: 0.1, // Low temp for deterministic classification
-    penalty_repeat: 1.1, // Penalize token loop patterns
+    n_predict: 1024,
+    temperature: 0.1,
+    penalty_repeat: 1.1,
+  },
+  completionSettings: {
+    ...defaultCompletionParams,
+    n_predict: 1024,
+    temperature: 0.1,
+    penalty_repeat: 1.1,
+  },
+  defaultStopWords: ['<end_of_turn>'],
+  stopWords: ['<end_of_turn>'],
+  supportsThinking: false,
+  hfModelFile: {
+    rfilename: 'google_gemma-3-1b-it-Q4_K_M.gguf',
+    url: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF/resolve/main/google_gemma-3-1b-it-Q4_K_M.gguf',
+    size: 850000000,
+    canFitInStorage: true,
+  },
+};
+
+export const QWEN_25_CODER_05B_DISPATCHER: KusmusModel = {
+  id: 'Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  author: 'Qwen',
+  repo: 'Qwen2.5-Coder-0.5B-Instruct-GGUF',
+  name: 'AgentKusmus Dispatcher (Qwen 2.5 Coder 0.5B)',
+  type: 'Qwen',
+  capabilities: ['instructions', 'multilingual', 'reasoning'],
+  size: 580000000,
+  params: 500000000,
+  isDownloaded: false,
+  downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF',
+  progress: 0,
+  filename: 'qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  isLocal: false,
+  origin: ModelOrigin.PRESET,
+  kusmusMeta: {
+    kusmusRole: 'dispatcher',
+    roleDescription: 'Resident Dispatcher. Handles routing, intent classification, and quick responses.',
+    priority: 0,
+    minRAM_GB: 0.5,
+  },
+  defaultChatTemplate: {...chatTemplates.qwen},
+  chatTemplate: chatTemplates.qwen,
+  defaultCompletionSettings: {
+    ...defaultCompletionParams,
+    n_predict: 1024,
+    temperature: 0.1,
+    penalty_repeat: 1.1,
   },
   completionSettings: {
     ...defaultCompletionParams,
@@ -60,12 +106,21 @@ export const DISPATCHER_MODEL: KusmusModel = {
   stopWords: ['<|im_end|>'],
   supportsThinking: false,
   hfModelFile: {
-    rfilename: 'qwen2.5-0.5b-instruct-q8_0.gguf',
-    url: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf',
-    size: 675710816,
+    rfilename: 'qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+    url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+    size: 580000000,
     canFitInStorage: true,
   },
 };
+
+export const DISPATCHER_MODEL: KusmusModel = {
+  ...GEMMA_3_1B_DISPATCHER,
+};
+
+export function setDispatcherModel(modelType: 'gemma' | 'qwen') {
+  const source = modelType === 'qwen' ? QWEN_25_CODER_05B_DISPATCHER : GEMMA_3_1B_DISPATCHER;
+  Object.assign(DISPATCHER_MODEL, source);
+}
 
 /**
  * System prompt for the dispatcher.

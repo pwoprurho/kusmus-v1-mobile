@@ -9,7 +9,9 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {chatSessionStore, SessionMetaData} from '../../store';
-import {Menu, RenameModal, Checkbox} from '..';
+import {Menu} from '../Menu';
+import {RenameModal} from '../RenameModal';
+import {Checkbox} from '../Checkbox';
 import {
   BenchmarkIcon,
   ChatIcon,
@@ -276,6 +278,13 @@ SelectAllRow.displayName = 'SelectAllRow';
 
 export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
   props => {
+    if (!ChatIcon) throw new Error('[KUSMUS-CRASH] ChatIcon is undefined');
+    if (!BenchmarkIcon) throw new Error('[KUSMUS-CRASH] BenchmarkIcon is undefined');
+    if (!SettingsIcon) throw new Error('[KUSMUS-CRASH] SettingsIcon is undefined');
+    if (!PalIcon) throw new Error('[KUSMUS-CRASH] PalIcon is undefined');
+    if (!ModelIcon) throw new Error('[KUSMUS-CRASH] ModelIcon is undefined');
+    if (!AppInfoIcon) throw new Error('[KUSMUS-CRASH] AppInfoIcon is undefined');
+
     const [menuVisible, setMenuVisible] = useState<string | null>(null);
     const [menuPosition, setMenuPosition] = useState({x: 0, y: 0});
     const [sessionToRename, setSessionToRename] =

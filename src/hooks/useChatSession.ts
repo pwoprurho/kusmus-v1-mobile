@@ -3,6 +3,7 @@ import React, {useRef} from 'react';
 import {toJS, runInAction} from 'mobx';
 
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
+import {personaStore} from '../kusmus/store/PersonaStore';
 import {skillRunner} from '../kusmus/services/SkillRunner';
 
 import {randId} from '../utils';
@@ -396,22 +397,24 @@ Available offline commands:
 
     const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
 
-    // Query Graph RAG database to find relevant context
+    // Query Graph RAG database to find relevant context (Restricted to AgentKusmus Dispatcher)
     let enrichedText = message.text;
-    try {
-      const {ragService} = require('../kusmus/services/RagService');
-      const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
-      if (ragRes.success && ragRes.context) {
-        // Prevent native llama.rn OOM crashes by capping context length
-        const safeContext = ragRes.context.length > 2500 
-            ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
-            : ragRes.context;
-        
-        enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[User Message]\n${message.text}`;
-        console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
+    if (personaStore.activePersona?.id === 'agentkusmus') {
+      try {
+        const {ragService} = require('../kusmus/services/RagService');
+        const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
+        if (ragRes.success && ragRes.context) {
+          // Prevent native llama.rn OOM crashes by capping context length
+          const safeContext = ragRes.context.length > 2500 
+              ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
+              : ragRes.context;
+          
+          enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[User Message]\n${message.text}`;
+          console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
+        }
+      } catch (ragErr) {
+        console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
       }
-    } catch (ragErr) {
-      console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
     }
 
     // Get the current session messages
@@ -581,6 +584,11 @@ Available offline commands:
           const activeModel = modelStore.activeModel;
           if (isPythonAction && activeModel) {
             console.log('[SkillInterceptor] Releasing LLM context before tool execution to prevent OOM...');
+            const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
+            ReactNativeHapticFeedback.trigger('impactLight', {
+              enableVibrateFallback: true,
+              ignoreAndroidSystemSettings: false,
+            });
             await modelStore.releaseContext(false);
           }
 
@@ -589,6 +597,20 @@ Available offline commands:
           if (isPythonAction && activeModel) {
             console.log('[SkillInterceptor] Reloading LLM context after tool execution...');
             await modelStore.selectModel(activeModel);
+
+            // Trigger success/error feedback depending on the execution outcome
+            const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
+            if (interception.result?.error || interception.cleanedText?.includes('Execution Error:')) {
+              ReactNativeHapticFeedback.trigger('notificationError', {
+                enableVibrateFallback: true,
+                ignoreAndroidSystemSettings: false,
+              });
+            } else {
+              ReactNativeHapticFeedback.trigger('notificationSuccess', {
+                enableVibrateFallback: true,
+                ignoreAndroidSystemSettings: false,
+              });
+            }
           }
 
           const imageUrisToUpdate = (interception.hasAction && interception.result?.plotImagePath)

@@ -1,187 +1,280 @@
 /**
- * KUSMUS V1.0 — Elite 7 Model Suite Definitions
+ * KUSMUS V1.0 — Elite 3-Tier Model Suite Definitions
  * Curated lightweight edge models optimized for 7GB RAM mobile environments.
+ * 3-Tier System: Quick (Low RAM/Fast), Balanced (Optimal), Best (Max Logic).
  */
-import {Model, ModelOrigin} from '../../utils/types';
-import {chatTemplates} from '../../utils/chat';
-import {defaultCompletionParams} from '../../utils/completionSettingsVersions';
+import { Model, ModelOrigin } from '../../utils/types';
+import { chatTemplates } from '../../utils/chat';
+import { defaultCompletionParams } from '../../utils/completionSettingsVersions';
 
 // ─── Metadata Interfaces ───────────────────────────────────
 
 export interface KusmusModelMeta {
-  kusmusRole: string; // executive, speedster, strategist, tutor, conversational, analyst, vision
+  kusmusRole: string; // conversational, tutor, analyst, vision
   roleDescription: string;
   priority: number; // load priority
   minRAM_GB: number;
+  tier?: 'Fast' | 'Smart' | 'Elite';
 }
 
 export type KusmusModel = Model & {
   kusmusMeta: KusmusModelMeta;
 };
 
-// ─── Elite 7 Model Definitions ──────────────────────────
+// ─── Shared Configurations ────────────────────────────────
+
+const createCompletionParams = (n_predict: number, temperature: number) => ({
+  ...defaultCompletionParams,
+  n_predict,
+  temperature,
+});
+
+// ─── 3-Tier Elite Models ──────────────────────────────────
 
 export const ELITE_7_MODELS: KusmusModel[] = [
-  // 1. Gemma 2 2B — Assistant (General & Creative Specialist)
+  // ─── CONVERSATIONAL SPECIALIST ───
+  {
+    id: 'bartowski/Llama-3.2-1B-Instruct-GGUF/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
+    author: 'bartowski',
+    repo: 'Llama-3.2-1B-Instruct-GGUF',
+    name: 'Llama 3.2 1B (Quick Conversational)',
+    type: 'Llama',
+    capabilities: ['questionAnswering', 'summarization'],
+    size: 790000000,
+    params: 1000000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF',
+    progress: 0,
+    filename: 'Llama-3.2-1B-Instruct-Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.llama3 },
+    chatTemplate: chatTemplates.llama3,
+    defaultCompletionSettings: createCompletionParams(500, 0.7),
+    completionSettings: createCompletionParams(500, 0.7),
+    defaultStopWords: ['<|eot_id|>'],
+    stopWords: ['<|eot_id|>'],
+    hfModelFile: { rfilename: 'Llama-3.2-1B-Instruct-Q4_K_M.gguf', url: 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf', size: 790000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'conversational', roleDescription: 'Conversational - Quick. Ultra-fast and lightweight.', priority: 1, minRAM_GB: 1, tier: 'Fast' },
+  },
+  {
+    id: 'Qwen/Qwen2.5-1.5B-Instruct-GGUF/qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    author: 'Qwen',
+    repo: 'Qwen2.5-1.5B-Instruct-GGUF',
+    name: 'Qwen 2.5 1.5B (Balanced Conversational)',
+    type: 'Qwen',
+    capabilities: ['questionAnswering', 'summarization', 'multilingual'],
+    size: 1117000000,
+    params: 1540000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF',
+    progress: 0,
+    filename: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.qwen25 },
+    chatTemplate: chatTemplates.qwen25,
+    defaultCompletionSettings: createCompletionParams(500, 0.7),
+    completionSettings: createCompletionParams(500, 0.7),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    hfModelFile: { rfilename: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf', size: 1117000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'conversational', roleDescription: 'Conversational - Balanced. Fast and highly fluent.', priority: 1, minRAM_GB: 2, tier: 'Smart' },
+  },
   {
     id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q4_K_M.gguf',
     author: 'bartowski',
     repo: 'gemma-2-2b-it-GGUF',
-    name: 'Gemma 2 2B — Assistant',
+    name: 'Gemma 2 2B (Best Conversational)',
     type: 'Gemma',
     capabilities: ['questionAnswering', 'summarization', 'reasoning'],
     size: 1708582752,
     params: 2600000000,
     isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
+    downloadUrl: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
     hfUrl: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF',
     progress: 0,
     filename: 'gemma-2-2b-it-Q4_K_M.gguf',
     isLocal: false,
     origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.gemmaIt},
+    defaultChatTemplate: { ...chatTemplates.gemmaIt },
     chatTemplate: chatTemplates.gemmaIt,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.7,
-      penalty_repeat: 1.0,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.7,
-      penalty_repeat: 1.0,
-    },
+    defaultCompletionSettings: createCompletionParams(500, 0.7),
+    completionSettings: createCompletionParams(500, 0.7),
     defaultStopWords: ['<end_of_turn>'],
     stopWords: ['<end_of_turn>'],
-    supportsMultimodal: true,
-    defaultProjectionModel: 'ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf',
-    compatibleProjectionModels: ['ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf'],
-    hfModelFile: {
-      rfilename: 'gemma-2-2b-it-Q4_K_M.gguf',
-      url: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
-      size: 1708582752,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'conversational',
-      roleDescription:
-        'Conversational Specialist — Assistant. Multi-tone writing, cultural adaptation, and empathetic chat companion.',
-      priority: 1,
-      minRAM_GB: 2,
-    },
+    hfModelFile: { rfilename: 'gemma-2-2b-it-Q4_K_M.gguf', url: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf', size: 1708582752, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'conversational', roleDescription: 'Conversational - Best. Massive knowledge base and deep reasoning.', priority: 1, minRAM_GB: 2, tier: 'Elite' },
   },
 
-  // 2. Qwen 2.5 Coder 1.5B — Tutor (Math/Logic Specialist)
+  // ─── TUTOR / CODER SPECIALIST ───
+  {
+    id: 'TheBloke/deepseek-coder-1.3b-instruct-GGUF/deepseek-coder-1.3b-instruct.Q4_K_M.gguf',
+    author: 'TheBloke',
+    repo: 'deepseek-coder-1.3b-instruct-GGUF',
+    name: 'DeepSeek Coder 1.3B (Quick Tutor)',
+    type: 'DeepSeek',
+    capabilities: ['code', 'math'],
+    size: 800000000,
+    params: 1300000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/TheBloke/deepseek-coder-1.3b-instruct-GGUF/resolve/main/deepseek-coder-1.3b-instruct.Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/TheBloke/deepseek-coder-1.3b-instruct-GGUF',
+    progress: 0,
+    filename: 'deepseek-coder-1.3b-instruct.Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.deepseek },
+    chatTemplate: chatTemplates.deepseek,
+    defaultCompletionSettings: createCompletionParams(500, 0.1),
+    completionSettings: createCompletionParams(500, 0.1),
+    defaultStopWords: ['<|EOT|>'],
+    stopWords: ['<|EOT|>'],
+    hfModelFile: { rfilename: 'deepseek-coder-1.3b-instruct.Q4_K_M.gguf', url: 'https://huggingface.co/TheBloke/deepseek-coder-1.3b-instruct-GGUF/resolve/main/deepseek-coder-1.3b-instruct.Q4_K_M.gguf', size: 800000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'tutor', roleDescription: 'Tutor - Quick. Lightning fast syntax and code logic.', priority: 2, minRAM_GB: 1, tier: 'Fast' },
+  },
   {
     id: 'Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
     author: 'Qwen',
     repo: 'Qwen2.5-Coder-1.5B-Instruct-GGUF',
-    name: 'Qwen 2.5 Coder 1.5B — Tutor',
+    name: 'Qwen 2.5 Coder 1.5B (Balanced Tutor)',
     type: 'Qwen',
     capabilities: ['reasoning', 'code', 'math'],
     size: 1117320768,
     params: 1540000000,
     isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
+    downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
     hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF',
     progress: 0,
     filename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
     isLocal: false,
     origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.qwen25},
+    defaultChatTemplate: { ...chatTemplates.qwen25 },
     chatTemplate: chatTemplates.qwen25,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.1,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.1,
-    },
-    defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
-    stopWords: ['<|im_end|>', '<|endoftext|>'],
-    hfModelFile: {
-      rfilename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-      url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
-      size: 1117320768,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'tutor',
-      roleDescription:
-        'Tutor — Technical, academic, and code-based learning assistant. Direct script and math guidance.',
-      priority: 2,
-      minRAM_GB: 2,
-    },
+    defaultCompletionSettings: createCompletionParams(500, 0.1),
+    completionSettings: createCompletionParams(500, 0.1),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    hfModelFile: { rfilename: 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf', url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf', size: 1117320768, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'tutor', roleDescription: 'Tutor - Balanced. Excellent overall coding companion.', priority: 2, minRAM_GB: 2, tier: 'Smart' },
   },
-
-  // 3. IBM Granite 3.0 — The Analyst (Corporate & Logic Specialist)
   {
-    id: 'bartowski/granite-3.0-3b-a800m-instruct-GGUF/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-    author: 'bartowski',
-    repo: 'granite-3.0-3b-a800m-instruct-GGUF',
-    name: 'IBM Granite 3.0 — Analyst',
-    type: 'Granite',
-    capabilities: ['instructions', 'reasoning', 'code'],
-    size: 2059355712,
-    params: 3000000000,
+    id: 'Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/qwen2.5-coder-1.5b-instruct-q8_0.gguf',
+    author: 'Qwen',
+    repo: 'Qwen2.5-Coder-1.5B-Instruct-GGUF',
+    name: 'Qwen 2.5 Coder 1.5B (Best Tutor)',
+    type: 'Qwen',
+    capabilities: ['reasoning', 'code', 'math'],
+    size: 1710000000,
+    params: 1540000000,
     isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-    hfUrl:
-      'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF',
+    downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q8_0.gguf',
+    hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF',
     progress: 0,
-    filename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
+    filename: 'qwen2.5-coder-1.5b-instruct-q8_0.gguf',
     isLocal: false,
     origin: ModelOrigin.PRESET,
-    defaultChatTemplate: {...chatTemplates.qwen25},
+    defaultChatTemplate: { ...chatTemplates.qwen25 },
     chatTemplate: chatTemplates.qwen25,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.3,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 500,
-      temperature: 0.3,
-    },
-    defaultStopWords: ['<|endoftext|>'],
-    stopWords: ['<|endoftext|>'],
-    hfModelFile: {
-      rfilename: 'granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-      url: 'https://huggingface.co/bartowski/granite-3.0-3b-a800m-instruct-GGUF/resolve/main/granite-3.0-3b-a800m-instruct-Q4_K_M.gguf',
-      size: 2059355712,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'analyst',
-      roleDescription:
-        'The Analyst — Math/Logic Specialist. Enterprise document analysis, compliance checking, structured data extraction.',
-      priority: 3,
-      minRAM_GB: 2,
-    },
+    defaultCompletionSettings: createCompletionParams(500, 0.1),
+    completionSettings: createCompletionParams(500, 0.1),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    hfModelFile: { rfilename: 'qwen2.5-coder-1.5b-instruct-q8_0.gguf', url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q8_0.gguf', size: 1710000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'tutor', roleDescription: 'Tutor - Best. The undisputed king of sub-3B coding.', priority: 2, minRAM_GB: 2, tier: 'Elite' },
   },
 
-  // 4. SmolVLM 500M — Vision Specialist (Multi-modal offline image/camera analyzer)
+  // ─── ANALYST SPECIALIST ───
+  {
+    id: 'Qwen/Qwen2.5-Math-1.5B-Instruct-GGUF/qwen2.5-math-1.5b-instruct-q4_k_m.gguf',
+    author: 'Qwen',
+    repo: 'Qwen2.5-Math-1.5B-Instruct-GGUF',
+    name: 'Qwen 2.5 Math 1.5B (Quick Analyst)',
+    type: 'Qwen',
+    capabilities: ['math', 'reasoning'],
+    size: 1117000000,
+    params: 1540000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Math-1.5B-Instruct-GGUF/resolve/main/qwen2.5-math-1.5b-instruct-q4_k_m.gguf',
+    hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Math-1.5B-Instruct-GGUF',
+    progress: 0,
+    filename: 'qwen2.5-math-1.5b-instruct-q4_k_m.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.qwen25 },
+    chatTemplate: chatTemplates.qwen25,
+    defaultCompletionSettings: createCompletionParams(500, 0.2),
+    completionSettings: createCompletionParams(500, 0.2),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    hfModelFile: { rfilename: 'qwen2.5-math-1.5b-instruct-q4_k_m.gguf', url: 'https://huggingface.co/Qwen/Qwen2.5-Math-1.5B-Instruct-GGUF/resolve/main/qwen2.5-math-1.5b-instruct-q4_k_m.gguf', size: 1117000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'analyst', roleDescription: 'Analyst - Quick. Fast tabular data extraction and math.', priority: 3, minRAM_GB: 1, tier: 'Fast' },
+  },
+  {
+    id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q4_K_M.gguf_analyst', // Append suffix to avoid duplicate key issues if any
+    author: 'bartowski',
+    repo: 'gemma-2-2b-it-GGUF',
+    name: 'Gemma 2 2B (Balanced Analyst)',
+    type: 'Gemma',
+    capabilities: ['questionAnswering', 'summarization', 'reasoning'],
+    size: 1708582752,
+    params: 2600000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF',
+    progress: 0,
+    filename: 'gemma-2-2b-it-Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.gemmaIt },
+    chatTemplate: chatTemplates.gemmaIt,
+    defaultCompletionSettings: createCompletionParams(500, 0.2),
+    completionSettings: createCompletionParams(500, 0.2),
+    defaultStopWords: ['<end_of_turn>'],
+    stopWords: ['<end_of_turn>'],
+    hfModelFile: { rfilename: 'gemma-2-2b-it-Q4_K_M.gguf', url: 'https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf', size: 1708582752, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'analyst', roleDescription: 'Analyst - Balanced. Strict obedient structure formatting.', priority: 3, minRAM_GB: 2, tier: 'Smart' },
+  },
+  {
+    id: 'unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf',
+    author: 'DeepSeek',
+    repo: 'DeepSeek-R1-Distill-Qwen-1.5B-GGUF',
+    name: 'DeepSeek-R1 1.5B (Best Analyst)',
+    type: 'DeepSeek',
+    capabilities: ['reasoning', 'math', 'instructions'],
+    size: 1117000000,
+    params: 1540000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf',
+    hfUrl: 'https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF',
+    progress: 0,
+    filename: 'DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.qwen25 }, // Deepseek R1 Distill Qwen uses qwen chat template natively
+    chatTemplate: chatTemplates.qwen25,
+    defaultCompletionSettings: createCompletionParams(1024, 0.6), // CoT requires more tokens
+    completionSettings: createCompletionParams(1024, 0.6),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    hfModelFile: { rfilename: 'DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf', url: 'https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf', size: 1117000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'analyst', roleDescription: 'Analyst - Best. Chain-of-Thought for deep logic extraction.', priority: 3, minRAM_GB: 2, tier: 'Elite' },
+  },
+
+  // ─── VISION SPECIALIST ───
   {
     id: 'ggml-org/SmolVLM-500M-Instruct-GGUF/SmolVLM-500M-Instruct-Q8_0.gguf',
     author: 'ggml-org',
     repo: 'SmolVLM-500M-Instruct-GGUF',
-    name: 'SmolVLM 500M — Vision',
+    name: 'SmolVLM 500M (Quick Vision)',
     type: 'SmolVLM',
     capabilities: ['questionAnswering', 'vision'],
     size: 436806912,
     params: 500000000,
     isDownloaded: false,
-    downloadUrl:
-      'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
+    downloadUrl: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
     hfUrl: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF',
     progress: 0,
     filename: 'SmolVLM-500M-Instruct-Q8_0.gguf',
@@ -189,46 +282,116 @@ export const ELITE_7_MODELS: KusmusModel[] = [
     origin: ModelOrigin.PRESET,
     defaultChatTemplate: chatTemplates.smolLM,
     chatTemplate: chatTemplates.smolLM,
-    defaultCompletionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 400,
-      temperature: 0.2,
-    },
-    completionSettings: {
-      ...defaultCompletionParams,
-      n_predict: 400,
-      temperature: 0.2,
-    },
+    defaultCompletionSettings: createCompletionParams(400, 0.2),
+    completionSettings: createCompletionParams(400, 0.2),
     defaultStopWords: ['<|im_end|>', '<|endoftext|>'],
     stopWords: ['<|im_end|>', '<|endoftext|>'],
-    hfModelFile: {
-      rfilename: 'SmolVLM-500M-Instruct-Q8_0.gguf',
-      url: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf',
-      size: 436806912,
-      canFitInStorage: true,
-    },
-    kusmusMeta: {
-      kusmusRole: 'vision',
-      roleDescription:
-        'Vision Specialist — Offline Image Analyzer. Handles multi-modal inputs, OCR, and crop disease detection.',
-      priority: 4,
-      minRAM_GB: 2,
-    },
+    supportsMultimodal: true,
+    defaultProjectionModel: 'ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf',
+    compatibleProjectionModels: ['ggml-org/SmolVLM-500M-Instruct-GGUF/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf'],
+    hfModelFile: { rfilename: 'SmolVLM-500M-Instruct-Q8_0.gguf', url: 'https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf', size: 436806912, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'vision', roleDescription: 'Vision - Quick. Fast basic image tagging.', priority: 4, minRAM_GB: 1, tier: 'Fast' },
   },
+  {
+    id: 'vikhyatk/moondream2-GGUF/moondream2-text-model.gguf',
+    author: 'vikhyatk',
+    repo: 'moondream2-GGUF',
+    name: 'Moondream2 1.8B (Balanced Vision)',
+    type: 'Moondream',
+    capabilities: ['questionAnswering', 'vision'],
+    size: 1400000000,
+    params: 1800000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/vikhyatk/moondream2/resolve/main/moondream2-text-model.gguf',
+    hfUrl: 'https://huggingface.co/vikhyatk/moondream2',
+    progress: 0,
+    filename: 'moondream2-text-model.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: chatTemplates.phi2,
+    chatTemplate: chatTemplates.phi2,
+    defaultCompletionSettings: createCompletionParams(400, 0.2),
+    completionSettings: createCompletionParams(400, 0.2),
+    defaultStopWords: ['<|endoftext|>'],
+    stopWords: ['<|endoftext|>'],
+    supportsMultimodal: true,
+    defaultProjectionModel: 'vikhyatk/moondream2/moondream2-mmproj.gguf',
+    compatibleProjectionModels: ['vikhyatk/moondream2/moondream2-mmproj.gguf'],
+    hfModelFile: { rfilename: 'moondream2-text-model.gguf', url: 'https://huggingface.co/vikhyatk/moondream2/resolve/main/moondream2-text-model.gguf', size: 1400000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'vision', roleDescription: 'Vision - Balanced. Excellent balance of speed and OCR.', priority: 4, minRAM_GB: 2, tier: 'Smart' },
+  },
+  {
+    id: 'Qwen/Qwen2-VL-2B-Instruct-GGUF/qwen2-vl-2b-instruct-q4_k_m.gguf',
+    author: 'Qwen',
+    repo: 'Qwen2-VL-2B-Instruct-GGUF',
+    name: 'Qwen2-VL 2B (Best Vision)',
+    type: 'Qwen',
+    capabilities: ['questionAnswering', 'vision', 'reasoning'],
+    size: 1600000000,
+    params: 2000000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct-GGUF/resolve/main/qwen2-vl-2b-instruct-q4_k_m.gguf',
+    hfUrl: 'https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct-GGUF',
+    progress: 0,
+    filename: 'qwen2-vl-2b-instruct-q4_k_m.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.qwen25 },
+    chatTemplate: chatTemplates.qwen25,
+    defaultCompletionSettings: createCompletionParams(500, 0.2),
+    completionSettings: createCompletionParams(500, 0.2),
+    defaultStopWords: ['<|im_end|>'],
+    stopWords: ['<|im_end|>'],
+    supportsMultimodal: true,
+    defaultProjectionModel: 'Qwen/Qwen2-VL-2B-Instruct-GGUF/mmproj-qwen2-vl-2b-instruct-q4_k_m.gguf',
+    compatibleProjectionModels: ['Qwen/Qwen2-VL-2B-Instruct-GGUF/mmproj-qwen2-vl-2b-instruct-q4_k_m.gguf'],
+    hfModelFile: { rfilename: 'qwen2-vl-2b-instruct-q4_k_m.gguf', url: 'https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct-GGUF/resolve/main/qwen2-vl-2b-instruct-q4_k_m.gguf', size: 1600000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'vision', roleDescription: 'Vision - Best. Unmatched spatial awareness and document OCR.', priority: 4, minRAM_GB: 2, tier: 'Elite' },
+  },
+  {
+    id: 'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    author: 'HauhauCS',
+    repo: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    name: 'Gemma 4 2B (Uncensored Vision)',
+    type: 'Gemma',
+    capabilities: ['questionAnswering', 'vision', 'reasoning'],
+    size: 1100000000,
+    params: 2000000000,
+    isDownloaded: false,
+    downloadUrl: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    hfUrl: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    progress: 0,
+    filename: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: { ...chatTemplates.gemmaIt },
+    chatTemplate: chatTemplates.gemmaIt,
+    defaultCompletionSettings: createCompletionParams(500, 0.7),
+    completionSettings: createCompletionParams(500, 0.7),
+    defaultStopWords: ['<end_of_turn>'],
+    stopWords: ['<end_of_turn>'],
+    supportsMultimodal: true,
+    defaultProjectionModel: 'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    compatibleProjectionModels: ['HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf'],
+    hfModelFile: { rfilename: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf', url: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf', size: 1100000000, canFitInStorage: true },
+    kusmusMeta: { kusmusRole: 'vision', roleDescription: 'Vision - Uncensored. Aggressive unfiltered vision response.', priority: 4, minRAM_GB: 2, tier: 'Elite' },
+  }
 ];
 
 /**
- * Quick lookup map: role → model
+ * Quick lookup map: role -> list of models by tier
  */
 export const ELITE_BY_ROLE = ELITE_7_MODELS.reduce(
   (acc, model) => {
-    acc[model.kusmusMeta.kusmusRole] = model;
+    const role = model.kusmusMeta.kusmusRole;
+    if (!acc[role]) acc[role] = [];
+    acc[role].push(model);
     return acc;
   },
-  {} as Record<string, KusmusModel>,
+  {} as Record<string, KusmusModel[]>,
 );
 
 /**
- * Get all model IDs for the Elite 7 (for filtering in the main store).
+ * Get all model IDs for the Elite lineup (for filtering in the main store).
  */
 export const ELITE_7_IDS = ELITE_7_MODELS.map(m => m.id);

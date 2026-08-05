@@ -61,6 +61,7 @@ class KusmusStore {
   allowMobileDataSync: boolean = false;
   useBiometrics: boolean = false;
   appPasscode: string | null = null;
+  selectedDispatcherModelType: 'gemma' | 'qwen' = 'gemma';
 
   // Skills
   installedSkills: string[] = [];
@@ -78,6 +79,7 @@ class KusmusStore {
         'allowMobileDataSync',
         'useBiometrics',
         'appPasscode',
+        'selectedDispatcherModelType',
       ],
       storage: AsyncStorage,
     });
@@ -155,6 +157,14 @@ class KusmusStore {
     runInAction(() => {
       this.appPasscode = value;
     });
+  }
+
+  setDispatcherModelType(type: 'gemma' | 'qwen') {
+    runInAction(() => {
+      this.selectedDispatcherModelType = type;
+    });
+    const {setDispatcherModel} = require('../models/dispatcherModel');
+    setDispatcherModel(type);
   }
 
   /**

@@ -31,7 +31,12 @@ export function resolveSystemPrompt(
     }
   } else if (personaStore.activeSystemPrompt) {
     // Priority 2: Kusmus active system prompt
-    basePrompt = personaStore.activeSystemPrompt;
+    // KUSMUS V1.0: Parse it using Pal template engine so historical personas inherit PocketPal's dynamic capabilities
+    if (pal?.parameters && Object.keys(pal.parameters).length > 0) {
+      basePrompt = generateFinalSystemPrompt(personaStore.activeSystemPrompt, pal.parameters);
+    } else {
+      basePrompt = personaStore.activeSystemPrompt;
+    }
   } else if (model?.chatTemplate?.systemPrompt) {
     // Priority 3: Model's chat template system prompt
     basePrompt = model.chatTemplate.systemPrompt;

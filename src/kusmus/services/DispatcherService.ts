@@ -90,6 +90,11 @@ class DispatcherService {
         
         // Hand off to Ruflo Orchestrator if a specialized route is found
         if (['Brand', 'Finance', 'Technical'].includes(response.route)) {
+          const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
+          ReactNativeHapticFeedback.trigger('selection', {
+            enableVibrateFallback: true,
+            ignoreAndroidSystemSettings: false,
+          });
           await rufloOrchestrator.dispatchTask(response.route as AgentRole, userInput);
         }
 

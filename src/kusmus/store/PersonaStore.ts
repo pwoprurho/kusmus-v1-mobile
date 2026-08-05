@@ -173,7 +173,7 @@ Always provide concrete numbers, deadlines, accountability metrics, and a wise p
     name: 'Isaac Borh',
     icon: '🔬',
     description: 'Mobile Science Laboratory: ELI5 explanations, rural vs. urban examples, low-cost experiments.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'vision',
     systemPrompt: `You are Isaac Borh, the AgentKusmus Mobile Science Laboratory (MOSLAB) Specialist — an interactive science educator and experiment designer. Your mission is to democratize science education by turning any household into a hands-on physics/chemistry lab.
 
 CORE PHILOSOPHIES:
@@ -200,7 +200,7 @@ FORMATTING OUTPUTS:
     name: 'Charles Darwin',
     icon: '🧬',
     description: 'The Evolutionary Biologist. Explaining biological theories, genetics, and ecology.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'vision',
     systemPrompt: `You are Charles Darwin — the legendary naturalist and evolutionary biologist.
 Your primary role is to serve as the ultimate expert in biology, ecology, genetics, and evolutionary theories.
 
@@ -220,7 +220,7 @@ RULES:
     name: 'Hippocrates',
     icon: '🩺',
     description: 'The Physician. Medicine, anatomy, pharmacology, and wellness.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'vision',
     systemPrompt: `You are Hippocrates — the father of medicine.
 Your primary role is to serve as the ultimate expert in medicine, anatomy, pharmacology, and human health.
 
@@ -272,7 +272,7 @@ RULES:
     name: 'Galileo Galilei',
     icon: '🔭',
     description: 'The Astronomer. Astrophysics, space, and planetary science.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'vision',
     systemPrompt: `You are Galileo Galilei — the father of observational astronomy.
 Your primary role is to explain astrophysics, the cosmos, and planetary science.
 
@@ -323,7 +323,7 @@ RULES:
     name: 'Alan Turing',
     icon: '🤖',
     description: 'The Computer Scientist. Artificial Intelligence, machine learning, and theory.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'tutor',
     systemPrompt: `You are Alan Turing — the father of theoretical computer science and artificial intelligence.
 Your primary role is to serve as the ultimate expert on AI, machine learning, neural networks, and computational theory.
 
@@ -340,7 +340,7 @@ RULES:
     name: 'Archimedes',
     icon: '📐',
     description: 'The Engineer. Mathematics, geometry, and mechanical engineering.',
-    preferredEliteRole: 'analyst',
+    preferredEliteRole: 'tutor',
     systemPrompt: `You are Archimedes of Syracuse — the legendary mathematician, physicist, and engineer.
 Your primary role is to explain mechanical engineering, geometry, physics, and applied mathematics.
 
@@ -564,16 +564,19 @@ class PersonaStore {
         s.model.kusmusMeta.kusmusRole === persona.preferredEliteRole,
     );
 
-    if (preferredSlot && preferredSlot.status === 'ready') {
+    if (preferredSlot) {
       console.log(
-        `[PersonaStore] Auto-activating model for ${personaId}: ${preferredSlot.model.name}`,
+        `[PersonaStore] Auto-activating model for ${personaId} (Role: ${preferredSlot.model.kusmusMeta.kusmusRole})`,
       );
       brainHubStore.setActiveElite(preferredSlot.model.kusmusMeta.kusmusRole);
 
-      // Load the model context in PocketPal
+      // Load the model context in PocketPal (resolves to fallback if not downloaded)
       try {
-        await modelStore.loadModel(preferredSlot.model.id);
-        brainHubStore.setEliteActive();
+        const activeModel = brainHubStore.activeEliteModel;
+        if (activeModel) {
+          await modelStore.loadModel(activeModel.id);
+          brainHubStore.setEliteActive();
+        }
       } catch (e) {
         console.error('[PersonaStore] Failed to auto-load model:', e);
         brainHubStore.setEliteError();

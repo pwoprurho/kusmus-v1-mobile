@@ -36,7 +36,11 @@ import {chatSessionStore, modelStore, palStore, uiStore} from '../../store';
 import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
 
-import {SendButton, StopButton, Menu, VoiceChip} from '..';
+import {SendButton} from '../SendButton/SendButton';
+import {StopButton} from '../StopButton/StopButton';
+import {Menu} from '../Menu/Menu';
+import {VoiceChip} from '../VoiceChip/VoiceChip';
+import {ArtifactDrawerSheet} from '../ArtifactDrawerSheet/ArtifactDrawerSheet';
 
 export interface ChatInputTopLevelProps {
   /** Whether the AI is currently streaming tokens */
@@ -149,6 +153,8 @@ export const ChatInput = observer(
     const {hasPermission, requestPermission} = useCameraPermission();
 
     const hasActiveModel = !!modelStore.activeModelId;
+
+    const [isArtifactDrawerVisible, setIsArtifactDrawerVisible] = React.useState(false);
 
     // Use `defaultValue` if provided
     const [text, setText] = React.useState(textInputProps?.defaultValue ?? '');
@@ -826,6 +832,18 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                 </Menu>
               )}
 
+              {/* Folder/Artifacts Drawer Trigger */}
+              {!isVideoCapable && (
+                <IconButton
+                  icon="folder-multiple-outline"
+                  size={20}
+                  iconColor={plusColor}
+                  onPress={() => setIsArtifactDrawerVisible(true)}
+                  style={{margin: 0, padding: 0, marginLeft: 4}}
+                  accessibilityLabel="View session artifacts"
+                />
+              )}
+
               {/* Pal Selector */}
               <View style={styles.palSelector}>
                 <TouchableOpacity
@@ -981,6 +999,10 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
             </View>
           </View>
         </View>
+        <ArtifactDrawerSheet
+          isVisible={isArtifactDrawerVisible}
+          onClose={() => setIsArtifactDrawerVisible(false)}
+        />
       </View>
     );
   },

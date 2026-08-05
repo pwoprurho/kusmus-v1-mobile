@@ -50,6 +50,7 @@ import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
 import {PythonIdeScreen} from './src/kusmus/screens/PythonIdeScreen/PythonIdeScreen';
 import {BiometricGateWrapper, OnboardingWrapper} from './src/kusmus/components';
 import {TourGuideProvider} from 'rn-tourguide';
+import LinearGradient from 'react-native-linear-gradient';
 
 // Check if app is in debug mode
 const isDebugMode = __DEV__;
@@ -65,6 +66,28 @@ const DeepLinkHandler = () => {
 };
 
 const App = observer(() => {
+  // Explicit throw checks to capture undefined screens in release crash logs
+  if (!ChatScreen) throw new Error('[KUSMUS-CRASH] ChatScreen is undefined');
+  if (!ModelsScreen) throw new Error('[KUSMUS-CRASH] ModelsScreen is undefined');
+  if (!SettingsScreen) throw new Error('[KUSMUS-CRASH] SettingsScreen is undefined');
+  if (!BenchmarkScreen) throw new Error('[KUSMUS-CRASH] BenchmarkScreen is undefined');
+  if (!AboutScreen) throw new Error('[KUSMUS-CRASH] AboutScreen is undefined');
+  if (!DevToolsScreen) throw new Error('[KUSMUS-CRASH] DevToolsScreen is undefined');
+  if (!DashboardScreen) throw new Error('[KUSMUS-CRASH] DashboardScreen is undefined');
+  if (!BrainHubScreen) throw new Error('[KUSMUS-CRASH] BrainHubScreen is undefined');
+  if (!KushubScreen) throw new Error('[KUSMUS-CRASH] KushubScreen is undefined');
+  if (!PythonIdeScreen) throw new Error('[KUSMUS-CRASH] PythonIdeScreen is undefined');
+  if (!SidebarContent) throw new Error('[KUSMUS-CRASH] SidebarContent is undefined');
+  if (!ModelsHeaderRight) throw new Error('[KUSMUS-CRASH] ModelsHeaderRight is undefined');
+  if (!PalHeaderRight) throw new Error('[KUSMUS-CRASH] PalHeaderRight is undefined');
+  if (!HeaderLeft) throw new Error('[KUSMUS-CRASH] HeaderLeft is undefined');
+  if (!AppWithMigration) throw new Error('[KUSMUS-CRASH] AppWithMigration is undefined');
+  if (!MemorySnapshotTrigger) throw new Error('[KUSMUS-CRASH] MemorySnapshotTrigger is undefined');
+  if (!TTSSetupSheet) throw new Error('[KUSMUS-CRASH] TTSSetupSheet is undefined');
+  if (!BiometricGateWrapper) throw new Error('[KUSMUS-CRASH] BiometricGateWrapper is undefined');
+  if (!OnboardingWrapper) throw new Error('[KUSMUS-CRASH] OnboardingWrapper is undefined');
+  if (!LinearGradient) throw new Error('[KUSMUS-CRASH] LinearGradient is undefined');
+
   const theme = useTheme();
   const styles = createStyles(theme);
   const currentL10n = l10n[uiStore.language];

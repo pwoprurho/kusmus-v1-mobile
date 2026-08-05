@@ -90,11 +90,23 @@ class BrainHubStore {
   /** Get the currently active Elite model definition */
   get activeEliteModel(): KusmusModel | null {
     if (!this.activeEliteRole) return null;
-    return (
-      ELITE_7_MODELS.find(
-        m => m.kusmusMeta.kusmusRole === this.activeEliteRole,
-      ) || null
+    const chosenModel = ELITE_7_MODELS.find(
+      m => m.kusmusMeta.kusmusRole === this.activeEliteRole,
     );
+    if (!chosenModel) return null;
+
+    const {modelStore} = require('../../store');
+    const storeModel = modelStore.models.find((m: any) => m.id === chosenModel.id);
+    const isDownloaded = storeModel
+      ? storeModel.isDownloaded
+      : this.downloadedModelIds.includes(chosenModel.id);
+
+    if (!isDownloaded) {
+      console.log(`[BrainHub] Specialist model for role ${this.activeEliteRole} is not downloaded. Mounting Dispatcher.`);
+      return DISPATCHER_MODEL;
+    }
+
+    return chosenModel;
   }
 
   /** Get all downloaded Elite models */
@@ -203,6 +215,7 @@ class BrainHubStore {
       .sort((a, b) => a.size - b.size); // Start with smaller ones? Or larger?
 
     let freed = 0;
+    const deletedNames: string[] = [];
     for (const candidate of candidates) {
       if (freed >= requiredBytes) break;
       
@@ -212,6 +225,23 @@ class BrainHubStore {
       this.markModelDeleted(candidate.id);
       
       freed += candidate.size;
+      deletedNames.push(candidate.name);
+    }
+
+    if (deletedNames.length > 0) {
+      const {Alert} = require('react-native');
+      const formatBytes = (bytes: number) => {
+        if (bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      };
+      Alert.alert(
+        "🎯 Storage Sniper Active",
+        `Safely pruned ${deletedNames.join(', ')} to free up ${formatBytes(freed)} for your download.`,
+        [{ text: "OK" }]
+      );
     }
 
     return this.storageBudget.available >= requiredBytes;
@@ -248,17 +278,6 @@ class BrainHubStore {
   setActiveElite(role: string) {
     const model = ELITE_7_MODELS.find(m => m.kusmusMeta.kusmusRole === role);
     if (!model) return;
-
-    const {modelStore} = require('../../store');
-    const storeModel = modelStore.models.find((m: any) => m.id === model.id);
-    const isDownloaded = storeModel
-      ? storeModel.isDownloaded
-      : this.downloadedModelIds.includes(model.id);
-
-    if (!isDownloaded) {
-      console.warn(`[BrainHub] Cannot activate ${role}: model not downloaded`);
-      return;
-    }
 
     runInAction(() => {
       this.activeEliteRole = role;

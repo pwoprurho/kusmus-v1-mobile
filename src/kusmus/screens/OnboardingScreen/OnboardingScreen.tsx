@@ -13,7 +13,14 @@ import {
 } from 'react-native';
 import { Text, Button } from 'react-native-paper';
 import { observer } from 'mobx-react';
+import { runInAction } from 'mobx';
 import { kusmusStore } from '../../store/KusmusStore';
+import { modelStore } from '../../../store';
+import {
+  DISPATCHER_MODEL,
+  GEMMA_3_1B_DISPATCHER,
+  QWEN_25_CODER_05B_DISPATCHER,
+} from '../../models/dispatcherModel';
 import { useTheme } from '../../../hooks';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -102,10 +109,10 @@ const SLIDES = [
     color: ['#0072ff', '#00c6ff'],
   },
   {
-    title: 'Federated Hive',
+    title: 'Historic Specialists',
     description:
-      'Participate in the global intelligence swarm. Share model weights securely to improve collective performance without leaking private context.',
-    icon: '🐝',
+      'Interact with historical specialists like Sir Isaac Newton, Ada Lovelace, and Marcus Aurelius, each running locally with custom logic.',
+    icon: '🏛️',
     color: ['#FFD700', '#ED8F03'],
   },
   {
@@ -123,6 +130,14 @@ const SLIDES = [
     color: ['#111111', '#1f1f2e'],
     isSecuritySlide: true,
   },
+  {
+    title: 'Dispatcher Model',
+    description:
+      'Choose a resident routing model based on your device performance and size budget.',
+    icon: '🧠',
+    color: ['#00f2fe', '#4facfe'],
+    isModelSelectionSlide: true,
+  },
 ];
 
 export const OnboardingScreen = observer(() => {
@@ -132,6 +147,46 @@ export const OnboardingScreen = observer(() => {
   // Security config state
   const [useBio, setUseBio] = useState(false);
   const [passcode, setPasscode] = useState('');
+  const [selectedModelType, setSelectedModelType] = useState<'gemma' | 'qwen'>('gemma');
+
+  const qwenId = 'Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/qwen2.5-coder-0.5b-instruct-q8_0.gguf';
+  const gemmaId = 'bartowski/google_gemma-3-1b-it-GGUF/google_gemma-3-1b-it-Q4_K_M.gguf';
+  const targetModelId = selectedModelType === 'qwen' ? qwenId : gemmaId;
+  const otherModelId = selectedModelType === 'qwen' ? gemmaId : qwenId;
+
+  const modelInStore = modelStore.models.find(m => m.id === targetModelId);
+  const isDownloaded = modelInStore ? modelInStore.isDownloaded : false;
+
+  const slide = SLIDES[currentSlide];
+
+  // Auto-start download and cancel other model when model selection slide is active
+  useEffect(() => {
+    if (slide && slide.isModelSelectionSlide) {
+      // Ensure target model is registered in store
+      let model = modelStore.models.find(m => m.id === targetModelId);
+      if (!model) {
+        runInAction(() => {
+          modelStore.models.push(
+            selectedModelType === 'qwen' ? QWEN_25_CODER_05B_DISPATCHER : GEMMA_3_1B_DISPATCHER
+          );
+        });
+        model = modelStore.models.find(m => m.id === targetModelId);
+      }
+
+      // Update dispatcher settings
+      kusmusStore.setDispatcherModelType(selectedModelType);
+
+      // Cancel other model's download if active
+      modelStore.cancelDownload(otherModelId).catch(() => {});
+
+      // Trigger download if not already downloaded
+      if (model && !model.isDownloaded) {
+        modelStore.checkSpaceAndDownload(targetModelId).catch(err => {
+          console.error('[Onboarding] Auto-download start failed:', err);
+        });
+      }
+    }
+  }, [selectedModelType, slide?.isModelSelectionSlide, targetModelId, otherModelId]);
 
   const handleNext = () => {
     if (currentSlide < SLIDES.length - 1) {
@@ -144,18 +199,29 @@ export const OnboardingScreen = observer(() => {
         );
         return;
       }
-      // Save settings to store and complete onboarding
+      if (!isDownloaded) {
+        Alert.alert(
+          'Download Required',
+          'Please wait for the selected dispatcher model to finish downloading before activating.'
+        );
+        return;
+      }
+
+      // Save settings to store
       kusmusStore.setUseBiometrics(useBio);
       if (passcode.length >= 6) {
         kusmusStore.setAppPasscode(passcode);
       } else {
         kusmusStore.setAppPasscode(null);
       }
+      
+      // Save selected dispatcher model type
+      kusmusStore.setDispatcherModelType(selectedModelType);
+
+      // Complete onboarding
       kusmusStore.completeOnboarding();
     }
   };
-
-  const slide = SLIDES[currentSlide];
 
   return (
     <View
@@ -173,7 +239,51 @@ export const OnboardingScreen = observer(() => {
           <Text style={styles.icon}>{slide.icon}</Text>
           <Text style={styles.title}>{slide.title}</Text>
 
-          {!slide.isSecuritySlide ? (
+          {slide.isModelSelectionSlide ? (
+            <View style={styles.modelSelectionContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.modelCard,
+                  selectedModelType === 'qwen' && styles.modelCardSelected,
+                ]}
+                onPress={() => setSelectedModelType('qwen')}
+              >
+                <Text style={styles.modelTitle}>Qwen 2.5 Coder 0.5B</Text>
+                <Text style={styles.modelSubtitle}>Lightweight & Fast (Recommended for older/low-end devices)</Text>
+                <Text style={styles.modelMeta}>Size: ~580 MB | RAM: 0.5 GB+</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.modelCard,
+                  selectedModelType === 'gemma' && styles.modelCardSelected,
+                ]}
+                onPress={() => setSelectedModelType('gemma')}
+              >
+                <Text style={styles.modelTitle}>Gemma 3 1B</Text>
+                <Text style={styles.modelSubtitle}>Standard & Intelligent (Recommended for mid-to-high-end devices)</Text>
+                <Text style={styles.modelMeta}>Size: ~850 MB | RAM: 1.0 GB+</Text>
+              </TouchableOpacity>
+
+              {/* Live Download Status & Progress Bar */}
+              <View style={styles.progressContainer}>
+                {modelInStore?.isDownloaded ? (
+                  <Text style={styles.progressText}>✓ Dispatcher fully installed and ready!</Text>
+                ) : (modelInStore?.progress ?? 0) > 0 ? (
+                  <View style={{ width: '100%', marginTop: 8 }}>
+                    <View style={styles.progressBarBg}>
+                      <View style={[styles.progressBarFill, { width: `${modelInStore!.progress}%` }]} />
+                    </View>
+                    <Text style={styles.progressText}>
+                      Downloading: {Math.round(modelInStore!.progress)}% {modelInStore!.downloadSpeed ? `(${modelInStore!.downloadSpeed})` : ''}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.progressText}>Initializing download connection...</Text>
+                )}
+              </View>
+            </View>
+          ) : !slide.isSecuritySlide ? (
             <Text style={styles.description}>{slide.description}</Text>
           ) : (
             <View style={styles.securityConfigBox}>
@@ -369,5 +479,67 @@ const styles = StyleSheet.create({
     color: '#000',
     fontWeight: 'bold',
     letterSpacing: 2,
+  },
+  modelSelectionContainer: {
+    width: '100%',
+    marginTop: 10,
+    gap: 12,
+  },
+  modelCard: {
+    width: '100%',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  modelCardSelected: {
+    borderColor: '#00f2fe',
+    backgroundColor: 'rgba(0,242,254,0.1)',
+    shadowColor: '#00f2fe',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  modelTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 4,
+  },
+  modelSubtitle: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 8,
+  },
+  modelMeta: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.5)',
+    fontFamily: 'monospace',
+  },
+  progressContainer: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  progressText: {
+    fontSize: 13,
+    color: '#fff',
+    textAlign: 'center',
+    fontWeight: '500',
+    marginTop: 6,
+  },
+  progressBarBg: {
+    width: '100%',
+    height: 8,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#00f2fe',
+    borderRadius: 4,
   },
 });

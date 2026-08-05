@@ -2,7 +2,7 @@ import {View} from 'react-native';
 import React, {useMemo} from 'react';
 
 import {marked} from 'marked';
-import RenderHtml, {defaultSystemFonts} from 'react-native-render-html';
+import RenderHtml, {defaultSystemFonts, HTMLElementModel, HTMLContentModel} from 'react-native-render-html';
 import CodeHighlighter from 'react-native-code-highlighter';
 import {atomOneDark} from 'react-syntax-highlighter/dist/esm/styles/hljs';
 
@@ -101,6 +101,14 @@ const CodeRenderer = ({TDefaultRenderer, ...props}: any) => {
   );
 };
 
+const ThinkRenderer = ({TDefaultRenderer, ...props}: any) => {
+  return (
+    <ThinkingBubble>
+      <TDefaultRenderer {...props} />
+    </ThinkingBubble>
+  );
+};
+
 export const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
   ({markdownText, maxMessageWidth, selectable = false, reasoningContent}) => {
     const _maxWidth = maxMessageWidth;
@@ -123,9 +131,31 @@ export const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
       [tagsStyles, theme],
     );
 
+    const customModels = useMemo(
+      () => ({
+        ...tableHTMLElementModels,
+        thought: HTMLElementModel.fromCustomModel({
+          tagName: 'thought',
+          contentModel: HTMLContentModel.block,
+        }),
+        thinking: HTMLElementModel.fromCustomModel({
+          tagName: 'thinking',
+          contentModel: HTMLContentModel.block,
+        }),
+        think: HTMLElementModel.fromCustomModel({
+          tagName: 'think',
+          contentModel: HTMLContentModel.block,
+        }),
+      }),
+      [],
+    );
+
     const renderers = useMemo(
       () => ({
         code: (props: any) => CodeRenderer(props),
+        thought: (props: any) => ThinkRenderer(props),
+        thinking: (props: any) => ThinkRenderer(props),
+        think: (props: any) => ThinkRenderer(props),
         ...tableRenderers,
       }),
       [],
@@ -172,7 +202,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
               defaultTextProps={defaultTextProps}
               systemFonts={systemFonts}
               renderers={renderers}
-              customHTMLElementModels={tableHTMLElementModels}
+              customHTMLElementModels={customModels}
             />
           </ThinkingBubble>
         )}
@@ -186,7 +216,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
             defaultTextProps={defaultTextProps}
             systemFonts={systemFonts}
             renderers={renderers}
-            customHTMLElementModels={tableHTMLElementModels}
+            customHTMLElementModels={customModels}
           />
         )}
       </View>

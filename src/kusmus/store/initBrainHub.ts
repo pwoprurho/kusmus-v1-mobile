@@ -109,7 +109,9 @@ async function copyAssetIfAvailable(
 }
 
 export async function initializeBrainHubWithPocketPal() {
-
+  const {kusmusStore} = require('./KusmusStore');
+  const {setDispatcherModel} = require('../models/dispatcherModel');
+  setDispatcherModel(kusmusStore.selectedDispatcherModelType || 'gemma');
 
   // Pre-download / Asset copying checks for resident and preset models
   await copyAssetIfAvailable(

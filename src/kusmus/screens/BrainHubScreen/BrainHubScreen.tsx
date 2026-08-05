@@ -2,7 +2,7 @@
  * KUSMUS V1.0 — BrainHub Screen
  * Model download/swap/delete interface for the Elite 7.
  */
-import React from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -266,6 +266,11 @@ export const BrainHubScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const budget = brainHubStore.storageBudget;
   const navigation = useNavigation();
+  const [activeTab, setActiveTab] = useState<'conversational' | 'tutor' | 'analyst' | 'vision'>('conversational');
+
+  const filteredSlots = brainHubStore.modelSlots.filter(
+    slot => slot.model.kusmusMeta.kusmusRole === activeTab
+  );
 
   return (
     <View style={[styles.screen, {paddingTop: insets.top}]}>
@@ -325,13 +330,45 @@ export const BrainHubScreen: React.FC = observer(() => {
           </Text>
         </GlassmorphicCard>
 
-        {/* Hive Control */}
-        <HiveControlCard />
+        {/* Specialization Tabs */}
+        <View style={styles.tabsContainer}>
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'conversational' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('conversational')}
+          >
+            <Text style={[styles.tabText, activeTab === 'conversational' && styles.tabTextActive]}>CHAT 💬</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'tutor' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('tutor')}
+          >
+            <Text style={[styles.tabText, activeTab === 'tutor' && styles.tabTextActive]}>TUTOR 🎓</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'analyst' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('analyst')}
+          >
+            <Text style={[styles.tabText, activeTab === 'analyst' && styles.tabTextActive]}>ANALYST 📊</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'vision' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('vision')}
+          >
+            <Text style={[styles.tabText, activeTab === 'vision' && styles.tabTextActive]}>VISION 👁️</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Model Cards */}
-        {brainHubStore.modelSlots.map(slot => (
-          <ModelCard key={slot.model.id} slot={slot} />
-        ))}
+        {filteredSlots.length > 0 ? (
+          filteredSlots.map(slot => (
+            <ModelCard key={slot.model.id} slot={slot} />
+          ))
+        ) : (
+          <Text style={styles.emptyText}>No models registered for this specialization.</Text>
+        )}
       </ScrollView>
     </View>
   );
@@ -402,6 +439,44 @@ const styles = StyleSheet.create({
     color: TEXT.secondary,
     marginTop: SPACING.xs,
     textAlign: 'right',
+  },
+
+  tabsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: RADIUS.lg,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+  },
+  tabButtonActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  tabText: {
+    fontSize: 9,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.secondary,
+    letterSpacing: 1,
+  },
+  tabTextActive: {
+    color: VOLT.primary,
+  },
+  emptyText: {
+    fontSize: 13,
+    fontFamily: 'Inter-Medium',
+    color: TEXT.secondary,
+    textAlign: 'center',
+    marginTop: 40,
   },
 
   // Model card
