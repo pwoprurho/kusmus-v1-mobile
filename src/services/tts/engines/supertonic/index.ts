@@ -239,6 +239,9 @@ export class SupertonicEngine implements Engine {
   }
 
   async loadInto(): Promise<void> {
+    if (!(await this.isInstalled())) {
+      throw new Error('Supertonic model is not installed');
+    }
     const modelDir = this.getModelPath();
     await Speech.initialize({
       engine: TTSEngine.SUPERTONIC,

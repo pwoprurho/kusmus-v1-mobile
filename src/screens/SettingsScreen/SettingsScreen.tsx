@@ -54,8 +54,8 @@ import {
   uiStore,
   hfStore,
   ttsStore,
-  searchProviderStore,
 } from '../../store';
+import {searchProviderStore} from '../../store/SearchProviderStore';
 import type {SearchProviderId} from '../../services/search/types';
 
 import {CacheType} from '../../utils/types';

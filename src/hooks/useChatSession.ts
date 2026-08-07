@@ -108,14 +108,38 @@ const prepareCompletion = async ({
     // Leave the last user message untouched
     if (idx === chatMessages.length - 1) return msg;
 
-    if (typeof msg.content === 'string' && msg.content.length > 4000) {
+    if (typeof msg.content === 'string' && msg.content.length > 2000) {
       return {
         ...msg,
-        content: msg.content.slice(0, 3000) + '\n...[prior context summarized to save memory]',
+        content: msg.content.slice(0, 1000) + '\n...[prior context summarized to save memory]',
       };
     }
     return msg;
   });
+
+  // Aggressively drop oldest messages if the remaining context still exceeds estimated n_ctx
+  const maxContextTokens = modelStore.contextInitParams?.n_ctx || 2048;
+  const maxAllowedChars = Math.max(1000, Math.floor(maxContextTokens * 2.5)); // rough estimate: 2.5 chars per token
+  
+  let currentTotalChars = 0;
+  chatMessages = chatMessages.reverse().filter((msg, idx) => {
+    const msgLen = typeof msg.content === 'string' ? msg.content.length : 100;
+    // Always keep the very last message in the history
+    if (idx === 0) {
+        currentTotalChars += msgLen;
+        return true;
+    }
+    if (currentTotalChars + msgLen > maxAllowedChars) {
+      return false; // drop older messages
+    }
+    currentTotalChars += msgLen;
+    return true;
+  }).reverse();
+
+  // Re-ensure it starts with a user role after aggressive prune
+  while (chatMessages.length > 0 && chatMessages[0].role !== 'user') {
+    chatMessages.shift();
+  }
 
   // Create the messages array for llama.rn - same format for all cases
   const messages = [
@@ -370,6 +394,7 @@ Available offline commands:
     }
 
     let engine = modelStore.engine;
+    let isFallbackDispatcher = false;
     if (!engine) {
       const targetModelId = modelStore.activeModelId || modelStore.lastUsedModelId || modelStore.models.find(m => m.isDownloaded)?.id;
       if (targetModelId) {
@@ -377,9 +402,24 @@ Available offline commands:
         if (model) {
           console.log('[useChatSession] Auto-loading model on message send:', model.id);
           await addSystemMessage('⏳ Loading model into memory...');
-          await modelStore.selectModel(model);
-          engine = modelStore.engine;
+          try {
+            await modelStore.selectModel(model);
+            engine = modelStore.engine;
+          } catch (loadErr) {
+            console.warn('[useChatSession] Failed to load specialist model, trying dispatcher fallback:', loadErr);
+          }
         }
+      }
+    }
+
+    if (!engine) {
+      const {dispatcherService} = require('../kusmus/services/DispatcherService');
+      const dispatcherCtx = dispatcherService.getContext();
+      if (dispatcherCtx) {
+        console.log('[useChatSession] Specialist model not loaded. Falling back to active Dispatcher model context.');
+        await addSystemMessage('⚠️ Specialist model not loaded. Falling back to Resident Dispatcher (Gemma 3)...');
+        engine = dispatcherCtx;
+        isFallbackDispatcher = true;
       }
     }
 
@@ -388,7 +428,7 @@ Available offline commands:
       return;
     }
 
-    if (!modelStore.contextId) {
+    if (!isFallbackDispatcher && !modelStore.contextId) {
       await addSystemMessage(l10n.chat.modelNotLoaded);
       return;
     }
@@ -760,10 +800,11 @@ Available offline commands:
 
           const errorStr = typeof error === 'string' ? error : (error as Error).message || '';
           const errorMessage = errorStr.toLowerCase();
-          if (
+          if (errorMessage.includes('context is full')) {
+            await addSystemMessage('⚠️ Error: Context is full. Your conversation is too long for the current Context Size limit. Please start a new conversation or increase the Context Size in the model settings.');
+          } else if (
             errorMessage.includes('busy') ||
             errorMessage.includes('loading') ||
-            errorMessage.includes('context') ||
             errorMessage.includes('reloading') ||
             errorMessage.includes('initializing') ||
             errorMessage.includes('not ready')

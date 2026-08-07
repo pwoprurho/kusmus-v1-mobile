@@ -10,7 +10,7 @@ import {observer} from 'mobx-react';
 
 import {Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
-import {searchProviderStore} from '../../store';
+import {searchProviderStore} from '../../store/SearchProviderStore';
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
 import {EyeIcon, EyeOffIcon} from '../../assets/icons';

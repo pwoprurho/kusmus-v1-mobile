@@ -1149,7 +1149,7 @@ class ChatSessionStore {
     }
 
     const engine = modelStore.engine;
-    if (engine && session.messages.length > 0) {
+    if (engine && !modelStore.inferencing && session.messages.length > 0) {
       try {
         const lastMessages = session.messages.slice(0, 4).reverse();
         const chatMessages = lastMessages.map(msg => ({

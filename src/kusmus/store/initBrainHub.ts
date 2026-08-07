@@ -113,12 +113,13 @@ export async function initializeBrainHubWithPocketPal() {
   const {setDispatcherModel} = require('../models/dispatcherModel');
   setDispatcherModel(kusmusStore.selectedDispatcherModelType || 'gemma');
 
-  // Pre-download / Asset copying checks for resident and preset models
-  await copyAssetIfAvailable(
-    'qwen2.5-0.5b-instruct-q8_0.gguf',
-    'Qwen/Qwen2.5-0.5B-Instruct-GGUF',
-    DISPATCHER_MODEL.id,
-  );
+  if (kusmusStore.selectedDispatcherModelType === 'qwen') {
+    await copyAssetIfAvailable(
+      'qwen2.5-0.5b-instruct-q8_0.gguf',
+      'Qwen/Qwen2.5-0.5B-Instruct-GGUF',
+      DISPATCHER_MODEL.id,
+    );
+  }
 
   await copyAssetIfAvailable(
     'SmolVLM-500M-Instruct-Q8_0.gguf',
@@ -157,10 +158,17 @@ export async function initializeBrainHubWithPocketPal() {
   });
 
   // Scan external storage for models pushed via ADB to import them automatically
-  await checkExternalDownloadFolder(
-    'qwen2.5-0.5b-instruct-q8_0.gguf',
-    DISPATCHER_MODEL,
-  );
+  if (kusmusStore.selectedDispatcherModelType === 'qwen') {
+    await checkExternalDownloadFolder(
+      'qwen2.5-0.5b-instruct-q8_0.gguf',
+      DISPATCHER_MODEL,
+    );
+  } else {
+    await checkExternalDownloadFolder(
+      'google_gemma-3-1b-it-Q4_K_M.gguf',
+      DISPATCHER_MODEL,
+    );
+  }
 
   const gemmaModel = ELITE_7_MODELS.find(m => m.id.includes('gemma-2-2b'));
   if (gemmaModel) {

@@ -68,3 +68,5 @@ export * from './LiveVisionScreen';
 export * from './CommandBar/CommandBar';
 export * from './CommandBar/CommandCompletionMenu';
 export * from './SearchProviderKeySheet';
+export * from './HFTokenSheet';
+export * from './LanguageSelector';

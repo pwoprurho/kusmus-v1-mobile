@@ -22,6 +22,10 @@ class DispatcherService {
   private context: LlamaContext | null = null;
   private isInitializing: boolean = false;
 
+  getContext(): LlamaContext | null {
+    return this.context;
+  }
+
   /**
    * Initialize the Dispatcher context.
    * Should be called after the dispatcher model is confirmed to be on disk.
