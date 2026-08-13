@@ -2,14 +2,16 @@ import {Model, ModelOrigin, ModelType} from '../utils/types';
 import {chatTemplates} from '../utils/chat';
 import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {Platform} from 'react-native';
+import {ALL_MINILM_L6_V2_EMBEDDING} from '../kusmus/models/embeddingModel';
 
-export const MODEL_LIST_VERSION = 15;
+export const MODEL_LIST_VERSION = 16; // Increment version for cache bust
 
 const iosOnlyModels: Model[] = [];
 
 const androidOnlyModels: Model[] = [];
 
 const crossPlatformModels: Model[] = [
+  ALL_MINILM_L6_V2_EMBEDDING,
   // -------- Gemma --------
   {
     id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q6_K.gguf',

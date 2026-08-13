@@ -33,7 +33,7 @@ export const createContextInitParams = (
 
   // Handle flash_attn_type (new) vs flash_attn (old)
   const flash_attn_type =
-    (params as any).flash_attn_type ?? (Platform.OS === 'ios' ? 'auto' : 'off');
+    (params as any).flash_attn_type ?? 'auto';
 
   return {
     ...params,
@@ -44,8 +44,8 @@ export const createContextInitParams = (
     n_batch: params.n_batch ?? 512,
     n_ubatch: params.n_ubatch ?? 512,
     n_threads: params.n_threads ?? 4,
-    cache_type_k: params.cache_type_k ?? 'f16',
-    cache_type_v: params.cache_type_v ?? 'f16',
+    cache_type_k: params.cache_type_k ?? 'q4_0',
+    cache_type_v: params.cache_type_v ?? 'q4_0',
     n_gpu_layers: params.n_gpu_layers ?? 99, // Changed default from 0 to 99
     use_mlock: params.use_mlock ?? false,
 
@@ -148,8 +148,8 @@ export function migrateContextInitParams(
       // Keep flash_attn for now (marked deprecated, will be removed in future version)
       // delete migratedParams.flash_attn;
     } else if (!migratedParams.flash_attn_type) {
-      // No flash_attn or flash_attn_type, set platform-specific default
-      migratedParams.flash_attn_type = Platform.OS === 'ios' ? 'auto' : 'off';
+      // No flash_attn or flash_attn_type, set universal default
+      migratedParams.flash_attn_type = 'auto';
     }
 
     // Add new required parameters with defaults
@@ -238,18 +238,18 @@ export function createDefaultContextInitParams(): ContextInitParams {
   return {
     version: CURRENT_CONTEXT_INIT_PARAMS_VERSION,
     n_ctx: 4096,
-    n_batch: 512,
+    n_batch: 1024,
     n_ubatch: 512,
-    n_threads: 4,
-    cache_type_k: 'f16',
-    cache_type_v: 'f16',
+    n_threads: 6,
+    cache_type_k: 'q8_0',
+    cache_type_v: 'q8_0',
     n_gpu_layers: 99, // All layers
     use_mlock: false,
     use_mmap: Platform.OS === 'android' ? 'false' : 'true',
 
     // New v2.0 parameters
     devices: undefined, // Auto-select
-    flash_attn_type: Platform.OS === 'ios' ? 'auto' : 'off',
+    flash_attn_type: 'auto',
     kv_unified: true, // CRITICAL: saves ~7GB memory
     n_parallel: 1, // App only uses blocking completion()
 

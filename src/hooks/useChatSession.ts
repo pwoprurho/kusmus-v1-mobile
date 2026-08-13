@@ -364,13 +364,22 @@ Available offline commands:
 
     // Ingest uploaded documents into RAG
     if (documentUris && documentUris.length > 0 && chatSessionStore.activeSessionId) {
+      const {Platform, ToastAndroid} = require('react-native');
+      if (Platform.OS === 'android') {
+        ToastAndroid.show(`Ingesting ${documentUris.length} document(s)...`, ToastAndroid.LONG);
+      }
       try {
         const {ragService} = require('../kusmus/services/RagService');
         const filesToProcess = documentUris.map(d => ({name: d.name, path: d.uri}));
         console.log(`[useChatSession] Auto-ingesting ${filesToProcess.length} document(s) for session ${chatSessionStore.activeSessionId}...`);
         await ragService.ingestFiles(filesToProcess, chatSessionStore.activeSessionId);
-      } catch (ingestErr) {
+        
+        if (Platform.OS === 'android') {
+          ToastAndroid.show('Document ingestion complete!', ToastAndroid.SHORT);
+        }
+      } catch (ingestErr: any) {
         console.warn('[useChatSession] Auto-ingestion failed:', ingestErr);
+        await addSystemMessage(`⚠️ Document ingestion failed: ${ingestErr.message}. The model will continue without the attached documents.`);
       }
     }
 
@@ -394,6 +403,28 @@ Available offline commands:
     }
 
     let engine = modelStore.engine;
+    
+    // ─── DYNAMIC INTENT ROUTING (RURHO DISPATCHER ONLY) ───
+    if (personaStore.activePersonaId === 'rurho') {
+      try {
+        const {dispatcherService} = require('../kusmus/services/DispatcherService');
+        const dispatchRes = await dispatcherService.classifyIntent(message.text);
+        
+        // Only switch if it's a valid Kusmus persona different from rurho
+        if (dispatchRes && dispatchRes.route && dispatchRes.route !== 'rurho') {
+          const validPersonas = ['onos', 'ogoro', 'oke', 'omo', 'emu', 'ejiro'];
+          if (validPersonas.includes(dispatchRes.route)) {
+            console.log(`[useChatSession] Dispatcher classified intent. Auto-switching to ${dispatchRes.route}`);
+            await personaStore.setPersona(dispatchRes.route);
+            // Re-fetch the newly loaded engine for the new persona
+            engine = modelStore.engine;
+          }
+        }
+      } catch (e) {
+        console.warn('[useChatSession] Dispatcher classification failed:', e);
+      }
+    }
+
     let isFallbackDispatcher = false;
     if (!engine) {
       const targetModelId = modelStore.activeModelId || modelStore.lastUsedModelId || modelStore.models.find(m => m.isDownloaded)?.id;
@@ -414,11 +445,12 @@ Available offline commands:
 
     if (!engine) {
       const {dispatcherService} = require('../kusmus/services/DispatcherService');
+      const {LocalCompletionEngine} = require('../api/completionEngines');
       const dispatcherCtx = dispatcherService.getContext();
       if (dispatcherCtx) {
         console.log('[useChatSession] Specialist model not loaded. Falling back to active Dispatcher model context.');
         await addSystemMessage('⚠️ Specialist model not loaded. Falling back to Resident Dispatcher (Gemma 3)...');
-        engine = dispatcherCtx;
+        engine = new LocalCompletionEngine(dispatcherCtx);
         isFallbackDispatcher = true;
       }
     }
@@ -439,7 +471,7 @@ Available offline commands:
 
     // Query Graph RAG database to find relevant context (Restricted to AgentKusmus Dispatcher)
     let enrichedText = message.text;
-    if (personaStore.activePersona?.id === 'agentkusmus') {
+    if (personaStore.activePersona?.id === 'kusmus') {
       try {
         const {ragService} = require('../kusmus/services/RagService');
         const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
@@ -483,9 +515,41 @@ Available offline commands:
         ? palStore.pals.find(p => p.id === activeSession.activePalId)
         : null;
 
+      // ─── TWO-STEP INTENT CLASSIFICATION ───
+      let needsPython = false;
+      // Only do this if persona supports Python execution
+      if (engine && ['agentkusmus', 'rurho'].includes(personaStore.activePersonaId)) {
+        try {
+          const classifierPrompt = "Does the following user message require Python programming (e.g. graphing, math, data science, file generation, web scraping, downloading, API calls)? Reply ONLY with 'YES' or 'NO'.\nUser message: " + message.text;
+          const intentParams: any = {
+            messages: [{role: 'user', content: classifierPrompt}],
+            n_predict: 5,
+            temperature: 0.1,
+          };
+          const cleanIntentParams = toApiCompletionParams(intentParams);
+          const intentPromise = engine.completion(cleanIntentParams, () => {});
+          
+          if (modelStore.context) {
+            modelStore.registerCompletionPromise(intentPromise);
+          }
+          const intentRes = await intentPromise;
+          modelStore.clearCompletionPromise();
+          
+          if (intentRes.text.toUpperCase().includes('YES') || intentRes.text.toUpperCase().includes('YE')) {
+            needsPython = true;
+            console.log('[Intent Classifier] Result: YES. Injecting Python instructions.');
+          } else {
+            console.log('[Intent Classifier] Result: NO.');
+          }
+        } catch (e) {
+          console.warn('[Intent Classifier] Failed:', e);
+        }
+      }
+
       const systemMessages = resolveSystemMessages({
         pal,
         model: modelStore.activeModel,
+        needsPython,
       });
 
       let loopCount = 0;
@@ -524,6 +588,17 @@ Available offline commands:
         currentMessageInfo.current = messageInfo;
 
         try {
+          const RNFS = require('@dr.pogodin/react-native-fs');
+          const activePalId = chatSessionStore.activePalId;
+          if (activePalId) {
+            const statePath = `${RNFS.DocumentDirectoryPath}/sys_prompt_${activePalId}.bin`;
+            const exists = await RNFS.exists(statePath);
+            if (exists) {
+              (cleanCompletionParams as any).load_state_path = statePath;
+              console.log('[useChatSession] Loading system prompt KV cache state from:', statePath);
+            }
+          }
+
           const completionStartTime = Date.now();
           let timeToFirstToken: number | null = null;
 

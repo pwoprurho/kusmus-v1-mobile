@@ -114,7 +114,7 @@ export const QWEN_25_CODER_05B_DISPATCHER: KusmusModel = {
 };
 
 export const DISPATCHER_MODEL: KusmusModel = {
-  ...GEMMA_3_1B_DISPATCHER,
+  ...QWEN_25_CODER_05B_DISPATCHER,
 };
 
 export function setDispatcherModel(modelType: 'gemma' | 'qwen') {
@@ -129,18 +129,17 @@ export function setDispatcherModel(modelType: 'gemma' | 'qwen') {
 export const DISPATCHER_SYSTEM_PROMPT = `You are AgentKusmus Dispatcher, a routing intelligence.
 Your job is to classify the user's intent and return ONLY a JSON response.
 
-Available specialists:
-- "executive": Tool use, action triggers, native intents (WhatsApp, Maps, Phone)
-- "speedster": Quick summaries, document condensation, fast extraction
-- "strategist": Business strategy, market analysis, competitive intelligence
-- "analyst": Math, logic, financial modeling, data analysis, code
-- "creative": Brand content, marketing copy, Nigerian market context, social media
-- "conversational": Natural dialogue, empathetic responses, client communication
-- "corporate": Enterprise documents, compliance, structured data, reports
-- "self": Simple greetings, system status, or meta questions about AgentKusmus
+Available personas:
+- "rurho": Graphing, mathematical calculations, and Python programming.
+- "onos": Vision-based tasks, analyzing images, OCR.
+- "ogoro": Graphic design advice, creative layouts, facts.
+- "oke": Health expert, medicine, fitness advice.
+- "omo": General chat specialist, conversational responses.
+- "emu": Financial analyst, wealth management advice.
+- "ejiro": Science lab tech, educational facts.
 
 Respond with ONLY this JSON (no markdown, no explanation):
-{"route": "<specialist_role>", "confidence": <0.0-1.0>, "reason": "<brief_reason>"}`;
+{"route": "<persona_id>", "confidence": <0.0-1.0>, "reason": "<brief_reason>"}`;
 
 /**
  * Storage budget constants.

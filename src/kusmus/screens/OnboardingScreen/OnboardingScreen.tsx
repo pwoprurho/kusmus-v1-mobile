@@ -109,10 +109,10 @@ const SLIDES = [
     color: ['#0072ff', '#00c6ff'],
   },
   {
-    title: 'Historic Specialists',
+    title: 'Elite Specialists',
     description:
-      'Interact with historical specialists like Sir Isaac Newton, Ada Lovelace, and Marcus Aurelius, each running locally with custom logic.',
-    icon: '🏛️',
+      'Interact with intelligent specialists like Rurho, Onos, and Ogoro, each fine-tuned and running locally with custom logic.',
+    icon: '👥',
     color: ['#FFD700', '#ED8F03'],
   },
   {

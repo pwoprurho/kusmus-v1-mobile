@@ -53,6 +53,7 @@ export const SUPERTONIC_MODEL_FILES = [
   {name: 'vector_estimator.onnx', urlPath: 'onnx/vector_estimator.onnx'},
   {name: 'vocoder.onnx', urlPath: 'onnx/vocoder.onnx'},
   {name: 'unicode_indexer.json', urlPath: 'onnx/unicode_indexer.json'},
+  {name: 'tts.json', urlPath: 'onnx/tts.json'},
 ] as const;
 
 /** Name of the voices manifest generated locally after model download. */

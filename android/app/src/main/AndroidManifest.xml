@@ -56,6 +56,20 @@
         </intent-filter>
       </activity>
 
+        <!-- System 1 Observer Service -->
+        <service
+            android:name=".SystemOneObserverService"
+            android:label="Kusmus System 1 Observer"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- System 2 Headless Service -->
+        <service android:name=".System2HeadlessService" />
+
         <!-- Optional native library for OpenCL (GPU acceleration) -->
         <uses-native-library
             android:name="libOpenCL.so"

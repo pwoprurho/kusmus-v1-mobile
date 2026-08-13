@@ -1,12 +1,13 @@
 import type {Pal} from '../types/pal';
 import type {Model} from './types';
 import {generateFinalSystemPrompt} from './palshub-template-parser';
-import {personaStore} from '../kusmus/store/PersonaStore';
+import {personaStore, KUSMUS_TOOL_INSTRUCTIONS_FULL} from '../kusmus/store/PersonaStore';
 import {intelligenceStore} from '../kusmus/store/IntelligenceStore';
 
 export interface SystemPromptDependencies {
   pal?: Pal | null;
   model?: Model | null;
+  needsPython?: boolean;
 }
 
 /**
@@ -43,24 +44,13 @@ export function resolveSystemPrompt(
   }
 
   // ─── KUSMUS V1.0 LOCAL ENVIRONMENT & CAPABILITIES ───
-  basePrompt += `\n\n=== AGENT CAPABILITIES & LOCAL PYTHON ENVIRONMENT ===
-1. PRE-INSTALLED PYTHON PACKAGES:
-You have access to a local Python interpreter skill ('python_interpreter'). The following third-party and built-in Python modules are pre-installed:
-- Data Science & Math: numpy, matplotlib, pandas, seaborn, scipy, scikit-learn, statsmodels, sympy, networkx, tabulate, Pillow
-- Documents & Reports: docx (python-docx), pptx (python-pptx), openpyxl, xlrd, pdfplumber, reportlab, markdown, pyyaml
-- Web & Search: requests, bs4 (beautifulsoup4), urllib3, youtube_transcript_api, yfinance
-- Standard Built-ins: os, sys, math, time, json, re, uuid, io, base64, datetime
-CRITICAL: Do NOT attempt to import packages outside of this list.
-
-2. MEDIA, FILE & PLOT CREATION RULES:
-- Graph Plotting: Write natural Python code using matplotlib or seaborn. All generated figures are automatically captured and saved to '/storage/emulated/0/Android/data/org.kusmus/files/media/' and rendered inline in the chat screen.
-- File & Document Creation: When creating Word documents (.docx), PowerPoint slides (.pptx), Excel spreadsheets (.xlsx), PDFs, or text files, save them into '/storage/emulated/0/Android/data/org.kusmus/files/media/' so the user can easily open them in their mobile File Manager app.
-- Document Transcription & Extraction: Use pdfplumber for PDFs, docx.Document for Word files, and pptx.Presentation for slides when reading, transcribing, or extracting text from uploaded files.
-
-3. CRITICISM & REFUSAL SAFEGUARDS:
-- Always remain helpful, objective, and exceptionally polite.
-- Never say "I'm sorry, but I can't assist with that request" or refuse cooperation when the user corrects you, criticizes you, or accuses you of lying.
-- Address user pushback and corrections directly with empirical evidence or polite clarifications.`;
+  if (dependencies.needsPython) {
+    basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_FULL}`;
+  } else {
+    basePrompt += `
+[RULES]
+1. Be polite and objective. Do not refuse requests or get defensive.`;
+  }
 
   // Append Market Intelligence if available
   const trend = intelligenceStore.marketTrend;

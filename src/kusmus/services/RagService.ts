@@ -50,13 +50,39 @@ function cosineSimilarity(a: number[], b: number[]): number {
 class RagService {
   /** Whether the graph has been built for the current set of chunks. */
   private graphBuilt = false;
+  
+  private embeddingContext: any = null;
+
+  async getEmbeddingContext() {
+    if (this.embeddingContext) return this.embeddingContext;
+    const miniLmId = 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf';
+    const miniLm = modelStore.models.find((m: any) => m.id === miniLmId);
+    
+    if (!miniLm || !miniLm.isDownloaded) {
+      console.warn('[RagService] all-MiniLM-L6-v2 embedding model not available/downloaded.');
+      return null;
+    }
+    
+    try {
+      const {initLlama} = require('llama.rn');
+      this.embeddingContext = await initLlama({
+        model: `${RNFS.DocumentDirectoryPath}/models/${miniLm.filename}`,
+        n_ctx: 512,
+        embedding: true,
+      });
+      return this.embeddingContext;
+    } catch (e) {
+      console.error('[RagService] Failed to initialize embedding context:', e);
+      return null;
+    }
+  }
 
   /**
    * Helper to extract readable text from various file formats offline.
    */
   async readTextFromFile(filePath: string, providedFileName?: string): Promise<string> {
     try {
-      const nameToUse = providedFileName || filePath;
+      const nameToUse = providedFileName || filePath || '';
       const ext = nameToUse.toLowerCase().split('.').pop() || '';
 
       if (['png', 'jpg', 'jpeg'].includes(ext)) {
@@ -220,12 +246,13 @@ except Exception as e:
 
           // Insert new chunks and compute embeddings
           await database.write(async () => {
+            const embCtx = await this.getEmbeddingContext();
             for (let i = 0; i < chunks.length; i++) {
               const chunk = chunks[i];
               let vector: number[] = [];
-              if (modelStore.context) {
+              if (embCtx) {
                 try {
-                  const embResult = await modelStore.context.embedding(chunk);
+                  const embResult = await embCtx.embedding(chunk);
                   vector = embResult.embedding;
                 } catch (embErr) {
                   console.warn('[RagService] Embedding failed, saving without vector:', embErr);
@@ -276,77 +303,10 @@ except Exception as e:
    * Calls graph_rag.build_graph() via the Python bridge.
    */
   async buildGraph(): Promise<{success: boolean; message: string}> {
-    try {
-      const allChunks = await database.collections
-        .get<DocumentChunk>('document_chunks')
-        .query()
-        .fetch();
-
-      if (allChunks.length === 0) {
-        this.graphBuilt = false;
-        return {success: false, message: 'No chunks to build graph from.'};
-      }
-
-      // Serialize chunks for Python
-      const chunksData = allChunks.map(chunk => {
-        let embedding: number[] = [];
-        try {
-          embedding = JSON.parse(chunk.embeddingVector);
-        } catch (e) {
-          console.warn('[RagService] Failed to parse embedding for graph:', e);
-        }
-        return {
-          id: chunk.id,
-          document: chunk.documentName,
-          index: chunk.chunkIndex,
-          text: chunk.contentText,
-          embedding,
-        };
-      });
-
-      const pythonCode = `
-import graph_rag
-import json
-chunks_json = json.dumps(${JSON.stringify(chunksData)})
-result = graph_rag.build_graph(chunks_json)
-print(result)
-      `.trim();
-
-      const res = await pythonBridgeService.executeDynamicPython(pythonCode);
-
-      if (res.success && res.data) {
-        try {
-          // Robust JSON extraction
-          const dataStr = res.data.trim();
-          const firstBrace = dataStr.indexOf('{');
-          const lastBrace = dataStr.lastIndexOf('}');
-          if (firstBrace !== -1 && lastBrace !== -1 && lastBrace >= firstBrace) {
-            const jsonStr = dataStr.substring(firstBrace, lastBrace + 1);
-            const parsed = JSON.parse(jsonStr);
-            if (parsed.ok) {
-              this.graphBuilt = true;
-              console.log(`[RagService] Graph built: ${parsed.nodes} nodes, ${parsed.edges} edges`);
-              return {
-                success: true,
-                message: `Graph RAG built with ${parsed.nodes} nodes and ${parsed.edges} edges.`,
-              };
-            }
-          }
-        } catch (parseErr) {
-          // Fall through to failure
-        }
-      }
-
-      this.graphBuilt = false;
-      return {success: false, message: 'Graph build returned unexpected result.'};
-    } catch (error) {
-      console.error('[RagService] Graph build failed:', error);
-      this.graphBuilt = false;
-      return {
-        success: false,
-        message: error instanceof Error ? error.message : 'Graph build error',
-      };
-    }
+    // Disabled Graph RAG as requested to simplify the RAG technique and avoid crashes.
+    // The system will now gracefully fall back to flat Cosine Similarity search.
+    this.graphBuilt = false;
+    return {success: false, message: 'Graph RAG disabled. Flat search active.'};
   }
 
   /**
@@ -449,6 +409,20 @@ print(result)
     }
   }
 
+  private cosineSimilarity(vecA: number[], vecB: number[]): number {
+    if (!vecA || !vecB || vecA.length === 0 || vecA.length !== vecB.length) return 0;
+    let dotProduct = 0;
+    let normA = 0;
+    let normB = 0;
+    for (let i = 0; i < vecA.length; i++) {
+      dotProduct += vecA[i] * vecB[i];
+      normA += vecA[i] * vecA[i];
+      normB += vecB[i] * vecB[i];
+    }
+    if (normA === 0 || normB === 0) return 0;
+    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+  }
+
   /**
    * Queries for relevant context. Tries Graph RAG first (multi-hop),
    * then falls back to flat cosine similarity search.
@@ -471,10 +445,21 @@ print(result)
         };
       }
 
-      // 2. Tokenize and clean query words for TF-IDF
+      // 2. Get query embedding
+      const embCtx = await this.getEmbeddingContext();
+      let queryVector: number[] = [];
+      if (embCtx) {
+        try {
+          const embResult = await embCtx.embedding(query);
+          queryVector = embResult.embedding;
+        } catch (e) {
+          console.warn('[RagService] Failed to get query embedding:', e);
+        }
+      }
+
+      // 3. Tokenize and clean query words for TF-IDF fallback
       const queryTokens = query.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
       
-      // 3. Compute Term Frequency - Inverse Document Frequency (TF-IDF) locally
       const df: Record<string, number> = {};
       if (queryTokens.length > 0) {
         for (const token of queryTokens) {
@@ -499,33 +484,47 @@ print(result)
       }
 
       const scoredChunks = allChunks.map(chunk => {
-        let tfidfScore = 0.0;
-        if (queryTokens.length > 0) {
-          const text = chunk.contentText.toLowerCase();
-          const docLength = text.split(/\s+/).length || 1;
+        let simScore = 0.0;
 
-          for (const token of queryTokens) {
-            let count = 0;
-            let pos = text.indexOf(token);
-            while (pos !== -1) {
-              count++;
-              pos = text.indexOf(token, pos + token.length);
-            }
-            const tf = count / docLength;
-            tfidfScore += tf * (idf[token] || 0.0);
+        // Try embedding cosine similarity first
+        if (queryVector.length > 0 && chunk.embeddingVector) {
+          try {
+            const chunkVector = JSON.parse(chunk.embeddingVector);
+            simScore = this.cosineSimilarity(queryVector, chunkVector);
+          } catch (e) {
+            // parsing error, fallback to tfidf
           }
-        } else {
-          // Substring fallback if query is very short
-          const qLower = query.toLowerCase();
-          tfidfScore = chunk.contentText.toLowerCase().includes(qLower) ? 1.0 : 0.0;
+        }
+
+        // Fallback to TF-IDF if embedding failed or not present
+        if (simScore === 0.0) {
+          if (queryTokens.length > 0) {
+            const text = chunk.contentText.toLowerCase();
+            const docLength = text.split(/\s+/).length || 1;
+
+            for (const token of queryTokens) {
+              let count = 0;
+              let pos = text.indexOf(token);
+              while (pos !== -1) {
+                count++;
+                pos = text.indexOf(token, pos + token.length);
+              }
+              const tf = count / docLength;
+              simScore += tf * (idf[token] || 0.0);
+            }
+          } else {
+            const qLower = query.toLowerCase();
+            simScore = chunk.contentText.toLowerCase().includes(qLower) ? 1.0 : 0.0;
+          }
         }
 
         // Apply session boost
         const docName = chunk.documentName;
         const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
-        let finalScore = tfidfScore;
+        let finalScore = simScore;
         if (isCurrentSession) {
-          finalScore += 1.5; // Boost score for documents uploaded in the current session
+           // Lower boost for embeddings (cosine similarity is typically 0-1)
+          finalScore += queryVector.length > 0 ? 0.2 : 1.5; 
         }
 
         return {chunk, score: finalScore};

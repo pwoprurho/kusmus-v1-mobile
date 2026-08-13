@@ -85,8 +85,8 @@ class PalStore {
       // Load pals from database
       await this.loadPalsFromDatabase();
 
-      // Initialize Lookie pal after database is loaded
-      await this.initializeLookiePal();
+      // Initialize Onos pal after database is loaded
+      await this.initializeOnosPal();
       
       // Initialize Web Personalities
       await this.initializeWebPals();
@@ -691,17 +691,17 @@ class PalStore {
   };
 
   /**
-   * Initialize the default "Lookie" VideoPal if it doesn't exist
+   * Initialize the default "Onos" VideoPal if it doesn't exist
    */
-  private async initializeLookiePal(): Promise<void> {
+  private async initializeOnosPal(): Promise<void> {
     try {
-      // Check if Lookie already exists
-      const lookiePal = this.pals.find(
-        p => p.capabilities?.video === true && p.name === 'Lookie',
+      // Check if Onos already exists
+      const onosPal = this.pals.find(
+        p => p.capabilities?.video === true && p.name === 'Onos',
       );
 
-      if (!lookiePal) {
-        console.log('Creating default Lookie pal...');
+      if (!onosPal) {
+        console.log('Creating default Onos pal...');
 
         // Find the default SmolVLM model directly from defaultModels
         // This avoids timing issues with ModelStore initialization
@@ -711,14 +711,14 @@ class PalStore {
           model => model.id === defaultModelId,
         );
 
-        // Create the Lookie pal with all the original properties
+        // Create the Onos pal with all the original properties
         const palData: Omit<Pal, 'id' | 'created_at' | 'updated_at'> = {
           type: 'local',
-          name: 'Lookie',
+          name: 'Onos',
           description:
             'Real-time video analysis assistant that provides concise descriptions of your camera feed.',
           systemPrompt:
-            'You are Lookie, an AI assistant giving real-time, concise descriptions of a video feed. Use few words. If unsure, say so clearly.',
+            'You are Onos, an AI assistant giving real-time, concise descriptions of a video feed. Use few words. If unsure, say so clearly.',
           isSystemPromptChanged: false,
           useAIPrompt: false,
           defaultModel: defaultModel, // Set the default model so users know what to download
@@ -740,10 +740,10 @@ class PalStore {
 
         await this.addPal(palData);
       } else {
-        console.log('Lookie pal already exists, skipping creation');
+        console.log('Onos pal already exists, skipping creation');
       }
     } catch (error) {
-      console.error('Error initializing Lookie pal:', error);
+      console.error('Error initializing Onos pal:', error);
     }
   }
 
@@ -751,6 +751,7 @@ class PalStore {
     try {
       const existingPals = this.pals;
 
+      // 1. Add or update active personas
       for (const persona of KUSMUS_PERSONAS) {
         const existingPal = existingPals.find(p => p.name === persona.name);
         if (!existingPal) {
@@ -777,6 +778,24 @@ class PalStore {
           }
         }
       }
+
+      // 2. Clean up legacy/removed personas from the database
+      // This removes historical figures that were bundled previously but deleted from KUSMUS_PERSONAS
+      const validNames = KUSMUS_PERSONAS.map(p => p.name);
+      validNames.push('Onos'); // Keep the special Onos video pal
+
+      // Find any local pal that is not in our valid list
+      const palsToRemove = this.pals.filter(p => 
+        (p.source === 'local' || !p.source) && 
+        !validNames.includes(p.name) &&
+        !p.is_owned // Assuming user-downloaded/created pals might have is_owned true, but just to be safe
+      );
+
+      for (const pal of palsToRemove) {
+        console.log(`[PalStore] Removing deprecated historical persona from database: ${pal.name}`);
+        await this.deletePal(pal.id);
+      }
+
     } catch (error) {
       console.error('Error initializing Web Pals:', error);
     }

@@ -10,7 +10,7 @@ import {
 import {brainHubStore} from '../store/BrainHubStore';
 import {modelStore} from '../../store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import {rufloOrchestrator, AgentRole} from './RufloOrchestrator';
+import {personaStore} from '../store/PersonaStore';
 
 export interface DispatchResponse {
   route: string;
@@ -56,6 +56,32 @@ class DispatcherService {
         n_gpu_layers: 0, // Dispatcher runs on CPU to save VRAM for Elite 7
       });
 
+      const sessionPath = `${RNFS.DocumentDirectoryPath}/dispatcher_kv_cache.bin`;
+      const sessionExists = await RNFS.exists(sessionPath);
+      
+      if (sessionExists) {
+        console.log('[Dispatcher] Loading KV cache state from disk...');
+        try {
+          await this.context.loadSession(sessionPath);
+        } catch (e) {
+          console.warn('[Dispatcher] Failed to load session, resetting.', e);
+        }
+      } else {
+        console.log('[Dispatcher] Creating initial KV cache state...');
+        // Run a dummy completion to evaluate and cache the system prompt
+        await this.context.completion({
+          prompt: `[INST] ${DISPATCHER_SYSTEM_PROMPT}\n\nUSER INPUT: "`,
+          n_predict: 1,
+          temperature: 0.1
+        });
+        try {
+          await this.context.saveSession(sessionPath);
+          console.log('[Dispatcher] KV cache state saved to disk.');
+        } catch (e) {
+          console.warn('[Dispatcher] Failed to save session.', e);
+        }
+      }
+
       console.log('[Dispatcher] Successfully initialized');
       brainHubStore.setDispatcherStatus('active');
     } catch (error) {
@@ -91,15 +117,16 @@ class DispatcherService {
 
       if (jsonMatch) {
         const response = JSON.parse(jsonMatch[0]) as DispatchResponse;
-        
-        // Hand off to Ruflo Orchestrator if a specialized route is found
-        if (['Brand', 'Finance', 'Technical'].includes(response.route)) {
+        // Hand off to the appropriate Persona
+        const validPersonas = ['rurho', 'onos', 'ogoro', 'oke', 'omo', 'emu', 'ejiro'];
+        if (validPersonas.includes(response.route)) {
           const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
           ReactNativeHapticFeedback.trigger('selection', {
             enableVibrateFallback: true,
             ignoreAndroidSystemSettings: false,
           });
-          await rufloOrchestrator.dispatchTask(response.route as AgentRole, userInput);
+          console.log(`[Dispatcher] Switching active persona to: ${response.route}`);
+          await personaStore.setPersona(response.route);
         }
 
         return response;

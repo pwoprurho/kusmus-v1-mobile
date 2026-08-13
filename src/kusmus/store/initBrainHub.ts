@@ -139,6 +139,12 @@ export async function initializeBrainHubWithPocketPal() {
     'ggerganov/whisper.cpp/ggml-tiny.bin',
   );
 
+  await copyAssetIfAvailable(
+    'all-MiniLM-L6-v2.F16.gguf',
+    'leliuga/all-MiniLM-L6-v2-GGUF',
+    'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf',
+  );
+
   runInAction(() => {
     // 1. Inject Dispatcher
     const dispatcherExists = modelStore.models.find(

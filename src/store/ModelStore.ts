@@ -888,7 +888,7 @@ class ModelStore {
       const oldPath = `${RNFS.DocumentDirectoryPath}/models/hf/${author}/${model.filename}`;
 
       // New path structure includes repository name
-      const newPath = `${RNFS.DocumentDirectoryPath}/models/hf/${author}/${repo}/${model.filename}`;
+      const newPath = `${RNFS.DownloadDirectoryPath}/KusmusModels/hf/${author}/${repo}/${model.filename}`;
 
       // Check if file exists at old path (backwards compatibility)
       // This handles: existing downloads, models after reset, models after app update
@@ -1952,6 +1952,15 @@ class ModelStore {
    * - Local models: calls initContext()
    */
   selectModel = async (model: Model): Promise<void> => {
+    // If the selected model is the Gemma 3 Dispatcher, set the persona to rurho
+    if (model.id === 'bartowski/google_gemma-3-1b-it-GGUF/google_gemma-3-1b-it-Q4_K_M.gguf') {
+      const {personaStore} = require('../kusmus/store/PersonaStore');
+      if (personaStore.activePersonaId !== 'rurho') {
+        console.log('[ModelStore] Auto-switching to Dispatcher persona (rurho) since Gemma 3 was selected.');
+        personaStore.setPersona('rurho');
+      }
+    }
+
     if (model.origin === ModelOrigin.REMOTE) {
       await this.setRemoteModel(model);
     } else {

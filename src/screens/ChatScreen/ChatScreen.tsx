@@ -141,6 +141,54 @@ export const ChatScreen: React.FC = observer(() => {
     }
   }, [chatSessionStore.activeSessionId]);
 
+  // Background KV Cache Prefill (TTFT Optimization)
+  React.useEffect(() => {
+    let cancelled = false;
+    const prefillCache = async () => {
+      const engine = modelStore.engine;
+      if (!engine || modelStore.inferencing) return;
+
+      // Only prefill if the chat is completely empty or just starting, to avoid unnecessary battery drain on established chats
+      if (chatSessionStore.currentSessionMessages.length > 2) return;
+
+      try {
+        const { resolveSystemMessages } = require('../../utils/systemPromptResolver');
+        const systemMessages = await resolveSystemMessages(activePal, l10n);
+        if (!systemMessages || systemMessages.length === 0) return;
+
+        if (cancelled) return;
+
+        const RNFS = require('@dr.pogodin/react-native-fs');
+        const statePath = `${RNFS.DocumentDirectoryPath}/sys_prompt_${activePal?.id}.bin`;
+        const exists = await RNFS.exists(statePath);
+
+        if (!exists) {
+          console.log('[ChatScreen] Triggering background KV cache prefill for system prompt...');
+          // We use max_tokens: 1 (n_predict) to ensure it processes the prompt and stops immediately
+          await engine.completion({
+            messages: systemMessages,
+            n_predict: 1,
+            temperature: 0,
+            save_state_path: statePath,
+          });
+          console.log('[ChatScreen] KV cache prefill complete and state saved.');
+        } else {
+          console.log('[ChatScreen] KV cache state already exists for this persona.');
+        }
+      } catch (err) {
+        console.warn('[ChatScreen] prefill error:', err);
+      }
+    };
+
+    // Small delay to ensure model is fully ready and not blocking the initial UI render
+    const timer = setTimeout(prefillCache, 1500);
+    
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [chatSessionStore.activeSessionId, activePal?.id, modelStore.engine]);
+
   // Show loading bubble only during the thinking phase (inferencing but not streaming)
   const isThinking = modelStore.inferencing && !modelStore.isStreaming;
 

@@ -89,7 +89,7 @@ android {
 
     namespace "org.kusmus"
     aaptOptions {
-        noCompress "gguf"
+        noCompress "gguf", "bin"
         ignoreAssetsPattern "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
     packagingOptions {

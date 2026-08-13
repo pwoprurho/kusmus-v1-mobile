@@ -266,7 +266,7 @@ export const BrainHubScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const budget = brainHubStore.storageBudget;
   const navigation = useNavigation();
-  const [activeTab, setActiveTab] = useState<'conversational' | 'tutor' | 'analyst' | 'vision'>('conversational');
+  const [activeTab, setActiveTab] = useState<'conversational' | 'tutor' | 'analyst' | 'vision' | 'graphics' | 'dispatcher'>('conversational');
 
   const filteredSlots = brainHubStore.modelSlots.filter(
     slot => slot.model.kusmusMeta.kusmusRole === activeTab
@@ -331,35 +331,51 @@ export const BrainHubScreen: React.FC = observer(() => {
         </GlassmorphicCard>
 
         {/* Specialization Tabs */}
-        <View style={styles.tabsContainer}>
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'conversational' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('conversational')}
-          >
-            <Text style={[styles.tabText, activeTab === 'conversational' && styles.tabTextActive]}>CHAT 💬</Text>
-          </TouchableOpacity>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom: 16}}>
+          <View style={[styles.tabsContainer, {marginBottom: 0, paddingHorizontal: 4}]}>
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'conversational' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('conversational')}
+            >
+              <Text style={[styles.tabText, activeTab === 'conversational' && styles.tabTextActive]}>CHAT 💬</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'tutor' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('tutor')}
-          >
-            <Text style={[styles.tabText, activeTab === 'tutor' && styles.tabTextActive]}>TUTOR 🎓</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'tutor' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('tutor')}
+            >
+              <Text style={[styles.tabText, activeTab === 'tutor' && styles.tabTextActive]}>TUTOR 🎓</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'analyst' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('analyst')}
-          >
-            <Text style={[styles.tabText, activeTab === 'analyst' && styles.tabTextActive]}>ANALYST 📊</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'analyst' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('analyst')}
+            >
+              <Text style={[styles.tabText, activeTab === 'analyst' && styles.tabTextActive]}>ANALYST 📊</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'vision' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('vision')}
-          >
-            <Text style={[styles.tabText, activeTab === 'vision' && styles.tabTextActive]}>VISION 👁️</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'vision' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('vision')}
+            >
+              <Text style={[styles.tabText, activeTab === 'vision' && styles.tabTextActive]}>VISION 👁️</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'graphics' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('graphics')}
+            >
+              <Text style={[styles.tabText, activeTab === 'graphics' && styles.tabTextActive]}>GRAPHICS 🐢</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'dispatcher' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('dispatcher')}
+            >
+              <Text style={[styles.tabText, activeTab === 'dispatcher' && styles.tabTextActive]}>ROUTER 🤖</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
 
         {/* Model Cards */}
         {filteredSlots.length > 0 ? (
