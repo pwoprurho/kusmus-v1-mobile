@@ -33,8 +33,9 @@ export default class Message extends Model {
         author,
         createdAt: this.createdAt,
         metadata,
-        // Extract imageUris from metadata if present
+        // Extract imageUris and documentUris from metadata if present
         imageUris: metadata.imageUris,
+        documentUris: metadata.documentUris,
       } as MessageType.Text;
     }
 

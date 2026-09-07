@@ -17,15 +17,16 @@ export interface SearchProviderMeta {
   selectable: boolean;
 }
 
-/** Parallel ships gated (not selectable) until its free-tier/PAYG terms are confirmed. */
+/** Only DuckDuckGo is enabled — no API key required, fully sovereign. */
 export const SEARCH_PROVIDERS: SearchProviderMeta[] = [
-  {id: 'tavily', label: 'Tavily', selectable: true},
-  {id: 'brave', label: 'Brave', selectable: true},
-  {id: 'exa', label: 'Exa', selectable: true},
+  {id: 'duckduckgo', label: 'DuckDuckGo', selectable: true},
+  {id: 'tavily', label: 'Tavily', selectable: false},
+  {id: 'brave', label: 'Brave', selectable: false},
+  {id: 'exa', label: 'Exa', selectable: false},
   {id: 'parallel', label: 'Parallel', selectable: false},
 ];
 
-const DEFAULT_PROVIDER: SearchProviderId = 'brave';
+const DEFAULT_PROVIDER: SearchProviderId = 'duckduckgo';
 const DEFAULT_RESULT_COUNT = 5;
 const MIN_RESULT_COUNT = 1;
 const MAX_RESULT_COUNT = 8;
@@ -103,6 +104,7 @@ class SearchProviderStore {
   }
 
   get isProviderConfigured(): boolean {
+    if (this.activeProviderId === 'duckduckgo') return true;
     return this.hasKey(this.activeProviderId);
   }
 

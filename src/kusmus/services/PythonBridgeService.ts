@@ -38,6 +38,23 @@ class PythonBridgeService {
     // Force local native execution only
     if (NativePythonModule && NativePythonModule.runPythonCode) {
       try {
+        // Basic static analysis to prevent the most dangerous operations
+        const dangerousPatterns = [
+          'os.system', 'os.popen', 'subprocess', 'pty.spawn', 
+          'shutil.rmtree', 'os.remove', 'os.unlink', 'os.rename'
+        ];
+        
+        for (const pattern of dangerousPatterns) {
+          if (code.includes(pattern)) {
+            console.warn(`[PythonBridge] Execution blocked. Code contains dangerous pattern: ${pattern}`);
+            return {
+              success: false,
+              skill_id: 'dynamic_code',
+              error: `Security exception: usage of '${pattern}' is blocked by the KUSMUS sandbox.`,
+            };
+          }
+        }
+
         console.log('[PythonBridge] Running dynamic code locally via Chaquopy/Apple Support...');
 
         // Wrap user script to pre-configure matplotlib Agg backend, suppress warnings, and capture active plots
@@ -151,9 +168,9 @@ except Exception as e:
 import sys
 # Return list of standard builtins and pip modules configured in build.gradle
 common_modules = [
-    'sys', 'os', 'math', 'time', 'json', 're', 'urllib  ',
+    'sys', 'os', 'math', 'time', 'json', 're', 'urllib',
     'numpy', 'matplotlib', 'Pillow', 'scipy', 'pandas', 'tabulate', 'networkx',
-    'requests', 'beautifulsoup4', 'duckduckgo_search', 'googlesearch', 'pdfplumber', 
+    'requests', 'beautifulsoup4', 'duckduckgo_search', 'markitdown', 'pdfplumber', 
     'reportlab', 'openpyxl', 'docx', 'xlrd', 'pptx', 'chardet', 'markdown'
 ]
 available = []

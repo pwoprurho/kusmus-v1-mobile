@@ -1,4 +1,5 @@
 import {applyTemplate, Templates} from 'chat-formatter';
+import {uiStore} from '../store';
 import {JinjaFormattedChatResult, LlamaContext} from 'llama.rn';
 import {CompletionParams} from './completionTypes';
 import {defaultCompletionParams} from './completionSettingsVersions';
@@ -20,7 +21,7 @@ export function convertToChatMessages(
   messages: MessageType.Any[],
   isMultimodalEnabled: boolean = true,
 ): ChatMessage[] {
-  return messages
+  const mappedMessages = messages
     .filter(message => {
       // Filter out non-text messages
       if (message.type !== 'text') return false;
@@ -32,7 +33,7 @@ export function convertToChatMessages(
     .map(message => {
       const textMessage = message as MessageType.Text;
       const role: 'assistant' | 'user' =
-        message.author.id === assistant.id ? 'assistant' : 'user';
+        (message.author.id === assistant.id || message.author.id === 'system') ? 'assistant' : 'user';
 
       // Ensure text is a non-null string
       const messageText = textMessage.text || '';
@@ -98,6 +99,34 @@ export function convertToChatMessages(
       }
     })
     .reverse();
+
+  // Merge consecutive messages with the same role to satisfy strict chat templates
+  const mergedMessages: ChatMessage[] = [];
+  for (const msg of mappedMessages) {
+    const last = mergedMessages[mergedMessages.length - 1];
+    if (last && last.role === msg.role) {
+      if (typeof last.content === 'string' && typeof msg.content === 'string') {
+        last.content += '\\n\\n' + msg.content;
+      } else {
+        const lastArr = Array.isArray(last.content)
+          ? last.content
+          : [{type: 'text' as const, text: last.content}];
+        const msgArr = Array.isArray(msg.content)
+          ? msg.content
+          : [{type: 'text' as const, text: msg.content}];
+        last.content = [...lastArr, ...msgArr];
+      }
+      const anyMsg = msg as any;
+      const anyLast = last as any;
+      if (anyMsg.reasoning_content) {
+        anyLast.reasoning_content = (anyLast.reasoning_content ? anyLast.reasoning_content + '\\n\\n' : '') + anyMsg.reasoning_content;
+      }
+    } else {
+      mergedMessages.push({...msg});
+    }
+  }
+
+  return mergedMessages;
 }
 
 /**
@@ -123,13 +152,47 @@ export async function applyChatTemplate(
     'tokenizer.chat_template'
   ];
 
+  // Merge consecutive messages with the same role again, because useChatSession 
+  // might have manually appended a 'user' message at the end.
+  const mergedMessages: ChatMessage[] = [];
+  for (const msg of messages) {
+    // Treat 'system' messages as 'user' messages to avoid Jinja template crashes 
+    // in strict alternating models (like Gemma-IT and Llama-3).
+    const effectiveRole = msg.role === 'system' ? 'user' : msg.role;
+
+    const last = mergedMessages[mergedMessages.length - 1];
+    if (last && last.role === effectiveRole) {
+      if (typeof last.content === 'string' && typeof msg.content === 'string') {
+        last.content += '\\n\\n' + msg.content;
+      } else {
+        const lastArr = Array.isArray(last.content)
+          ? last.content
+          : [{type: 'text' as const, text: last.content}];
+        const msgArr = Array.isArray(msg.content)
+          ? msg.content
+          : [{type: 'text' as const, text: msg.content}];
+        last.content = [...lastArr, ...msgArr];
+      }
+      const anyMsg = msg as any;
+      const anyLast = last as any;
+      if (anyMsg.reasoning_content) {
+        anyLast.reasoning_content = (anyLast.reasoning_content ? anyLast.reasoning_content + '\\n\\n' : '') + anyMsg.reasoning_content;
+      }
+    } else {
+      // deep clone to avoid mutating the original message array
+      const cloned = JSON.parse(JSON.stringify(msg));
+      cloned.role = effectiveRole;
+      mergedMessages.push(cloned);
+    }
+  }
+
   let formattedChat: string | JinjaFormattedChatResult | undefined;
 
   try {
     // Model's custom chat template. This uses chat-formatter, which is based on Nunjucks (as opposed to Jinja2).
     if (modelChatTemplate?.chatTemplate) {
       // Convert multimodal messages to text-only for chat-formatter compatibility
-      const textOnlyMessages = messages.map(msg => ({
+      const textOnlyMessages = mergedMessages.map(msg => ({
         ...msg,
         content: Array.isArray(msg.content)
           ? msg.content.find(part => part.type === 'text')?.text || ''
@@ -141,12 +204,12 @@ export async function applyChatTemplate(
       }) as string;
     } else if (contextChatTemplate) {
       // Context's model-specific chat template. This uses llama.cpp's getFormattedChat.
-      formattedChat = await context?.getFormattedChat(messages);
+      formattedChat = await context?.getFormattedChat(mergedMessages);
     }
 
     if (!formattedChat) {
       // Default chat template - convert multimodal messages to text-only for chat-formatter compatibility
-      const textOnlyMessages = messages.map(msg => ({
+      const textOnlyMessages = mergedMessages.map(msg => ({
         ...msg,
         content: Array.isArray(msg.content)
           ? msg.content.find(part => part.type === 'text')?.text || ''
@@ -158,7 +221,8 @@ export async function applyChatTemplate(
       }) as string;
     }
   } catch (error) {
-    console.error('Error applying chat template:', error); // TODO: handle error
+    console.error('Error applying chat template:', error);
+    uiStore.showError('Failed to apply chat template. The template syntax might be invalid.');
   }
 
   return formattedChat || ' ';

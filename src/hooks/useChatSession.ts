@@ -21,6 +21,7 @@ import {createMultimodalWarning} from '../utils/errors';
 import {resolveSystemMessages} from '../utils/systemPromptResolver';
 import {convertToChatMessages, removeThinkingParts} from '../utils/chat';
 import {activateKeepAwake, deactivateKeepAwake} from '../utils/keepAwake';
+import {getDynamicContext} from '../utils/contextInjector';
 import {
   toApiCompletionParams,
   CompletionParams,
@@ -58,12 +59,20 @@ const prepareCompletion = async ({
   // Create user message content - use array format only for multimodal, string for text-only
   let userMessageContent: any;
 
+  // 1. Generate the dynamic context (Time, Date, Location)
+  const dynamicContext = await getDynamicContext({
+    includeLocation: uiStore.enableLocationContext,
+  });
+
+  // 2. Prepend the dynamic context to the message text
+  const contextualizedText = `${dynamicContext}\n\n${message.text}`;
+
   if (hasImages && isMultimodalEnabled) {
     // Multimodal: use array format with text and images
     userMessageContent = [
       {
         type: 'text',
-        text: message.text,
+        text: contextualizedText,
       },
       ...imageUris.map(path => ({
         type: 'image_url',
@@ -72,7 +81,7 @@ const prepareCompletion = async ({
     ];
   } else {
     // Text-only: use simple string format
-    userMessageContent = message.text;
+    userMessageContent = contextualizedText;
 
     // Show warning if user tried to send images but multimodal is not enabled
     if (hasImages && !isMultimodalEnabled) {
@@ -237,7 +246,7 @@ export const useChatSession = (
 
   const handleSendPress = async (message: MessageType.PartialText) => {
     // Prevent sending new messages while the AI is busy generating
-    if (chatSessionStore.isGenerating || modelStore.isInferencing) {
+    if (chatSessionStore.isGenerating || modelStore.inferencing) {
       const {Platform, ToastAndroid} = require('react-native');
       if (Platform.OS === 'android') {
         ToastAndroid.show('⏳ AI is still writing. Please wait.', ToastAndroid.SHORT);
@@ -362,6 +371,10 @@ Available offline commands:
     // IMMEDIATELY save the user message to prevent silent failure and data loss
     await addMessage(textMessage);
 
+    // IMMEDIATELY trigger the loading/generating states to prevent UI lag while running classification, model loading, and RAG in the background
+    modelStore.setInferencing(true);
+    chatSessionStore.setIsGenerating(true);
+
     // Ingest uploaded documents into RAG
     if (documentUris && documentUris.length > 0 && chatSessionStore.activeSessionId) {
       const {Platform, ToastAndroid} = require('react-native');
@@ -469,24 +482,22 @@ Available offline commands:
 
     const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
 
-    // Query Graph RAG database to find relevant context (Restricted to AgentKusmus Dispatcher)
+    // Query Graph RAG database to find relevant context
     let enrichedText = message.text;
-    if (personaStore.activePersona?.id === 'kusmus') {
-      try {
-        const {ragService} = require('../kusmus/services/RagService');
-        const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
-        if (ragRes.success && ragRes.context) {
-          // Prevent native llama.rn OOM crashes by capping context length
-          const safeContext = ragRes.context.length > 2500 
-              ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
-              : ragRes.context;
-          
-          enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[User Message]\n${message.text}`;
-          console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
-        }
-      } catch (ragErr) {
-        console.warn('[useChatSession] Graph RAG query skipped or failed:', ragErr);
+    try {
+      const {ragService} = require('../kusmus/services/RagService');
+      const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
+      if (ragRes.success && ragRes.context) {
+        // Prevent native llama.rn OOM crashes by capping context length
+        const safeContext = ragRes.context.length > 2500 
+            ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
+            : ragRes.context;
+        
+        enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[Instructions]\nPlease answer the user's message using the context provided above. YOU MUST cite the exact source document name (e.g., "[Source: filename.pdf]") for any claims you make based on the context.\n\n[User Message]\n${message.text}`;
+        console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
       }
+    } catch (ragErr) {
+      console.warn('[useChatSession] Context query failed:', ragErr);
     }
 
     // Get the current session messages
@@ -515,36 +526,12 @@ Available offline commands:
         ? palStore.pals.find(p => p.id === activeSession.activePalId)
         : null;
 
-      // ─── TWO-STEP INTENT CLASSIFICATION ───
-      let needsPython = false;
-      // Only do this if persona supports Python execution
-      if (engine && ['agentkusmus', 'rurho'].includes(personaStore.activePersonaId)) {
-        try {
-          const classifierPrompt = "Does the following user message require Python programming (e.g. graphing, math, data science, file generation, web scraping, downloading, API calls)? Reply ONLY with 'YES' or 'NO'.\nUser message: " + message.text;
-          const intentParams: any = {
-            messages: [{role: 'user', content: classifierPrompt}],
-            n_predict: 5,
-            temperature: 0.1,
-          };
-          const cleanIntentParams = toApiCompletionParams(intentParams);
-          const intentPromise = engine.completion(cleanIntentParams, () => {});
-          
-          if (modelStore.context) {
-            modelStore.registerCompletionPromise(intentPromise);
-          }
-          const intentRes = await intentPromise;
-          modelStore.clearCompletionPromise();
-          
-          if (intentRes.text.toUpperCase().includes('YES') || intentRes.text.toUpperCase().includes('YE')) {
-            needsPython = true;
-            console.log('[Intent Classifier] Result: YES. Injecting Python instructions.');
-          } else {
-            console.log('[Intent Classifier] Result: NO.');
-          }
-        } catch (e) {
-          console.warn('[Intent Classifier] Failed:', e);
-        }
-      }
+      // ─── INSTANT INTENT HEURISTIC (HALVES TTFT) ───
+      // Instead of running a blocking 5-second completion() to classify intent,
+      // we just inject Python tools immediately if the active persona supports them.
+      // This completely removes the double-inference lag for every user message.
+      const activePersonaId = pal?.name?.toLowerCase() || personaStore.activePersonaId;
+      const needsPython = engine && ['agentkusmus', 'rurho', 'emu'].includes(activePersonaId);
 
       const systemMessages = resolveSystemMessages({
         pal,
@@ -695,7 +682,7 @@ Available offline commands:
           }
 
           const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
-          const isPythonAction = result.text.includes('[RUN_PYTHON]') || result.text.includes('<python>');
+          const isPythonAction = result.text.includes('```python');
           const activeModel = modelStore.activeModel;
           if (isPythonAction && activeModel) {
             console.log('[SkillInterceptor] Releasing LLM context before tool execution to prevent OOM...');
@@ -712,6 +699,7 @@ Available offline commands:
           if (isPythonAction && activeModel) {
             console.log('[SkillInterceptor] Reloading LLM context after tool execution...');
             await modelStore.selectModel(activeModel);
+            engine = modelStore.engine;
 
             // Trigger success/error feedback depending on the execution outcome
             const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
@@ -785,7 +773,11 @@ Available offline commands:
           }
 
           if (interception.hasAction) {
-            const toolOutputStr = `[SYSTEM TOOL RESULT] Executed '${interception.skillName}'. Result:\n${JSON.stringify(interception.result, null, 2)}`;
+            const displayResult = { ...interception.result };
+            if (displayResult.plotBase64) {
+              displayResult.plotBase64 = "[BASE64_IMAGE_DATA_OMITTED_FOR_DISPLAY]";
+            }
+            const toolOutputStr = `[SYSTEM TOOL RESULT] Executed '${interception.skillName}'. \nResult:\n${JSON.stringify(displayResult, null, 2)}`;
             
             const toolResultMessage: MessageType.Text = {
               author: user,

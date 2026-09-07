@@ -4,6 +4,7 @@ import {database, DocumentChunk} from '../../database';
 import {modelStore} from '../../store';
 import {Q} from '@nozbe/watermelondb';
 import {pythonBridgeService} from './PythonBridgeService';
+import type {LlamaContext} from 'llama.rn';
 
 export interface RagContextResult {
   success: boolean;
@@ -12,14 +13,31 @@ export interface RagContextResult {
   message: string;
 }
 
-function chunkText(text: string, chunkSize = 500, overlap = 100): string[] {
+function chunkText(text: string, maxChunkSize = 500, overlap = 100): string[] {
+  // A simple but stable word-boundary aware chunker
+  const words = text.split(/\s+/);
   const chunks: string[] = [];
-  let i = 0;
-  while (i < text.length) {
-    chunks.push(text.slice(i, i + chunkSize));
-    i += chunkSize - overlap;
-    if (chunkSize - overlap <= 0) break; // Prevent infinite loop
+  let currentChunk: string[] = [];
+  let currentLength = 0;
+  
+  // Calculate overlap words (assuming ~5 characters per word on average)
+  const overlapWords = Math.max(1, Math.floor(overlap / 5));
+  
+  for (const word of words) {
+    if (currentLength + word.length + 1 > maxChunkSize && currentChunk.length > 0) {
+      chunks.push(currentChunk.join(' '));
+      // Start new chunk keeping the last N words for overlap
+      currentChunk = currentChunk.slice(-overlapWords);
+      currentLength = currentChunk.join(' ').length;
+    }
+    currentChunk.push(word);
+    currentLength += word.length + 1;
   }
+  
+  if (currentChunk.length > 0) {
+    chunks.push(currentChunk.join(' '));
+  }
+  
   return chunks;
 }
 
@@ -51,12 +69,16 @@ class RagService {
   /** Whether the graph has been built for the current set of chunks. */
   private graphBuilt = false;
   
-  private embeddingContext: any = null;
+  private embeddingContext: LlamaContext | null = null;
 
   async getEmbeddingContext() {
     if (this.embeddingContext) return this.embeddingContext;
-    const miniLmId = 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf';
-    const miniLm = modelStore.models.find((m: any) => m.id === miniLmId);
+    const miniLm = modelStore.models.find(
+      (m: any) =>
+        m.id === 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf' ||
+        m.id === 'nomic-ai/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf' ||
+        m.kusmusMeta?.kusmusRole === 'embedding',
+    );
     
     if (!miniLm || !miniLm.isDownloaded) {
       console.warn('[RagService] all-MiniLM-L6-v2 embedding model not available/downloaded.');
@@ -65,15 +87,34 @@ class RagService {
     
     try {
       const {initLlama} = require('llama.rn');
+      const {getCpuCoreCount} = require('../../utils/deviceCapabilities');
+      const cores = await getCpuCoreCount();
+      const recommendedThreads = cores <= 4 ? cores : Math.floor(cores * 0.8);
+      const modelPath = await modelStore.getModelFullPath(miniLm);
       this.embeddingContext = await initLlama({
-        model: `${RNFS.DocumentDirectoryPath}/models/${miniLm.filename}`,
+        model: modelPath,
         n_ctx: 512,
         embedding: true,
+        n_threads: recommendedThreads,
       });
       return this.embeddingContext;
     } catch (e) {
       console.error('[RagService] Failed to initialize embedding context:', e);
       return null;
+    }
+  }
+
+  /**
+   * Release the embedding context to free up memory when no longer needed.
+   */
+  async releaseEmbeddingContext(): Promise<void> {
+    if (this.embeddingContext) {
+      try {
+        await this.embeddingContext.release();
+      } catch (e) {
+        console.warn('[RagService] Failed to release embedding context:', e);
+      }
+      this.embeddingContext = null;
     }
   }
 
@@ -90,111 +131,127 @@ class RagService {
         return ocrRes.success ? ocrRes.text : '';
       }
 
-      const usePython = ['pdf', 'docx', 'pptx'].includes(ext);
+      const usePython = ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls'].includes(ext);
 
       let localPath = filePath;
       let isTempFile = false;
-      if (filePath.startsWith('content://') || filePath.startsWith('file://')) {
+      if (usePython || filePath.startsWith('content://') || filePath.startsWith('file://')) {
         const destPath = `${RNFS.CachesDirectoryPath}/temp_extract_${Date.now()}.${ext}`;
-        await RNFS.copyFile(filePath, destPath);
+        const srcPath = filePath.startsWith('file://') ? filePath.substring(7) : filePath;
+        await RNFS.copyFile(srcPath, destPath);
         localPath = destPath;
         isTempFile = true;
       }
 
       if (usePython) {
         const pythonCode = `
-import os
-import pandas as pd
+import os, sys
+
 path = r"${localPath}"
-ext = os.path.splitext(path)[1].lower()
+ext = "${ext}".lower()
+text = ""
+
 try:
-    if ext == '.pdf':
+    if ext == 'pdf':
         try:
             import pdfplumber
-            text_parts = []
             with pdfplumber.open(path) as pdf:
-                for page_num, page in enumerate(pdf.pages):
-                    page_text = page.extract_text() or ""
-                    tables = page.extract_tables()
-                    if tables:
-                        table_mds = []
-                        for t in tables:
-                            try:
-                                cleaned_t = [[cell if cell is not None else "" for cell in row] for row in t]
-                                if len(cleaned_t) > 0:
-                                    df = pd.DataFrame(cleaned_t[1:], columns=cleaned_t[0] if cleaned_t[0] else None)
-                                    table_mds.append(df.to_markdown(index=False))
-                            except Exception:
-                                pass
-                        if table_mds:
-                            page_text += "\\n\\n### Tables on Page " + str(page_num+1) + "\\n" + "\\n\\n".join(table_mds)
-                    text_parts.append(page_text)
-            text = "\\n\\n".join(text_parts)
-        except Exception as e:
-            import pypdf
-            reader = pypdf.PdfReader(path)
-            text = "\\n".join([page.extract_text() or "" for page in reader.pages])
-    elif ext == '.docx':
-        import docx
-        doc = docx.Document(path)
-        text = "\\n".join([p.text for p in doc.paragraphs])
-    elif ext == '.pptx':
-        import pptx
-        prs = pptx.Presentation(path)
-        slides_text = []
-        for i, slide in enumerate(prs.slides):
-            slide_parts = [f"--- Slide {i+1} ---"]
-            if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
-                notes = slide.notes_slide.notes_text_frame.text
-                if notes.strip():
-                    slide_parts.append(f"Notes: {notes}")
-            for shape in slide.shapes:
-                if hasattr(shape, "text") and shape.text.strip():
-                    slide_parts.append(shape.text)
-                if shape.has_table:
-                    table_data = []
-                    for row in shape.table.rows:
-                        row_data = [cell.text for cell in row.cells]
-                        table_data.append(row_data)
-                    if len(table_data) > 0:
-                        try:
-                            df = pd.DataFrame(table_data[1:], columns=table_data[0] if table_data[0] else None)
-                            slide_parts.append(df.to_markdown(index=False))
-                        except Exception:
-                            pass
-            slides_text.append("\\n".join(slide_parts))
-        text = "\\n\\n".join(slides_text)
+                pages = [p.extract_text() or '' for p in pdf.pages]
+                text = "\\n\\n".join([p for p in pages if p.strip()])
+        except Exception as pe:
+            try:
+                import pypdf
+                reader = pypdf.PdfReader(path)
+                pages = [page.extract_text() or '' for page in reader.pages]
+                text = "\\n\\n".join([p for p in pages if p.strip()])
+            except Exception as pe2:
+                raise Exception(f"PDF extraction error: {pe} / {pe2}")
+
+    elif ext in ['docx', 'doc']:
+        try:
+            import docx
+            doc = docx.Document(path)
+            paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
+            text = "\\n".join(paragraphs)
+        except Exception as de:
+            raise Exception(f"DOCX extraction error: {de}")
+
+    elif ext in ['pptx', 'ppt']:
+        try:
+            import pptx
+            prs = pptx.Presentation(path)
+            runs = []
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if shape.has_text_frame:
+                        for paragraph in shape.text_frame.paragraphs:
+                            if paragraph.text.strip():
+                                runs.append(paragraph.text.strip())
+            text = "\\n".join(runs)
+        except Exception as pte:
+            raise Exception(f"PPTX extraction error: {pte}")
+
+    elif ext in ['xlsx', 'xls']:
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(path, data_only=True)
+            rows = []
+            for sheet in wb.sheetnames:
+                ws = wb[sheet]
+                for r in ws.iter_rows(values_only=True):
+                    vals = [str(c) for c in r if c is not None]
+                    if vals:
+                        rows.append(", ".join(vals))
+            text = "\\n".join(rows)
+        except Exception:
+            try:
+                import xlrd
+                wb = xlrd.open_workbook(path)
+                rows = []
+                for s in wb.sheets():
+                    for row_idx in range(s.nrows):
+                        vals = [str(s.cell_value(row_idx, col_idx)) for col_idx in range(s.ncols)]
+                        if any(vals):
+                            rows.append(", ".join(vals))
+                text = "\\n".join(rows)
+            except Exception as xe:
+                raise Exception(f"Excel extraction error: {xe}")
     else:
-        text = ""
+        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+            text = f.read()
+
     print(text)
 except Exception as e:
     print(f"Error: {str(e)}")
         `.trim();
 
         console.log(`[RagService] Extracting text from ${ext} file using Python bridge...`);
-        const res = await pythonBridgeService.executeDynamicPython(pythonCode);
-        if (res.success && res.data) {
-          let output = '';
-          if (typeof res.data === 'string') {
-            output = res.data;
-          } else if (res.data && typeof res.data === 'object') {
-            output = res.data.output || res.data.result || '';
+        try {
+          const res = await pythonBridgeService.executeDynamicPython(pythonCode);
+          if (res.success && res.data) {
+            let output = '';
+            if (typeof res.data === 'string') {
+              output = res.data;
+            } else if (res.data && typeof res.data === 'object') {
+              output = res.data.output || res.data.result || '';
+            }
+            
+            // Strip diagnostic tags
+            output = output.replace(/\[PLOT_[^\]]+\][^\n]*\n?/g, '');
+            
+            if (output && !output.startsWith('Error:')) {
+              return output.trim();
+            } else {
+              console.warn(`[RagService] Python extraction failed or returned error for ${filePath}: ${output}`);
+              return ''; // Do not fallback to raw binary read
+            }
           }
-          
-          // Strip diagnostic tags
-          output = output.replace(/\[PLOT_[^\]]+\][^\n]*\n?/g, '');
-          
-          if (output && !output.startsWith('Error:')) {
-            return output.trim();
-          } else {
-            console.warn(`[RagService] Python extraction failed or returned error for ${filePath}: ${output}`);
-            return ''; // Do not fallback to raw binary read
+        } finally {
+          if (isTempFile) {
+            try {
+              await RNFS.unlink(localPath);
+            } catch (e) {}
           }
-        }
-        if (isTempFile) {
-          try {
-            await RNFS.unlink(localPath);
-          } catch (e) {}
         }
       }
 
@@ -210,7 +267,13 @@ except Exception as e:
    * Ingests files and stores their chunk embeddings in the WatermelonDB database.
    * Scopes documents to a sessionId using 'sessionId:fileName' if provided.
    */
-  async ingestFiles(files: Array<{name: string, path: string}>, sessionId?: string): Promise<{success: boolean; message: string; count: number}> {
+  async ingestFiles(
+    files: Array<{name: string, path: string}>,
+    sessionId?: string,
+    onProgress?: (msg: string) => void,
+    chunkSize = 500,
+    overlap = 100
+  ): Promise<{success: boolean; message: string; count: number}> {
     try {
       let totalChunks = 0;
       let failedFilesCount = 0;
@@ -221,6 +284,7 @@ except Exception as e:
         const dbDocumentName = sessionId ? `${sessionId}:${fileName}` : fileName;
 
         try {
+          onProgress?.(`Reading text from ${fileName}...`);
           const text = await this.readTextFromFile(filePath, fileName);
           if (!text.trim()) {
             console.warn(`[RagService] Empty content or failed read for: ${fileName}`);
@@ -228,9 +292,11 @@ except Exception as e:
             continue;
           }
 
-          const chunks = chunkText(text);
+          onProgress?.(`Chunking ${fileName}...`);
+          const chunks = chunkText(text, chunkSize, overlap);
 
           // Delete existing chunks for this document name in this scope
+          onProgress?.(`Cleaning old chunks for ${fileName}...`);
           const existingChunks = await database.collections
             .get<DocumentChunk>('document_chunks')
             .query(Q.where('document_name', dbDocumentName))
@@ -244,26 +310,33 @@ except Exception as e:
             });
           }
 
-          // Insert new chunks and compute embeddings
-          await database.write(async () => {
-            const embCtx = await this.getEmbeddingContext();
-            for (let i = 0; i < chunks.length; i++) {
-              const chunk = chunks[i];
-              let vector: number[] = [];
-              if (embCtx) {
-                try {
-                  const embResult = await embCtx.embedding(chunk);
-                  vector = embResult.embedding;
-                } catch (embErr) {
-                  console.warn('[RagService] Embedding failed, saving without vector:', embErr);
-                }
+          // Compute embeddings BEFORE opening the write transaction
+          onProgress?.(`Generating embeddings for ${fileName} (${chunks.length} chunks)...`);
+          const embCtx = await this.getEmbeddingContext();
+          const chunkData = [];
+          for (let i = 0; i < chunks.length; i++) {
+            const chunk = chunks[i];
+            let vector: number[] = [];
+            if (embCtx) {
+              try {
+                const embResult = await embCtx.embedding(chunk);
+                vector = embResult.embedding;
+              } catch (embErr) {
+                console.warn('[RagService] Embedding failed, saving without vector:', embErr);
               }
+            }
+            chunkData.push({ chunk, vector, index: i });
+          }
 
+          // Insert new chunks
+          onProgress?.(`Saving ${chunks.length} chunks to database for ${fileName}...`);
+          await database.write(async () => {
+            for (const { chunk, vector, index } of chunkData) {
               await database.collections
                 .get<DocumentChunk>('document_chunks')
                 .create((record: DocumentChunk) => {
                   record.documentName = dbDocumentName;
-                  record.chunkIndex = i;
+                  record.chunkIndex = index;
                   record.contentText = chunk;
                   record.embeddingVector = JSON.stringify(vector);
                   record.createdAt = Date.now();
@@ -279,6 +352,7 @@ except Exception as e:
 
       // Auto-build the graph after ingestion if we processed any chunks
       if (totalChunks > 0) {
+        onProgress?.(`Building Knowledge Graph...`);
         await this.buildGraph();
       }
 
@@ -430,10 +504,16 @@ print(result)
    */
   async queryContext(query: string, topK = 5, sessionId?: string): Promise<RagContextResult> {
     try {
-      // 1. Fetch all chunks from WatermelonDB
+      // 1. Fetch chunks from WatermelonDB
+      // Optimize: Only fetch chunks for the current session to avoid full DB scans
+      const conditions: any[] = [];
+      if (sessionId) {
+        conditions.push(Q.where('document_name', Q.like(`${Q.sanitizeLikeString(sessionId)}:%`)));
+      }
+      
       const allChunks = await database.collections
         .get<DocumentChunk>('document_chunks')
-        .query()
+        .query(...conditions)
         .fetch();
 
       if (allChunks.length === 0) {
@@ -518,36 +598,57 @@ print(result)
           }
         }
 
-        // Apply session boost
+        // Apply session boost only if the chunk has some baseline relevance
         const docName = chunk.documentName;
         const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
         let finalScore = simScore;
-        if (isCurrentSession) {
+        
+        // Threshold for baseline relevance (0.1 for embeddings, 0.0 for TF-IDF)
+        const threshold = queryVector.length > 0 ? 0.1 : 0.0;
+        
+        if (isCurrentSession && simScore > threshold) {
            // Lower boost for embeddings (cosine similarity is typically 0-1)
           finalScore += queryVector.length > 0 ? 0.2 : 1.5; 
         }
 
-        return {chunk, score: finalScore};
+        return {chunk, score: finalScore, rawScore: simScore};
       });
 
-      // 4. Hybrid memory partitioning: Prioritize short-term (current session) and long-term (cross-session)
-      let sessionChunks: typeof scoredChunks = [];
-      let globalChunks: typeof scoredChunks = [];
+      // Filter out completely irrelevant chunks (below threshold)
+      const threshold = queryVector.length > 0 ? 0.1 : 0.0;
+      const relevantChunks = scoredChunks.filter(c => c.rawScore > threshold);
 
-      if (sessionId) {
-        sessionChunks = scoredChunks.filter(c => c.chunk.documentName.startsWith(sessionId + ':'));
-        globalChunks = scoredChunks.filter(c => !c.chunk.documentName.startsWith(sessionId + ':'));
-      } else {
-        globalChunks = scoredChunks;
+      // 4. Sort and select top chunks
+      relevantChunks.sort((a, b) => b.score - a.score);
+      let topChunks = relevantChunks.slice(0, topK);
+
+      if (topChunks.length === 0) {
+        // Fallback: If sessionId is provided or documents exist, and no query match exceeded threshold
+        // (common for queries like "summarize this document", "what is this?", or general prompts),
+        // fallback to retrieving the beginning chunks of the session's documents so the LLM/SLM can always read them!
+        if (sessionId) {
+          const sessionAllChunks = allChunks
+            .filter(c => c.documentName.startsWith(sessionId + ':'))
+            .sort((a, b) => a.chunkIndex - b.chunkIndex);
+
+          if (sessionAllChunks.length > 0) {
+            topChunks = sessionAllChunks.slice(0, Math.min(topK, 5)).map(chunk => ({
+              chunk,
+              score: 1.0,
+              rawScore: 1.0,
+            }));
+          }
+        }
+
+        // If still empty and query relates generally to documents/content, fallback to available chunks
+        if (topChunks.length === 0 && (query.toLowerCase().match(/document|file|summary|summarize|read|about|content|paper|pdf|docx/) || allChunks.length <= 5)) {
+          topChunks = allChunks.slice(0, Math.min(topK, 5)).map(chunk => ({
+            chunk,
+            score: 0.5,
+            rawScore: 0.5,
+          }));
+        }
       }
-
-      sessionChunks.sort((a, b) => b.score - a.score);
-      globalChunks.sort((a, b) => b.score - a.score);
-
-      // Dedicated short-term slots (up to 3) + cross-session slots (up to 2)
-      const selectedSession = sessionChunks.slice(0, 3);
-      const selectedGlobal = globalChunks.slice(0, 2);
-      const topChunks = [...selectedSession, ...selectedGlobal];
 
       if (topChunks.length === 0) {
         return {
@@ -574,7 +675,7 @@ print(result)
           const parts = docName.split(':');
           cleanDocName = parts.slice(1).join(':');
         }
-        return `[Document: ${cleanDocName} (Chunk #${c.chunk.chunkIndex}, Score: ${c.score.toFixed(3)})]\n${c.chunk.contentText}`;
+        return `--- START CONTEXT ---\n[Source: ${cleanDocName}]\n${c.chunk.contentText}\n--- END CONTEXT ---`;
       });
 
       return {
@@ -601,21 +702,34 @@ print(result)
   async ingestAndQueryPdf(
     query: string,
     folderPath?: string,
-    file?: {name: string, uri: string},
+    file?: {name: string, uri: string} | string,
+    sessionId?: string,
+    onProgress?: (msg: string) => void,
+    chunkSize = 500,
+    overlap = 100
   ): Promise<RagContextResult> {
     try {
       const sourceFiles: string[] = [];
       const filesToProcess: Array<{name: string, path: string}> = [];
 
       if (file) {
-        filesToProcess.push({name: file.name, path: file.uri});
+        if (typeof file === 'string') {
+          const filename = file.split('/').pop() || 'document.pdf';
+          filesToProcess.push({name: filename, path: file});
+        } else if (file && typeof file === 'object') {
+          filesToProcess.push({name: file.name, path: file.uri});
+        }
       }
 
       if (folderPath) {
         const exists = await RNFS.exists(folderPath);
         if (exists) {
           const filesDir = await RNFS.readDir(folderPath);
-          const pdfFiles = filesDir.filter(f => f.name.toLowerCase().endsWith('.pdf') || f.name.toLowerCase().endsWith('.txt') || f.name.toLowerCase().endsWith('.md'));
+          const supportedExtensions = ['.pdf', '.txt', '.md', '.csv', '.docx', '.doc', '.pptx', '.ppt', '.xlsx', '.xls'];
+          const pdfFiles = filesDir.filter(f => {
+            const lower = f.name.toLowerCase();
+            return supportedExtensions.some(ext => lower.endsWith(ext));
+          });
           for (const f of pdfFiles) {
             filesToProcess.push({name: f.name, path: f.path});
           }
@@ -631,8 +745,16 @@ print(result)
         };
       }
 
-      await this.ingestFiles(filesToProcess);
-      return this.queryContext(query);
+      const ingestResult = await this.ingestFiles(filesToProcess, sessionId, onProgress, chunkSize, overlap);
+      if (!ingestResult.success) {
+        return {
+          success: false,
+          context: '',
+          sourceFiles: [],
+          message: ingestResult.message,
+        };
+      }
+      return this.queryContext(query, 5, sessionId);
     } catch (e) {
       console.error('[RagService] RAG extraction failed:', e);
       return {

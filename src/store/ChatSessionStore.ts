@@ -26,6 +26,7 @@ export interface SessionMetaData {
   settingsSource: 'pal' | 'custom'; // Explicit choice: use pal settings or custom settings
   messagesLoaded?: boolean; // Track if messages are loaded for lazy loading
   suggestedPrompts?: string[];
+  activeDocuments?: Array<{name: string; uri: string}>;
 }
 
 interface SessionGroup {
@@ -58,6 +59,7 @@ class ChatSessionStore {
   newChatCompletionSettings: CompletionParams = defaultCompletionSettings;
   newChatPalId: string | undefined = undefined;
   newChatSettingsSource: 'pal' | 'custom' = 'pal';
+  newChatActiveDocuments: Array<{name: string; uri: string}> = [];
   // Store localized date group names
   dateGroupNames: typeof DEFAULT_GROUP_NAMES = DEFAULT_GROUP_NAMES;
   // Migration status
@@ -68,6 +70,10 @@ class ChatSessionStore {
   // Selection mode state
   isSelectionMode: boolean = false;
   selectedSessionIds: Set<string> = new Set();
+  
+  // RAG Settings
+  newChatRagChunkSize: number = 500;
+  newChatRagOverlap: number = 100;
 
   constructor() {
     makeAutoObservable(this);
@@ -538,12 +544,13 @@ class ChatSessionStore {
     });
 
     // Also persist to database for crash resilience
-    // This is async but we don't await to keep streaming fast
-    chatSessionRepository
-      .updateMessage(id, update)
-      .catch(error =>
-        console.error('Failed to persist streaming update to DB:', error),
-      );
+    // KUSMUS V1.0: CRITICAL FIX: We MUST NOT write to WatermelonDB during streaming. 
+    // On low-end Android eMMC devices, sqlite fsync transactions are extremely slow.
+    // Writing every 150ms creates a massive queue (59+ writers queued) that stalls 
+    // the entire app and degrades generation speed. The final text is saved to DB 
+    // when generation completes anyway.
+    //
+    // Removed: chatSessionRepository.updateMessage(id, update)
   }
 
   async updateMessage(
@@ -641,6 +648,18 @@ class ChatSessionStore {
         });
       }
     }
+  }
+
+  setNewChatRagChunkSize(size: number) {
+    runInAction(() => {
+      this.newChatRagChunkSize = size;
+    });
+  }
+
+  setNewChatRagOverlap(overlap: number) {
+    runInAction(() => {
+      this.newChatRagOverlap = overlap;
+    });
   }
 
   setNewChatSettingsSource(source: 'pal' | 'custom') {
@@ -970,6 +989,59 @@ class ChatSessionStore {
     }
   }
 
+  // Active documents management (ephemeral, not persisted to DB)
+  // Allows documents to stay visible and readable across all chat turns within a session.
+  addActiveDocumentToCurrentSession(doc: {name: string; uri: string}) {
+    if (this.activeSessionId) {
+      const session = this.sessions.find(s => s.id === this.activeSessionId);
+      if (session) {
+        runInAction(() => {
+          if (!session.activeDocuments) {
+            session.activeDocuments = [];
+          }
+          // Avoid duplicates
+          if (!session.activeDocuments.some(d => d.uri === doc.uri)) {
+            session.activeDocuments.push(doc);
+          }
+        });
+      }
+    } else {
+      // Pre-session: store on newChat so it transfers when the session is created
+      runInAction(() => {
+        if (!this.newChatActiveDocuments.some(d => d.uri === doc.uri)) {
+          this.newChatActiveDocuments.push(doc);
+        }
+      });
+    }
+  }
+
+  removeActiveDocumentFromCurrentSession(docName: string) {
+    if (this.activeSessionId) {
+      const session = this.sessions.find(s => s.id === this.activeSessionId);
+      if (session && session.activeDocuments) {
+        runInAction(() => {
+          session.activeDocuments = session.activeDocuments!.filter(
+            d => d.name !== docName,
+          );
+        });
+      }
+    } else {
+      runInAction(() => {
+        this.newChatActiveDocuments = this.newChatActiveDocuments.filter(
+          d => d.name !== docName,
+        );
+      });
+    }
+  }
+
+  getActiveDocumentsForCurrentSession(): Array<{name: string; uri: string}> {
+    if (this.activeSessionId) {
+      const session = this.sessions.find(s => s.id === this.activeSessionId);
+      return session?.activeDocuments || [];
+    }
+    return this.newChatActiveDocuments;
+  }
+
   async sendLiveVisionFrame(imageUri: string) {
     if (!this.activeSessionId) return;
     const systemMsg = {
@@ -995,13 +1067,16 @@ class ChatSessionStore {
           palId,
         );
 
-        // Update local state
+        // Update local state and trigger MobX re-render
         runInAction(() => {
           session.activePalId = palId;
+          this.sessions = [...this.sessions];
         });
       }
     } else {
-      this.newChatPalId = palId;
+      runInAction(() => {
+        this.newChatPalId = palId;
+      });
     }
   }
 

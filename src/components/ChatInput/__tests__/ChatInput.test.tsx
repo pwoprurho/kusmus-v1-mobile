@@ -126,7 +126,7 @@ describe('input', () => {
     );
     fireEvent.press(button);
     expect(onSendPress).toHaveBeenCalledWith({text: 'text', type: 'text'});
-    expect(textInput.props).toHaveProperty('value', 'text');
+    expect(textInput.props).toHaveProperty('value', '');
   });
 
   it('sends a text message if onChangeText is provided', () => {
@@ -354,15 +354,8 @@ describe('input', () => {
       capabilities: {video: true},
     });
 
-    // Mock the activePalId getter to return our video pal's ID
-    const originalActivePalId = Object.getOwnPropertyDescriptor(
-      chatSessionStore,
-      'activePalId',
-    );
-    Object.defineProperty(chatSessionStore, 'activePalId', {
-      get: jest.fn(() => videoPal.id),
-      configurable: true,
-    });
+    // Mock the newChatPalId to return our video pal's ID
+    chatSessionStore.newChatPalId = videoPal.id;
 
     const onSendPress = jest.fn();
     const onStartCamera = jest.fn();
@@ -382,15 +375,9 @@ describe('input', () => {
     fireEvent.press(videoButton);
     expect(onStartCamera).toHaveBeenCalledTimes(1);
 
-    // Cleanup: restore original activePalId mock
+    // Cleanup
     unmount();
-    if (originalActivePalId) {
-      Object.defineProperty(
-        chatSessionStore,
-        'activePalId',
-        originalActivePalId,
-      );
-    }
+    chatSessionStore.newChatPalId = undefined;
   });
 
   it('handles prompt text change for video pal', async () => {
@@ -417,15 +404,8 @@ describe('input', () => {
       capabilities: {video: true},
     });
 
-    // Mock the activePalId getter to return our video pal's ID
-    const originalActivePalId = Object.getOwnPropertyDescriptor(
-      chatSessionStore,
-      'activePalId',
-    );
-    Object.defineProperty(chatSessionStore, 'activePalId', {
-      get: jest.fn(() => videoPal.id),
-      configurable: true,
-    });
+    // Mock the newChatPalId to return our video pal's ID
+    chatSessionStore.newChatPalId = videoPal.id;
 
     const onSendPress = jest.fn();
     const onPromptTextChange = jest.fn();
@@ -446,15 +426,9 @@ describe('input', () => {
     fireEvent.changeText(textInput, 'new text');
     expect(onPromptTextChange).toHaveBeenCalledWith('new text');
 
-    // Cleanup: restore original activePalId mock
+    // Cleanup
     unmount();
-    if (originalActivePalId) {
-      Object.defineProperty(
-        chatSessionStore,
-        'activePalId',
-        originalActivePalId,
-      );
-    }
+    chatSessionStore.newChatPalId = undefined;
   });
 
   it('keeps plus button enabled when vision is not enabled (for document uploads)', () => {

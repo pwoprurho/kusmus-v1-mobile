@@ -1,5 +1,5 @@
-import {personaStore} from '../PersonaStore';
-import {KUSMUS_PERSONAS, KUSMUS_TOOL_INSTRUCTIONS} from '../PersonaStore';
+import { personaStore } from '../PersonaStore';
+import { KUSMUS_PERSONAS, KUSMUS_TOOL_INSTRUCTIONS_FULL } from '../PersonaStore';
 
 describe('PersonaStore', () => {
   beforeEach(() => {
@@ -27,9 +27,9 @@ describe('PersonaStore', () => {
     const today = new Date().toISOString().split('T')[0];
     const prompt = personaStore.activeSystemPrompt;
     expect(prompt).toContain(`[SYSTEM DATE] Today's date is ${today}. Current local time is`);
-    expect(prompt).toContain(`[SYSTEM LOCATION] Current location is Lagos, Nigeria. Always reference this location`);
+    expect(prompt).toContain(`[SYSTEM LOCATION] Current location is UDU, Delta State, Nigeria. Always reference this location`);
     expect(prompt).toContain(defaultPersona?.systemPrompt ?? '');
-    expect(prompt).toContain(KUSMUS_TOOL_INSTRUCTIONS);
+    expect(prompt).toContain(KUSMUS_TOOL_INSTRUCTIONS_FULL);
   });
 
   it('should return correct preferred elite role', () => {

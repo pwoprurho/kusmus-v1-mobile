@@ -122,11 +122,32 @@ class ModelStore {
   models: Model[] = [];
   version: number | undefined = undefined; // Persisted version
 
-  /**
-   * Returns models with projection models filtered out for display purposes
-   */
   get displayModels(): Model[] {
-    return [...filterProjectionModels(this.models), ...this.remoteModels];
+    const seenFiles = new Set<string>();
+    const filtered = this.models.filter(m => {
+      // Filter out embedding models
+      if (m.capabilities?.includes('embeddings' as any) || m.kusmusMeta?.kusmusRole === 'embedding') {
+        return false;
+      }
+      // Filter out whisper/speech-to-text models
+      if (
+        m.id?.includes('whisper') ||
+        m.filename?.includes('whisper') ||
+        m.id?.includes('ggerganov/whisper.cpp') ||
+        m.capabilities?.includes('transcription' as any)
+      ) {
+        return false;
+      }
+      // De-duplicate by filename
+      if (m.filename) {
+        if (seenFiles.has(m.filename)) {
+          return false;
+        }
+        seenFiles.add(m.filename);
+      }
+      return true;
+    });
+    return [...filterProjectionModels(filtered), ...this.remoteModels];
   }
 
   appState: AppStateStatus = AppState.currentState;
@@ -271,14 +292,23 @@ class ModelStore {
   private async initializeThreadCount() {
     try {
       const cores = await getCpuCoreCount();
-      // Cap max_threads to 4 for Unisoc T606 to prevent throttling on A55 cores
-      const recommendedMax = Math.min(4, cores);
+      const {getChipsetInfo} = require('../utils/deviceCapabilities');
+      const chipset = await getChipsetInfo();
+      const isUnisoc = chipset && chipset.toLowerCase().includes('unisoc');
+      
+      const maxThreads = isUnisoc ? Math.min(4, cores) : cores;
+      const recommendedMax = isUnisoc ? Math.min(4, cores) : await getRecommendedThreadCount();
+      
       runInAction(() => {
-        this.max_threads = recommendedMax;
+        this.max_threads = maxThreads;
       });
 
       const isFirstLaunch = this.version === undefined;
-      if (isFirstLaunch) {
+      // Update if first launch, OR if current threads exceed maxThreads
+      if (
+        isFirstLaunch || 
+        this.contextInitParams.n_threads > maxThreads
+      ) {
         runInAction(() => {
           this.contextInitParams = {
             ...this.contextInitParams,
@@ -438,19 +468,19 @@ class ModelStore {
       effectiveUseMmap = filePath
         ? await resolveUseMmap('smart', filePath)
         : true;
-    } else if (currentUseMmap === 'true') {
+    } else if (currentUseMmap === 'true' || currentUseMmap === true as any) {
       effectiveUseMmap = true;
-    } else if (currentUseMmap === 'false') {
+    } else if (currentUseMmap === 'false' || currentUseMmap === false as any) {
       effectiveUseMmap = false;
     } else {
-      // Default fallback
-      effectiveUseMmap = true;
+      // Default fallback (CRITICAL: MUST be false on Android to prevent 60-second TTFT page-fault storms on eMMC storage)
+      effectiveUseMmap = Platform.OS === 'android' ? false : true;
     }
 
-    // Handle flash_attn_type (v2.0) - platform-specific default
+    // Handle flash_attn_type (v2.0+) - 'auto' lets the engine self-select the best mode for the backend
+    // With v2.3+ defaults (q8_0 KV cache, repack ON), 'auto' is safe on both iOS and Android
     const flash_attn_type =
-      this.contextInitParams.flash_attn_type ??
-      (Platform.OS === 'ios' ? 'auto' : 'off');
+      this.contextInitParams.flash_attn_type ?? 'auto';
 
     // Build the params object, filtering out undefined values
     const params: Partial<Omit<ContextParams, 'model'>> = {
@@ -471,10 +501,12 @@ class ModelStore {
       embedding: true, // Enable embedding support to prevent native crashes in RagService
     };
 
-    // Remove undefined values from the params object
-    return Object.fromEntries(
+    const finalParams = Object.fromEntries(
       Object.entries(params).filter(([_, value]) => value !== undefined),
     ) as Omit<ContextParams, 'model'>;
+
+    console.log('[ModelStore] Effective Context Params:', JSON.stringify(finalParams, null, 2));
+    return finalParams;
   };
 
   // Legacy methods for backward compatibility
@@ -888,7 +920,9 @@ class ModelStore {
       const oldPath = `${RNFS.DocumentDirectoryPath}/models/hf/${author}/${model.filename}`;
 
       // New path structure includes repository name
-      const newPath = `${RNFS.DownloadDirectoryPath}/KusmusModels/hf/${author}/${repo}/${model.filename}`;
+      const baseDir = Platform.OS === 'ios' ? RNFS.DocumentDirectoryPath : (RNFS.DownloadDirectoryPath || RNFS.DocumentDirectoryPath);
+      const folderName = Platform.OS === 'ios' ? 'models' : 'KusmusModels';
+      const newPath = `${baseDir}/${folderName}/hf/${author}/${repo}/${model.filename}`;
 
       // Check if file exists at old path (backwards compatibility)
       // This handles: existing downloads, models after reset, models after app update
@@ -912,9 +946,24 @@ class ModelStore {
   async checkFileExists(model: Model) {
     const filePath = await this.getModelFullPath(model);
     const exists = await RNFS.exists(filePath);
+    
+    let isValid = exists;
+    if (exists && model.size && !downloadManager.isDownloading(model.id)) {
+      try {
+        const stat = await RNFS.stat(filePath);
+        // If file is less than 95% of expected size, it is a partial/failed download
+        if (stat.size < model.size * 0.95) {
+          console.warn(`File size mismatch for ${model.id}: expected ${model.size}, got ${stat.size}`);
+          isValid = false;
+        }
+      } catch (err) {
+        console.error('Error stating model file:', err);
+        isValid = false;
+      }
+    }
 
-    // Don't mark as downloaded if currently downloading
-    if (exists && !downloadManager.isDownloading(model.id)) {
+    // Don't mark as downloaded if currently downloading or invalid
+    if (isValid && !downloadManager.isDownloading(model.id)) {
       if (!model.isDownloaded) {
         console.log(
           'checkFileExists: marking as downloaded - this should not happen:',
@@ -1003,15 +1052,22 @@ class ModelStore {
 
   checkSpaceAndDownload = async (modelId: string) => {
     const model = this.models.find(m => m.id === modelId);
-    // Skip if model is undefined, already downloaded, local or doesn't have a download URL
-    // TODO: we need a better way to handle this. Why this could ever happen?
+    
+    if (!model) {
+      console.warn(`checkSpaceAndDownload: Model with ID ${modelId} not found.`);
+      return;
+    }
+
+    if (model.isDownloaded) {
+      return;
+    }
+
     if (
-      !model ||
-      model.isDownloaded ||
       model.isLocal ||
       model.origin === ModelOrigin.LOCAL ||
       !model.downloadUrl
     ) {
+      console.warn(`checkSpaceAndDownload: Cannot download local model or model without URL (${model.name}).`);
       return;
     }
 
@@ -2500,13 +2556,47 @@ class ModelStore {
    * plus remote models from configured servers.
    */
   get availableModels(): Model[] {
+    const seenFiles = new Set<string>();
     const localAvailable = filterProjectionModels(
       this.models.filter(
-        model =>
-          // Include models that are either local or downloaded
-          model.isLocal ||
-          model.origin === ModelOrigin.LOCAL ||
-          model.isDownloaded,
+        model => {
+          const isUsable =
+            model.isLocal ||
+            model.origin === ModelOrigin.LOCAL ||
+            model.isDownloaded;
+
+          if (!isUsable) {
+            return false;
+          }
+
+          // Filter out embedding models
+          if (
+            model.capabilities?.includes('embeddings' as any) ||
+            model.kusmusMeta?.kusmusRole === 'embedding'
+          ) {
+            return false;
+          }
+
+          // Filter out whisper/speech-to-text models
+          if (
+            model.id?.includes('whisper') ||
+            model.filename?.includes('whisper') ||
+            model.id?.includes('ggerganov/whisper.cpp') ||
+            model.capabilities?.includes('transcription' as any)
+          ) {
+            return false;
+          }
+
+          // De-duplicate by filename
+          if (model.filename) {
+            if (seenFiles.has(model.filename)) {
+              return false;
+            }
+            seenFiles.add(model.filename);
+          }
+
+          return true;
+        }
       ),
     );
     return [...localAvailable, ...this.remoteModels];

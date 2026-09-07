@@ -12,6 +12,7 @@ import {
   SyncStatus,
   LocalPal,
   DocumentChunk,
+  ContextSession,
 } from './models';
 
 const adapter = new SQLiteAdapter({
@@ -36,6 +37,7 @@ export const database = new Database({
     SyncStatus,
     LocalPal,
     DocumentChunk,
+    ContextSession,
   ],
 });
 
@@ -49,4 +51,5 @@ export {
   SyncStatus,
   LocalPal,
   DocumentChunk,
+  ContextSession,
 };

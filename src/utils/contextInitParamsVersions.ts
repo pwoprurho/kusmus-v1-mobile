@@ -13,7 +13,7 @@ import {Platform} from 'react-native';
 
 // Current version of the context init params schema
 // Increment this when adding new parameters or changing existing ones
-export const CURRENT_CONTEXT_INIT_PARAMS_VERSION = '2.2';
+export const CURRENT_CONTEXT_INIT_PARAMS_VERSION = '2.3';
 
 /**
  * Creates properly versioned ContextInitParams from ContextParams (excluding model)
@@ -41,11 +41,11 @@ export const createContextInitParams = (
     version: CURRENT_CONTEXT_INIT_PARAMS_VERSION,
     // Ensure all required fields have values (with fallbacks for safety)
     n_ctx: params.n_ctx ?? 4096, // Increased default from 2048
-    n_batch: params.n_batch ?? 512,
+    n_batch: params.n_batch ?? 1024, // v2.3: 512→1024 for faster prompt pre-fill (TTFT)
     n_ubatch: params.n_ubatch ?? 512,
-    n_threads: params.n_threads ?? 4,
-    cache_type_k: params.cache_type_k ?? 'q4_0',
-    cache_type_v: params.cache_type_v ?? 'q4_0',
+    n_threads: params.n_threads ?? 6, // v2.3: 4→6 to utilize mobile performance cores
+    cache_type_k: params.cache_type_k ?? 'q8_0', // v2.3: q4_0→q8_0 for better quality
+    cache_type_v: params.cache_type_v ?? 'q8_0', // v2.3: q4_0→q8_0 for better quality
     n_gpu_layers: params.n_gpu_layers ?? 99, // Changed default from 0 to 99
     use_mlock: params.use_mlock ?? false,
 
@@ -194,6 +194,30 @@ export function migrateContextInitParams(
     migratedParams.version = '2.2';
   }
 
+  // Migration from 2.2 to 2.3: performance-optimized defaults
+  // Upgrades batch size, thread count, and KV cache types for faster TTFT
+  if (migratedParams.version === '2.2') {
+    // Upgrade batch size: 512→1024 for faster prompt pre-fill
+    if (migratedParams.n_batch === 512) {
+      migratedParams.n_batch = 1024;
+    }
+
+    // Upgrade thread count: 4→6 to better utilize performance cores
+    if (migratedParams.n_threads === 4) {
+      migratedParams.n_threads = 6;
+    }
+
+    // Upgrade KV cache types: q4_0→q8_0 for better quality with marginal memory increase
+    if (migratedParams.cache_type_k === 'q4_0') {
+      migratedParams.cache_type_k = 'q8_0';
+    }
+    if (migratedParams.cache_type_v === 'q4_0') {
+      migratedParams.cache_type_v = 'q8_0';
+    }
+
+    migratedParams.version = '2.3';
+  }
+
   // Ensure the final version is set correctly
   migratedParams.version = CURRENT_CONTEXT_INIT_PARAMS_VERSION;
 
@@ -238,11 +262,11 @@ export function createDefaultContextInitParams(): ContextInitParams {
   return {
     version: CURRENT_CONTEXT_INIT_PARAMS_VERSION,
     n_ctx: 4096,
-    n_batch: 1024,
+    n_batch: 1024, // Large batch for fast prompt pre-fill
     n_ubatch: 512,
-    n_threads: 6,
-    cache_type_k: 'q8_0',
-    cache_type_v: 'q8_0',
+    n_threads: 6, // Optimized for mobile performance cores
+    cache_type_k: 'q8_0', // High-quality KV cache
+    cache_type_v: 'q8_0', // High-quality KV cache
     n_gpu_layers: 99, // All layers
     use_mlock: false,
     use_mmap: Platform.OS === 'android' ? 'false' : 'true',

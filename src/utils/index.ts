@@ -171,7 +171,6 @@ export const calculateChatMessages = (
       {
         ...message,
         nextMessageInGroup,
-        // TODO: Check this
         offset: !nextMessageInGroup ? 12 : 0,
         showName:
           notMyMessage &&

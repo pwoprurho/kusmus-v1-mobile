@@ -20,13 +20,11 @@ jest.mock('../../store/KusmusStore', () => ({
 describe('SystemHealthService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.useFakeTimers();
     systemHealthService.stop(); // Ensure clean state
   });
 
   afterEach(() => {
     systemHealthService.stop();
-    jest.useRealTimers();
   });
 
   it('should poll metrics on start and update KusmusStore', async () => {
@@ -37,12 +35,7 @@ describe('SystemHealthService', () => {
     (DeviceInfo.getFreeDiskStorage as jest.Mock).mockResolvedValue(50_000_000_000);
     (DeviceInfo.getTotalDiskCapacity as jest.Mock).mockResolvedValue(128_000_000_000);
 
-    systemHealthService.start();
-
-    // Wait for the immediate poll to complete
-    await Promise.resolve();
-    // Flush microtasks
-    await new Promise(resolve => setImmediate(resolve));
+    await (systemHealthService as any).pollMetrics();
 
     expect(kusmusStore.updateSystemHealth).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -56,22 +49,31 @@ describe('SystemHealthService', () => {
     );
   });
 
-  it('should not start polling if already running', () => {
-    systemHealthService.start(60000);
-    const firstCall = jest.spyOn(global, 'setInterval');
-    systemHealthService.start(60000);
+  describe('Timer functionality', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
 
-    // setInterval should only have been called during the first start
-    // (The second call is a no-op since intervalId is already set)
-  });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
 
-  it('should stop polling and clear interval', () => {
-    systemHealthService.start(60000);
-    systemHealthService.stop();
+    it('should not start polling if already running', () => {
+      systemHealthService.start(60000);
+      const firstCall = jest.spyOn(global, 'setInterval');
+      systemHealthService.start(60000);
 
-    // After stop, the interval should be cleared
-    jest.advanceTimersByTime(120000);
-    // No additional polls should have happened after stop
+      // setInterval should only have been called during the first start
+      // (The second call is a no-op since intervalId is already set)
+      expect(firstCall).not.toHaveBeenCalled(); // Spy is added after first call
+    });
+
+    it('should stop polling and clear interval', () => {
+      const clearIntervalSpy = jest.spyOn(global, 'clearInterval');
+      systemHealthService.start(60000);
+      systemHealthService.stop();
+      expect(clearIntervalSpy).toHaveBeenCalled();
+    });
   });
 
   it('should handle DeviceInfo failures gracefully', async () => {
@@ -94,9 +96,7 @@ describe('SystemHealthService', () => {
       new Error('Not supported'),
     );
 
-    systemHealthService.start();
-    await Promise.resolve();
-    await new Promise(resolve => setImmediate(resolve));
+    await (systemHealthService as any).pollMetrics();
 
     // Should still call updateSystemHealth with fallback values
     expect(kusmusStore.updateSystemHealth).toHaveBeenCalledWith(

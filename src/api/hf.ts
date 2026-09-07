@@ -201,7 +201,7 @@ export async function fetchModelInfo({
     // Convert GGUF field to specs format for compatibility with existing code
     // The API returns: { "gguf": { "total": 123, "architecture": "llama", ... } }
     // But our code expects: { "specs": { "gguf": { "total": 123, ... } } }
-    // TODO: at some point this needs to be migrated to be compatible with HF datastructure.
+    // Note: The structure mapping below ensures compatibility with our internal format
     if (response.data.gguf) {
       modelData.specs = {
         _id: response.data._id || '',

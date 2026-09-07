@@ -9,8 +9,8 @@ describe('UIStore', () => {
   beforeEach(() => {
     uiStore.setColorScheme('light');
     uiStore.setAutoNavigateToChat(true);
-    uiStore.setDisplayMemUsage(false);
     uiStore.setValue('modelsScreen', 'filters', []);
+    uiStore.displayMemUsage = false;
     uiStore.setLanguage('en');
   });
 
@@ -39,7 +39,8 @@ describe('UIStore', () => {
   });
 
   it('should set display memory usage', () => {
-    uiStore.setDisplayMemUsage(true);
+    uiStore.displayMemUsage = false;
+    uiStore.toggleDisplayMemUsage();
     expect(uiStore.displayMemUsage).toBe(true);
   });
 

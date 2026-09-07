@@ -278,9 +278,9 @@ export const TextMessage = ({
     );
   };
 
-  const renderDocumentAttachments = () => {
-    const documentUris = message.metadata?.documentUris;
-    if (!documentUris || documentUris.length === 0) return null;
+    const renderDocumentAttachments = () => {
+      const documentUris = message.metadata?.documentUris || (message as any).documentUris;
+      if (!documentUris || documentUris.length === 0) return null;
     return (
       <View style={{flexDirection: 'row', flexWrap: 'wrap', marginTop: 8}}>
         {documentUris.map((doc: any, idx: number) => (

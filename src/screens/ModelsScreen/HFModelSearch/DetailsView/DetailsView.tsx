@@ -114,8 +114,7 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
         )}
         contentContainerStyle={styles.list}
       />
-      {/* TODO: Currently projection models are hidden from UI,
-      we should add them to the model card like in a dropdown form.*/}
+      {/* Currently projection models are hidden from UI, we might add them to the model card later */}
     </View>
   );
 };

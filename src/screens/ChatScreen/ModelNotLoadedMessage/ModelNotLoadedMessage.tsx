@@ -9,7 +9,7 @@ import {useTheme} from '../../../hooks';
 
 import {styles} from './styles';
 
-import {modelStore} from '../../../store';
+import {modelStore, uiStore} from '../../../store';
 
 import {L10nContext} from '../../../utils';
 import {Model, RootDrawerParamList} from '../../../utils/types';
@@ -39,7 +39,7 @@ export const ModelNotLoadedMessage: React.FC = () => {
           console.log('initialized');
         })
         .catch(e => {
-          console.log(`Error: ${e}`);
+          uiStore.showError(e.message || 'Failed to load model');
         });
     }
   };
@@ -48,14 +48,16 @@ export const ModelNotLoadedMessage: React.FC = () => {
     navigation.navigate('Brain Hub');
   };
 
+  const [visible, setVisible] = useState(true);
+
   const onDismiss = () => {
-    // TODO: Handle dismiss logic
+    setVisible(false);
   };
 
   return (
     <View style={styles.container}>
       <Snackbar
-        visible={true}
+        visible={visible}
         onDismiss={onDismiss}
         action={{
           label: lastUsedModel ? l10n.chat.load : l10n.chat.goToModels,

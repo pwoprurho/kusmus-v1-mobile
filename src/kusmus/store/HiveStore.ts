@@ -63,10 +63,9 @@ class HiveStore {
     });
 
     try {
-      const {federatedClient} = require('../services/FederatedClient');
-      const nodes = await federatedClient.discoverNodes();
+      // Federated learning scrapped for now
       runInAction(() => {
-        this.discoveredNodes = nodes;
+        this.discoveredNodes = [];
         this.syncStatus = 'idle';
       });
     } catch (e) {
@@ -83,50 +82,19 @@ class HiveStore {
   async startSync() {
     if (this.syncStatus !== 'idle') return;
 
-    const {federatedClient} = require('../services/FederatedClient');
-    if (!federatedClient.isReadyForSync()) {
-      console.warn('[HiveStore] Sync aborted: Conditions not met');
-      return;
-    }
-
     runInAction(() => {
       this.syncStatus = 'negotiating';
       this.syncProgress = 0;
     });
 
     try {
-      // Step 1: Negotiation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
+      // Federated learning scrapped for now
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       runInAction(() => {
-        this.syncStatus = 'syncing';
+        this.syncStatus = 'idle';
+        this.syncProgress = 0;
       });
-
-      // SIMULATION STUB — V1.0
-      // In production, localGradients would be a Tensor or LoRA weight delta.
-      // For V1.0, we send a placeholder metadata package to validate the API contract.
-      const localGradients = {delta: 'sim_weights_v1.0', simulated: true};
-      const result = await federatedClient.syncWeights(
-        'local-node-primary',
-        localGradients,
-      );
-
-      if (result.success) {
-        // Smooth progress bar for UI feel
-        for (let i = 0; i <= 100; i += 10) {
-          runInAction(() => {
-            this.syncProgress = i;
-          });
-          await new Promise(resolve => setTimeout(resolve, 50));
-        }
-        runInAction(() => {
-          this.syncStatus = 'completed';
-        });
-      } else {
-        runInAction(() => {
-          this.syncStatus = 'idle';
-        });
-      }
     } catch (e) {
       runInAction(() => {
         this.syncStatus = 'idle';
@@ -136,7 +104,7 @@ class HiveStore {
         runInAction(() => {
           this.syncStatus = 'idle';
         });
-      }, 3000);
+      }, 1000);
     }
   }
 }

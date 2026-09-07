@@ -51,7 +51,10 @@ describe('contextInitParamsVersions', () => {
       const migrated = migrateContextInitParams(settings);
 
       expect(migrated.version).toBe(CURRENT_CONTEXT_INIT_PARAMS_VERSION);
-      expect(migrated.n_ctx).toBe(2048);
+      expect(migrated.n_ctx).toBe(4096); // 1024 gets upgraded by v2.0 migration
+      // v2.3 migration upgrades n_batch 512→1024 and n_threads 4→6
+      expect(migrated.n_batch).toBe(1024);
+      expect(migrated.n_threads).toBe(6);
     });
 
     it('should migrate n_context to n_ctx', () => {
@@ -68,7 +71,7 @@ describe('contextInitParamsVersions', () => {
 
       const migrated = migrateContextInitParams(legacySettings);
 
-      expect(migrated.n_ctx).toBe(2048);
+      expect(migrated.n_ctx).toBe(4096); // 2048 gets upgraded by v2.0 migration
       expect(migrated).not.toHaveProperty('n_context');
       expect(migrated.version).toBe(CURRENT_CONTEXT_INIT_PARAMS_VERSION);
     });
@@ -131,7 +134,7 @@ describe('contextInitParamsVersions', () => {
 
       const migrated = migrateContextInitParams(settings);
 
-      expect(migrated.n_ctx).toBe(2048);
+      expect(migrated.n_ctx).toBe(4096); // 2048 gets upgraded by v2.0 migration
       expect(migrated.n_batch).toBe(1024);
       expect(migrated.flash_attn).toBe(true);
       expect(migrated.cache_type_k).toBe(CacheType.Q8_0);
@@ -158,9 +161,12 @@ describe('contextInitParamsVersions', () => {
 
       const migrated = migrateContextInitParams(v20Params);
 
-      expect(migrated.version).toBe('2.2');
+      expect(migrated.version).toBe(CURRENT_CONTEXT_INIT_PARAMS_VERSION);
       expect(migrated.image_max_tokens).toBe(512);
       expect(migrated.no_extra_bufts).toBe(false);
+      // v2.3 migration upgrades n_batch and n_threads
+      expect(migrated.n_batch).toBe(1024);
+      expect(migrated.n_threads).toBe(6);
     });
 
     it('should preserve existing image_max_tokens when migrating from v2.0 to v2.1', () => {
@@ -182,8 +188,62 @@ describe('contextInitParamsVersions', () => {
 
       const migrated = migrateContextInitParams(v20ParamsWithTokens);
 
-      expect(migrated.version).toBe('2.2');
+      expect(migrated.version).toBe(CURRENT_CONTEXT_INIT_PARAMS_VERSION);
       expect(migrated.image_max_tokens).toBe(1024); // Should preserve custom value
+    });
+
+    it('should migrate from v2.2 to v2.3 with performance-optimized defaults', () => {
+      const v22Params = {
+        version: '2.2',
+        n_ctx: 4096,
+        n_batch: 512,
+        n_ubatch: 512,
+        n_threads: 4,
+        cache_type_k: 'q4_0',
+        cache_type_v: 'q4_0',
+        n_gpu_layers: 99,
+        use_mlock: false,
+        use_mmap: 'false' as const,
+        kv_unified: true,
+        n_parallel: 1,
+        image_max_tokens: 512,
+        no_extra_bufts: false,
+      };
+
+      const migrated = migrateContextInitParams(v22Params);
+
+      expect(migrated.version).toBe('2.3');
+      expect(migrated.n_batch).toBe(1024); // 512→1024
+      expect(migrated.n_threads).toBe(6); // 4→6
+      expect(migrated.cache_type_k).toBe('q8_0'); // q4_0→q8_0
+      expect(migrated.cache_type_v).toBe('q8_0'); // q4_0→q8_0
+    });
+
+    it('should preserve custom values during v2.2 to v2.3 migration', () => {
+      const v22CustomParams = {
+        version: '2.2',
+        n_ctx: 4096,
+        n_batch: 2048, // Custom (not 512)
+        n_ubatch: 512,
+        n_threads: 8, // Custom (not 4)
+        cache_type_k: 'f16', // Custom (not q4_0)
+        cache_type_v: 'f16', // Custom (not q4_0)
+        n_gpu_layers: 99,
+        use_mlock: true,
+        use_mmap: 'false' as const,
+        kv_unified: true,
+        n_parallel: 1,
+        image_max_tokens: 512,
+        no_extra_bufts: false,
+      };
+
+      const migrated = migrateContextInitParams(v22CustomParams);
+
+      expect(migrated.version).toBe('2.3');
+      expect(migrated.n_batch).toBe(2048); // Preserved
+      expect(migrated.n_threads).toBe(8); // Preserved
+      expect(migrated.cache_type_k).toBe('f16'); // Preserved
+      expect(migrated.cache_type_v).toBe('f16'); // Preserved
     });
   });
 
@@ -224,13 +284,13 @@ describe('contextInitParamsVersions', () => {
 
       expect(validateContextInitParams(defaultSettings)).toBe(true);
       expect(defaultSettings.version).toBe(CURRENT_CONTEXT_INIT_PARAMS_VERSION);
-      expect(defaultSettings.n_ctx).toBe(2048);
-      expect(defaultSettings.n_batch).toBe(512);
+      expect(defaultSettings.n_ctx).toBe(4096);
+      expect(defaultSettings.n_batch).toBe(1024);
       expect(defaultSettings.n_ubatch).toBe(512);
-      expect(defaultSettings.n_threads).toBe(4);
+      expect(defaultSettings.n_threads).toBe(6);
       expect(defaultSettings.flash_attn_type).toBe('auto');
-      expect(defaultSettings.cache_type_k).toBe('f16');
-      expect(defaultSettings.cache_type_v).toBe('f16');
+      expect(defaultSettings.cache_type_k).toBe('q8_0');
+      expect(defaultSettings.cache_type_v).toBe('q8_0');
       expect(defaultSettings.n_gpu_layers).toBe(99);
       expect(defaultSettings.use_mlock).toBe(false);
       expect(defaultSettings.use_mmap).toBe('true'); // Default for non-Android platforms

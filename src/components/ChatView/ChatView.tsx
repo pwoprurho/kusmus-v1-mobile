@@ -517,7 +517,7 @@ export const ChatView = observer(
       [gallery],
     );
 
-    // TODO: Tapping on a close button results in the next warning:
+    // Note: Tapping on a close button in tests results in the next warning:
     // `An update to ImageViewing inside a test was not wrapped in act(...).`
     /* istanbul ignore next */
     const handleRequestClose = () => {
@@ -586,36 +586,65 @@ export const ChatView = observer(
       async (files: Array<{ name: string; uri: string }>) => {
         try {
           const {ragService} = require('../../kusmus/services/RagService');
+          const sessionId = chatSessionStore.activeSessionId || undefined;
+          const ingestedNames: string[] = [];
           
           for (const file of files) {
+            const msgId = require('uuid').v4();
+            
+            // Create the progress message first
+            const systemMsg = {
+              id: msgId,
+              author: {id: 'system', name: 'AgentKus System'},
+              text: `[AgentKus RAG] Starting ingestion for: ${file.name}...`,
+              type: 'text' as const,
+              createdAt: Date.now(),
+            };
+            await chatSessionStore.addMessageToCurrentSession(systemMsg);
+
+            const onProgress = (status: string) => {
+              if (sessionId) {
+                chatSessionStore.updateMessage(msgId, sessionId, { text: `[AgentKus RAG] ${status}` });
+              }
+            };
+
             let res;
+            const chunkSize = chatSessionStore.newChatRagChunkSize;
+            const overlap = chatSessionStore.newChatRagOverlap;
+            
             if (file.name.startsWith('Folder:')) {
               // Folder bulk ingestion
-              res = await ragService.ingestAndQueryPdf("general", file.uri, undefined);
+              res = await ragService.ingestAndQueryPdf("general", file.uri, undefined, sessionId, onProgress, chunkSize, overlap);
             } else {
-              // Single file ingestion
-              res = await ragService.ingestAndQueryPdf("general", undefined, file.uri);
+              // Single file ingestion — pass the file object (not file.uri string) so name is preserved
+              res = await ragService.ingestAndQueryPdf("general", undefined, file, sessionId, onProgress, chunkSize, overlap);
             }
             
             if (res.success) {
-              const systemMsg = {
-                id: require('uuid').v4(),
-                author: {id: 'system', name: 'AgentKus System'},
-                text: `[AgentKus Graph RAG] Ingested: ${file.name}. Knowledge graph has indexed this into memory.`,
-                type: 'text' as const,
-                createdAt: Date.now(),
-              };
-              await chatSessionStore.addMessageToCurrentSession(systemMsg);
+              // Register as active document in the session store so chips persist
+              chatSessionStore.addActiveDocumentToCurrentSession({name: file.name, uri: file.uri});
+              ingestedNames.push(file.name);
+
+              if (sessionId) {
+                chatSessionStore.updateMessage(msgId, sessionId, {
+                  text: `[AgentKus RAG] Ingested: ${file.name}. Document is now available for all queries in this session.`
+                });
+              }
             } else {
-              const errorMsg = {
-                id: require('uuid').v4(),
-                author: {id: 'system', name: 'AgentKus System'},
-                text: `[AgentKus Graph RAG Error] Failed to ingest ${file.name}: ${res.message}`,
-                type: 'text' as const,
-                createdAt: Date.now(),
-              };
-              await chatSessionStore.addMessageToCurrentSession(errorMsg);
+              if (sessionId) {
+                chatSessionStore.updateMessage(msgId, sessionId, {
+                  text: `[AgentKus RAG Error] Failed to ingest ${file.name}: ${res.message}`
+                });
+              }
             }
+          }
+
+          // Pre-fill input text with a summary prompt for the ingested documents
+          if (ingestedNames.length > 0) {
+            const docList = ingestedNames.length === 1
+              ? `"${ingestedNames[0]}"`
+              : ingestedNames.map(n => `"${n}"`).join(', ');
+            setInputText(`Please review and summarize the attached document ${docList}.`);
           }
         } catch (error: any) {
           console.error('[ChatView] Bulk ingestion failed:', error);

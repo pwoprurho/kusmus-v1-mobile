@@ -1,7 +1,7 @@
 import type {Pal} from '../types/pal';
 import type {Model} from './types';
 import {generateFinalSystemPrompt} from './palshub-template-parser';
-import {personaStore, KUSMUS_TOOL_INSTRUCTIONS_FULL} from '../kusmus/store/PersonaStore';
+import {personaStore, KUSMUS_TOOL_INSTRUCTIONS_FULL, KUSMUS_TOOL_INSTRUCTIONS_ANALYST} from '../kusmus/store/PersonaStore';
 import {intelligenceStore} from '../kusmus/store/IntelligenceStore';
 
 export interface SystemPromptDependencies {
@@ -45,18 +45,20 @@ export function resolveSystemPrompt(
 
   // ─── KUSMUS V1.0 LOCAL ENVIRONMENT & CAPABILITIES ───
   if (dependencies.needsPython) {
-    basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_FULL}`;
+    if (pal?.name?.toLowerCase() === 'emu' || personaStore.activePersonaId === 'emu') {
+      basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_ANALYST}`;
+    } else {
+      basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_FULL}`;
+    }
   } else {
     basePrompt += `
 [RULES]
 1. Be polite and objective. Do not refuse requests or get defensive.`;
   }
 
-  // Append Market Intelligence if available
-  const trend = intelligenceStore.marketTrend;
-  if (trend) {
-    basePrompt += `\n\nCURRENT MARKET INTELLIGENCE:\nStatus: ${trend.status} | Signal: ${trend.score}\nS&P 500: ${trend.sp500_change}%`;
-  }
+  // Note: Market Intelligence and other dynamic context should be injected into the USER prompt 
+  // rather than the system prompt. Changing the system prompt invalidates the entire KV cache 
+  // for all 500+ tokens of KUSMUS_TOOL_INSTRUCTIONS_FULL, destroying TTFT.
 
   return basePrompt.trim();
 }

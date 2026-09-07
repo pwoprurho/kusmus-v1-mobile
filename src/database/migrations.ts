@@ -6,6 +6,20 @@ import {
 
 export default schemaMigrations({
   migrations: [
+    {
+      toVersion: 8,
+      steps: [
+        createTable({
+          name: 'context_sessions',
+          columns: [
+            {name: 'session_id', type: 'string', isIndexed: true},
+            {name: 'raw_buffer', type: 'string'},
+            {name: 'summary', type: 'string'},
+            {name: 'timestamp', type: 'number'},
+          ],
+        }),
+      ],
+    },
     // Initial migration is handled by the schema
     {
       toVersion: 2,

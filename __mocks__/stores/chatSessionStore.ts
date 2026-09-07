@@ -94,6 +94,7 @@ export const mockChatSessionStore = {
   },
   setDateGroupNames: jest.fn(),
   initialize: jest.fn().mockResolvedValue(undefined),
+  generateSuggestedPrompts: jest.fn().mockResolvedValue(undefined),
 };
 
 Object.defineProperty(mockChatSessionStore, 'currentSessionMessages', {

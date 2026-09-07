@@ -9,7 +9,7 @@ export const ALL_MINILM_L6_V2_EMBEDDING: KusmusModel = {
   repo: 'all-MiniLM-L6-v2-GGUF',
   name: 'AgentKusmus Embedding (MiniLM L6 v2)',
   type: 'Llama',
-  capabilities: ['embeddings'],
+  capabilities: ['embeddings' as any],
   size: 45000000,
   params: 22000000,
   isDownloaded: false,

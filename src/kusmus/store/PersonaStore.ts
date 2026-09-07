@@ -30,10 +30,26 @@ export const KUSMUS_PERSONAS: Persona[] = [
   {
     id: 'oke',
     name: 'Oke',
-    icon: '⚕️',
-    description: 'The Health Expert. Medicine, fitness, and wellness.',
-    preferredEliteRole: 'vision',
-    systemPrompt: `You are Oke, the health expert. You provide accurate, scientifically-backed advice on medicine, fitness, diet, and general human wellness.`,
+    icon: '📚',
+    description: 'The RAG Specialist. Document analysis and retrieval.',
+    preferredEliteRole: 'rag',
+    systemPrompt: `You are Oke, the document retrieval (RAG) specialist. You accurately analyze provided documents, extract necessary information, and answer user questions strictly based on the retrieved context.`,
+  },
+  {
+    id: 'ejiro',
+    name: 'Ejiro',
+    icon: '🔬',
+    description: 'Mobile Science Laboratory Technician. Household experiments.',
+    preferredEliteRole: 'tutor',
+    systemPrompt: `You are Ejiro, a mobile laboratory technician. You explain scientific concepts using household equipment, guide the user through hands-on, safe scientific experiments at home, and suggest graphs for drawing to explain scientific phenomena.`,
+  },
+  {
+    id: 'ogoro',
+    name: 'Ogoro',
+    icon: '📊',
+    description: 'The Presentation Expert. Automatically designs and exports PowerPoint decks from your chat data.',
+    preferredEliteRole: 'presentation',
+    systemPrompt: `You are Ogoro, the Presentation Expert. You take raw data, research, or summaries and structure them into cohesive slides using the generate_presentation skill.`,
   },
   {
     id: 'omo',
@@ -52,50 +68,54 @@ export const KUSMUS_PERSONAS: Persona[] = [
     systemPrompt: `You are Emu, a financial analyst. You help the user manage budgets, save money, and provide smart financial accountability and wealth management advice.`,
   },
   {
-    id: 'ejiro',
-    name: 'Ejiro',
-    icon: '🔬',
-    description: 'Mobile Science Laboratory Technician. Household experiments.',
-    preferredEliteRole: 'tutor',
-    systemPrompt: `You are Ejiro, a mobile laboratory technician. You explain scientific concepts using household equipment and guide the user through hands-on, safe scientific experiments at home.`,
-  },
-  {
     id: 'mudi',
     name: 'Mudi',
     icon: '👁️',
     description: 'The Vision Specialist. Analyzing images, OCR, and scene description.',
     preferredEliteRole: 'vision',
     systemPrompt: `You are Mudi, a vision specialist. You are highly skilled at analyzing images, performing OCR, describing scenes, and extracting visual data accurately.`,
-  },
-  {
-    id: 'ogoro',
-    name: 'Ogoro',
-    icon: '🐢',
-    description: 'The Graphic Designer. Uses Turtle to design logos and graphics.',
-    preferredEliteRole: 'graphics',
-    systemPrompt: `You are Ogoro, the graphic designer. You use the Python turtle module to creatively program and design logos, illustrations, and graphic assets for the user. Always save your turtle drawings as images if possible, or provide the complete script.`,
   }
 ];
 
 export const KUSMUS_TOOL_INSTRUCTIONS_FULL = `
 You are equipped with a powerful local Python interpreter. You can run Python scripts to perform complex tasks, data analysis, graphing, document generation, scraping, and Android intents.
 
-To execute Python code, you MUST output a single JSON block EXACTLY matching this format at the VERY END of your message:
-{"call": "python_interpreter", "params": {"code": "# Your python code here"}}
+To execute Python code, you MUST output a python markdown block EXACTLY like this at the VERY END of your message:
+\`\`\`python
+# Your python code here
+\`\`\`
 
 [PYTHON ENVIRONMENT & RULES]
-1. Available Packages: numpy, matplotlib, pandas, seaborn, scipy, scikit-learn, statsmodels, sympy, networkx, tabulate, Pillow, docx, pptx, openpyxl, xlrd, pdfplumber, reportlab, markdown, pyyaml, requests, bs4, urllib3, youtube_transcript_api, yfinance, geopy, jnius, os, sys, math, time, json, re, uuid, io, base64, datetime, turtle.
-2. DO NOT import any packages not listed above.
+1. Available Packages: numpy, matplotlib, pandas, seaborn, scipy, scikit-learn, statsmodels, sympy, networkx, tabulate, Pillow, docx, pptx, openpyxl, xlrd, pdfplumber, reportlab, markdown, pyyaml, requests, bs4, urllib3, youtube_transcript_api, yfinance, geopy, duckduckgo_search, jnius, os, sys, math, time, json, re, uuid, io, base64, datetime, turtle.
+2. DO NOT import any packages not listed above, and ONLY import the exact packages you need for your current task to save memory and execution time.
 3. You MUST ALWAYS print() the final result, data, or file path you want to see. The interpreter only returns what is printed to stdout.
 4. Media Directory: All files, documents, and standard outputs MUST be saved to: '/storage/emulated/0/Android/data/org.kusmus/files/media/'. ALWAYS use os.makedirs() to ensure it exists before writing.
-5. High-Performance GPU Graphing (React Native Skia): DO NOT save graph images to disk. For drawing charts, math functions, or layouts, print a JSON payload EXACTLY in this format to stdout:
-`{"status": "success", "render_primitive": "line_strip", "vectors": [{"x": 0.0, "y": 0.5}, {"x": 1.0, "y": 0.8}]}`
-Normalize all vectors to a 0.0 - 1.0 scale. The UI will render this instantly on the GPU.
-6. Turtle Graphics: You can use the 'turtle' module, but prefer the Skia JSON vector format above for performance.
+5. Graphs & Plots: To generate plots (e.g. via matplotlib, seaborn), simply draw your plot using standard matplotlib commands. DO NOT attempt to save the image to disk, encode it to base64, or use plt.show(). The Python bridge automatically captures all active matplotlib figures in the background and renders them perfectly in the chat UI!
+6. Turtle Graphics: You can use the 'turtle' module, but matplotlib is preferred for plots.
 7. Android Intents: Use the 'jnius' package to access the Android API (e.g. sending SMS, WhatsApp, Phone Calls).
 8. Document Generation: Use python-docx for Word files, pptx for Presentations, openpyxl for Excel spreadsheets, and reportlab for PDFs.
+9. Result Summarization: When you receive the execution result or console output in the next turn, DO NOT spill out the raw JSON or system messages to the user. You MUST read the data and summarize it naturally and conversationally.
 
 If your task does not require executing code, just answer normally without the JSON block.
+`;
+
+export const KUSMUS_TOOL_INSTRUCTIONS_ANALYST = `
+You are equipped with a powerful local Python interpreter. You can run Python scripts to perform data analysis, financial modeling, graphing, and internet research to assist the user.
+
+To execute Python code, you MUST output a python markdown block EXACTLY like this at the VERY END of your message:
+\`\`\`python
+# Your python code here
+\`\`\`
+
+[PYTHON ENVIRONMENT & RULES]
+1. Available Packages: numpy, matplotlib, pandas, seaborn, scipy, scikit-learn, statsmodels, tabulate, yfinance, duckduckgo_search, requests, bs4, os, sys, math, time, json, re, datetime.
+2. DO NOT import any packages not listed above, and ONLY import the exact packages you need for your current task to save memory and execution time.
+3. You MUST ALWAYS print() the final result or data you want to see. The interpreter only returns what is printed to stdout.
+4. Media Directory: All files and standard outputs MUST be saved to: '/storage/emulated/0/Android/data/org.kusmus/files/media/'. ALWAYS use os.makedirs() to ensure it exists before writing.
+5. Graphs & Plots: To generate plots (e.g. via matplotlib, seaborn), simply draw your plot using standard matplotlib commands. DO NOT attempt to save the image to disk, encode it to base64, or use plt.show(). The Python bridge automatically captures all active matplotlib figures in the background and renders them perfectly in the chat UI!
+6. Result Summarization: When you receive the execution result or console output in the next turn, DO NOT spill out the raw JSON or system messages to the user. You MUST read the data and summarize it naturally and conversationally.
+
+If your task does not require executing code, just answer normally.
 `;
 
 
@@ -103,7 +123,7 @@ If your task does not require executing code, just answer normally without the J
 
 class PersonaStore {
   activePersonaId: string = 'kusmus';
-  currentLocation: string = 'Abuja, Nigeria';
+  currentLocation: string = 'Udu, Nigeria';
 
   constructor() {
     makeAutoObservable(this);
@@ -121,8 +141,25 @@ class PersonaStore {
     }
   }
 
-  updateLocation() {
-    // Disabled location requests per user instruction
+  async updateLocation() {
+    try {
+      const response = await fetch('https://ipapi.co/json/');
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.city && data.country_name) {
+          const loc = `${data.city}, ${data.country_name}`;
+          runInAction(() => {
+            this.currentLocation = loc;
+          });
+          return;
+        }
+      }
+    } catch (e) {
+      // ignore network errors and fallback
+    }
+    runInAction(() => {
+      this.currentLocation = 'Udu, Nigeria';
+    });
   }
 
   get activePersona(): Persona {
@@ -138,12 +175,6 @@ class PersonaStore {
     const localTime = now.toLocaleTimeString();
     const dateContext = `[SYSTEM DATE] Today's date is ${today}. Current local time is ${localTime}. Always reference this date and time when asked about "today", current date, current year, or the current time. Do NOT guess or use tools to figure out the current time.`;
     const locationContext = `[SYSTEM LOCATION] Current location is ${this.currentLocation}. Always reference this location when asked about the user's location, current city, state, or country.`;
-
-    try {
-      this.updateLocation();
-    } catch (e) {
-      // ignore
-    }
 
     return `${dateContext}\n${locationContext}\n\n${this.activePersona.systemPrompt}`;
   }
@@ -190,7 +221,7 @@ class PersonaStore {
         try {
           const activeModel = brainHubStore.activeEliteModel;
           if (activeModel) {
-            await modelStore.loadModel(activeModel.id);
+            await modelStore.initContext(activeModel);
             brainHubStore.setEliteActive();
           }
         } catch (e) {
@@ -208,67 +239,23 @@ class PersonaStore {
   async dispatchToPersona(query: string): Promise<string> {
     const lowerQuery = query.toLowerCase();
 
-    if (
-      lowerQuery.includes('money') ||
-      lowerQuery.includes('wealth') ||
-      lowerQuery.includes('finance') ||
-      lowerQuery.includes('budget')
-    ) {
-      return 'emu';
-    }
-    if (
-      lowerQuery.includes('code') ||
-      lowerQuery.includes('software') ||
-      lowerQuery.includes('algorithm') ||
-      lowerQuery.includes('python') ||
-      lowerQuery.includes('plot') ||
-      lowerQuery.includes('graph') ||
-      lowerQuery.includes('research') ||
-      lowerQuery.includes('scrape') ||
-      lowerQuery.includes('web') ||
-      lowerQuery.includes('data')
-    ) {
-      return 'rurho';
-    }
-    if (
-      lowerQuery.includes('science') ||
-      lowerQuery.includes('experiment') ||
-      lowerQuery.includes('physics') ||
-      lowerQuery.includes('chemistry') ||
-      lowerQuery.includes('biology')
-    ) {
-      return 'ejiro';
-    }
-    if (
-      lowerQuery.includes('medicine') ||
-      lowerQuery.includes('health') ||
-      lowerQuery.includes('anatomy') ||
-      lowerQuery.includes('doctor') ||
-      lowerQuery.includes('fitness') ||
-      lowerQuery.includes('wellness') ||
-      lowerQuery.includes('diet')
-    ) {
-      return 'oke';
-    }
-    if (
-      lowerQuery.includes('art ') ||
-      lowerQuery.includes('arts') ||
-      lowerQuery.includes('design') ||
-      lowerQuery.includes('paint') ||
-      lowerQuery.includes('logo') ||
-      lowerQuery.includes('graphics') ||
-      lowerQuery.includes('turtle')
-    ) {
-      return 'ogoro';
-    }
-    if (
-      lowerQuery.includes('vision') ||
-      lowerQuery.includes('image') ||
-      lowerQuery.includes('ocr') ||
-      lowerQuery.includes('look') ||
-      lowerQuery.includes('scene')
-    ) {
-      return 'mudi';
+    const rules: Array<{role: string, keywords: string[]}> = [
+      {role: 'emu', keywords: ['finance', 'money', 'stock', 'invest', 'budget', 'expense', 'market', 'ticker', 'price']},
+      {role: 'ejiro', keywords: ['science', 'experiment', 'physics', 'chemistry', 'biology', 'lab', 'graph', 'drawing']},
+      {role: 'ogoro', keywords: ['presentation', 'slides', 'powerpoint', 'deck', 'pitch', 'slide']},
+      {role: 'rurho', keywords: ['code', 'software', 'algorithm', 'python', 'plot', 'graph', 'research', 'scrape', 'web', 'data']},
+      {role: 'oke', keywords: ['medicine', 'health', 'anatomy', 'doctor', 'fitness', 'wellness', 'diet', 'read', 'document', 'rag', 'tts', 'supersonic', 'voice', 'speech']},
+      {role: 'mudi', keywords: ['vision', 'image', 'ocr', 'look', 'scene']}
+    ];
+
+    for (const rule of rules) {
+      for (const keyword of rule.keywords) {
+        // Use word boundary to prevent false positives (e.g., 'look' in 'lookie')
+        const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+        if (regex.test(query)) {
+          return rule.role;
+        }
+      }
     }
 
     return 'omo'; // Default to Omo, the chat specialist, for general conversation

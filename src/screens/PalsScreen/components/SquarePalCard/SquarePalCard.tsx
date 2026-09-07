@@ -1,5 +1,6 @@
 import React, {useContext} from 'react';
 import {View, TouchableOpacity, Dimensions, Image, Alert} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
@@ -183,23 +184,14 @@ const PalThumbnail: React.FC<{
     return <ChatIcon stroke={theme.colors.primary} width={18} height={18} />;
   };
 
-  // TODO: Create gradient style, or remove gradients
-  const gradientStyle = palColors
-    ? {
-        backgroundColor: gradientColors[0],
-        // Note: For true gradients, we'd need react-native-linear-gradient
-        // For now, using solid color with the first color
-      }
-    : {};
-
-  const thumbnailStyle = [styles.thumbnail, gradientStyle];
+  const thumbnailStyle = [styles.thumbnail];
 
   const textColor = palColors
     ? getContrastColor(gradientColors[0])
     : theme.colors.onPrimaryContainer;
 
-  return (
-    <View style={thumbnailStyle}>
+  const renderContent = () => (
+    <>
       {thumbnailUrl ? (
         <>
           <Image
@@ -238,8 +230,22 @@ const PalThumbnail: React.FC<{
           <LockIcon stroke={theme.colors.onPrimary} width={10} height={10} />
         </View>
       )}
-    </View>
+    </>
   );
+
+  if (palColors) {
+    return (
+      <LinearGradient
+        colors={gradientColors}
+        start={{x: 0, y: 0}}
+        end={{x: 1, y: 1}}
+        style={thumbnailStyle}>
+        {renderContent()}
+      </LinearGradient>
+    );
+  }
+
+  return <View style={thumbnailStyle}>{renderContent()}</View>;
 };
 
 export const SquarePalCard: React.FC<SquarePalCardProps> = observer(

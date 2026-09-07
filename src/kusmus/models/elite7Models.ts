@@ -14,7 +14,7 @@ export interface KusmusModelMeta {
   roleDescription: string;
   priority: number; // load priority
   minRAM_GB: number;
-  tier?: 'Fast' | 'Smart' | 'Elite';
+  tier?: string;
 }
 
 export type KusmusModel = Model & {

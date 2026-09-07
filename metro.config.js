@@ -26,6 +26,15 @@ const config = {
   watchFolders: [projectRoot],
   resolver: {
     useWatchman: false,
+    resolveRequest: (context, moduleName, platform) => {
+      if (moduleName === 'phonemize' || moduleName.startsWith('phonemize/')) {
+        return {
+          filePath: path.resolve(projectRoot, 'phonemize-mock.js'),
+          type: 'sourceFile',
+        };
+      }
+      return context.resolveRequest(context, moduleName, platform);
+    },
     //nodeModulesPaths: [...localPackagePaths], // update to resolver
     assetExts: assetExts.filter(ext => ext !== 'svg'),
     sourceExts: [...sourceExts, 'svg'],

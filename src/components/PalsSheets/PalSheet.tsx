@@ -27,7 +27,7 @@ import {SystemPromptSection} from './SystemPromptSection';
 import {DynamicParameterForm} from '../DynamicParameters';
 import {PalGenerationSettingsSheet} from '../PalGenerationSettingsSheet';
 
-import {palStore} from '../../store';
+import {palStore, uiStore} from '../../store';
 
 import type {Pal} from '../../types/pal';
 
@@ -265,9 +265,8 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
         handleClose();
       } catch (error) {
         console.error('Error saving pal:', error);
-        // TODO: Show error message to user
-        // For now, we'll just log the error and not close the sheet
-        // so the user can try again
+        uiStore.showError('Failed to save pal. Please try again.');
+        // We log the error and don't close the sheet so the user can try again
       } finally {
         setIsSaving(false);
       }

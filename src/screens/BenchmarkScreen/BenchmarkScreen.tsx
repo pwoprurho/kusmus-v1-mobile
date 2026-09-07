@@ -130,7 +130,8 @@ export const BenchmarkScreen: React.FC = observer(() => {
   const stopBenchmark = async () => {
     if (modelStore.context) {
       try {
-        // TODO: This is not working for bench.
+        // Note: Native bench() doesn't currently support cancellation via stopCompletion.
+        // We call it anyway in case future llama.rn versions add support.
         await modelStore.context.stopCompletion();
       } catch (error) {
         console.error('Error stopping benchmark:', error);

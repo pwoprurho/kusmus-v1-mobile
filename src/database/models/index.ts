@@ -7,6 +7,7 @@ import UserLibrary from './UserLibrary';
 import SyncStatus from './SyncStatus';
 import LocalPal from './LocalPal';
 import DocumentChunk from './DocumentChunk';
+import ContextSession from './ContextSession';
 
 export {
   ChatSession,
@@ -18,4 +19,5 @@ export {
   SyncStatus,
   LocalPal,
   DocumentChunk,
+  ContextSession,
 };

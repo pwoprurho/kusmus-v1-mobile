@@ -61,6 +61,15 @@ class VisionStreamService {
     this.isStreaming = false;
     console.log('[VisionStream] Stopping pipelined frame queue.');
     
+    // Stop any active inference
+    if (modelStore.context) {
+      try {
+        modelStore.context.stopCompletion();
+      } catch (e) {
+        console.warn('[VisionStream] Failed to stop completion:', e);
+      }
+    }
+    
     // Clean up references
     this.currentCompletionPromise = null;
   }

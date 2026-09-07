@@ -28,6 +28,8 @@ export interface DownloadJob {
   destination: string;
   lastBytesWritten: number;
   lastUpdateTime: number;
+  retryCount?: number;
+  authToken?: string | null;
 }
 
 export type DownloadMap = Map<string, DownloadJob>;

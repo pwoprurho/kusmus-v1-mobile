@@ -133,10 +133,6 @@ export class DownloadManager {
       });
 
       this.eventEmitter.addListener('onDownloadFailed', event => {
-        console.error(
-          `${TAG}: (js) Download failed for ID: ${event.downloadId}`,
-          event.error,
-        );
         // Find the job by download ID
         const job = Array.from(this.downloadJobs.values()).find(
           _job => _job.downloadId === event.downloadId,
@@ -145,6 +141,29 @@ export class DownloadManager {
         if (job) {
           job.state.error = new Error(event.error);
           job.state.isDownloading = false;
+
+          // Retry logic (up to 3 retries)
+          const MAX_RETRIES = 3;
+          const currentRetry = job.retryCount || 0;
+          
+          if (currentRetry < MAX_RETRIES) {
+            job.retryCount = currentRetry + 1;
+            console.warn(`${TAG}: Download failed for ID: ${event.downloadId}. Retrying Android download for ${job.model.id} (Attempt ${job.retryCount}/${MAX_RETRIES})...`, event.error);
+            
+            // Exponential backoff
+            setTimeout(() => {
+              this.startAndroidDownload(job.model, job.destination, job.authToken).catch(err => {
+                console.error(`${TAG}: Retry start failed:`, err);
+              });
+            }, Math.pow(2, job.retryCount) * 1000);
+            return; // Skip emitting error and removing job
+          }
+
+          console.error(`${TAG}: (js) Download failed permanently for ID: ${event.downloadId} after ${MAX_RETRIES} retries`, event.error);
+          
+          job.state.error = new Error(event.error);
+          job.state.isDownloading = false;
+          
           // Ensure callback is called before removing the job
           this.callbacks.onError?.(job.model.id, new Error(event.error));
           this.downloadJobs.delete(job.model.id);
@@ -258,17 +277,25 @@ export class DownloadManager {
     authToken?: string | null,
   ): Promise<void> {
     try {
-      const downloadJob: DownloadJob = {
-        model,
-        state: {
-          isDownloading: true,
-          progress: null,
-          error: null,
-        },
-        destination: destinationPath,
-        lastBytesWritten: 0,
-        lastUpdateTime: Date.now(),
-      };
+      let downloadJob = this.downloadJobs.get(model.id);
+      if (!downloadJob) {
+        downloadJob = {
+          model,
+          state: {
+            isDownloading: true,
+            progress: null,
+            error: null,
+          },
+          destination: destinationPath,
+          lastBytesWritten: 0,
+          lastUpdateTime: Date.now(),
+          retryCount: 0,
+          authToken,
+        };
+      } else {
+        downloadJob.state.isDownloading = true;
+        downloadJob.state.error = null;
+      }
 
       this.downloadJobs.set(model.id, downloadJob);
       this.callbacks.onStart?.(model.id);
@@ -363,19 +390,31 @@ export class DownloadManager {
         this.callbacks.onComplete?.(model.id);
         this.downloadJobs.delete(model.id);
       } else {
-        console.error(
-          `${TAG}: Download failed with status: ${result.statusCode} for ID: ${model.id}`,
-        );
         throw new Error(`Download failed with status: ${result.statusCode}`);
       }
     } catch (error) {
-      console.error(`${TAG}: Download failed for ID: ${model.id}:`, error);
       const job = this.downloadJobs.get(model.id);
       if (job) {
         job.state.error =
           error instanceof Error ? error : new Error(String(error));
         job.state.isDownloading = false;
       }
+
+      // Retry logic (up to 3 retries)
+      const MAX_RETRIES = 3;
+      const currentRetry = job?.retryCount || 0;
+      
+      if (currentRetry < MAX_RETRIES) {
+        if (job) job.retryCount = currentRetry + 1;
+        console.warn(`${TAG}: Download failed for ID: ${model.id}. Retrying iOS download (Attempt ${currentRetry + 1}/${MAX_RETRIES})...`, error);
+        
+        // Exponential backoff
+        await new Promise(resolve => setTimeout(resolve, Math.pow(2, currentRetry + 1) * 1000));
+        return this.startIOSDownload(model, destinationPath, job?.authToken);
+      }
+
+      console.error(`${TAG}: Download failed permanently for ID: ${model.id} after ${MAX_RETRIES} retries`, error);
+      
       this.downloadJobs.delete(model.id);
       this.callbacks.onError?.(
         model.id,
@@ -396,17 +435,29 @@ export class DownloadManager {
         destination: destinationPath,
       });
 
-      const downloadJob: DownloadJob = {
-        model,
-        state: {
-          isDownloading: true,
-          progress: null,
-          error: null,
-        },
-        destination: destinationPath,
-        lastBytesWritten: 0,
-        lastUpdateTime: Date.now(),
-      };
+      let downloadJob = this.downloadJobs.get(model.id);
+      if (!downloadJob) {
+        downloadJob = {
+          model,
+          state: {
+            isDownloading: true,
+            progress: null,
+            error: null,
+          },
+          destination: destinationPath,
+          lastBytesWritten: 0,
+          lastUpdateTime: Date.now(),
+          retryCount: 0,
+          authToken,
+        };
+      } else {
+        downloadJob.state.isDownloading = true;
+        downloadJob.state.error = null;
+      }
+      
+      // Add job to map synchronously so UI knows it's downloading
+      this.downloadJobs.set(model.id, downloadJob);
+      this.callbacks.onStart?.(model.id);
 
       // Start the download first to get the download ID
       const config: DownloadConfig = {
@@ -422,10 +473,9 @@ export class DownloadManager {
       // Store the download ID
       downloadJob.downloadId = response.downloadId;
       console.log(`${TAG}: Download started with ID: ${response.downloadId}`);
-
-      // Add job to map after getting download ID
+      
+      // Update the map to ensure observers see the new downloadId
       this.downloadJobs.set(model.id, downloadJob);
-      this.callbacks.onStart?.(model.id);
     } catch (error) {
       console.error(`${TAG}: Failed to start Android download:`, {
         modelId: model.id,

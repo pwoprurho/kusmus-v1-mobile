@@ -16,6 +16,7 @@ const render = (ui: React.ReactElement, options: any = {}) =>
 jest.mock('react-native-device-info', () => ({
   getVersion: jest.fn().mockReturnValue('1.0.0'),
   getBuildNumber: jest.fn().mockReturnValue('100'),
+  isEmulator: jest.fn().mockResolvedValue(false),
 }));
 
 // Mock Clipboard
@@ -45,7 +46,7 @@ describe('AboutScreen', () => {
     expect(getByText('Kusmus')).toBeTruthy();
     expect(getByText('v1.0.0 (100)')).toBeTruthy();
     expect(getByText(l10n.en.about.supportProject)).toBeTruthy();
-    expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
+    expect(getByText(l10n.en.about.supportProject)).toBeTruthy();
   });
 
   it('copies version to clipboard when version button is pressed', () => {
@@ -59,10 +60,10 @@ describe('AboutScreen', () => {
     );
   });
 
-  it('opens GitHub URL when GitHub button is pressed', () => {
+  it('opens About URL when Partner with us button is pressed', () => {
     const { getByText } = render(<AboutScreen />);
 
-    fireEvent.press(getByText('Partner with Kusmus'));
+    fireEvent.press(getByText('Partner with us'));
 
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://kusmus.org/about',

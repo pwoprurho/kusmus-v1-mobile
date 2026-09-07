@@ -4,7 +4,7 @@
 //
 //  Wrapper for llama.rn inference for use in App Intents
 //
-//  TODO:
+
 //  - Cancellation Support: Allow users to cancel long-running inference
 //  - Memory Pressure Checks: Check available memory before loading models
 //

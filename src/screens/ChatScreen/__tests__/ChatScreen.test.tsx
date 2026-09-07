@@ -24,6 +24,12 @@ describe('ChatScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     llamaRN = require('llama.rn');
+    runInAction(() => {
+      modelStore.isContextLoading = false;
+      modelStore.inferencing = false;
+      modelStore.activeModelId = undefined;
+      chatSessionStore.isGenerating = false;
+    });
   });
 
   it('renders correctly when model is not loaded', () => {

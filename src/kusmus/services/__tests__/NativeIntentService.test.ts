@@ -1,23 +1,15 @@
 import {nativeIntentService} from '../NativeIntentService';
-import {Linking} from 'react-native';
+import {Linking, Platform} from 'react-native';
 
-// React Native's Linking is auto-mocked by jest
-jest.mock('react-native', () => {
-  const RN = jest.requireActual('react-native');
-  return {
-    ...RN,
-    Platform: {
-      ...RN.Platform,
-      OS: 'android',
-      select: (obj: any) => obj.android || '',
-    },
-    Linking: {
-      canOpenURL: jest.fn(),
-      openURL: jest.fn(),
-      openSettings: jest.fn(),
-    },
-  };
-});
+jest.mock('react-native/Libraries/Linking/Linking', () => ({
+  canOpenURL: jest.fn(),
+  openURL: jest.fn(),
+  openSettings: jest.fn(),
+}));
+
+// Override Platform for these tests
+Platform.OS = 'android';
+Platform.select = (obj: any) => obj.android || '';
 
 describe('NativeIntentService', () => {
   beforeEach(() => {

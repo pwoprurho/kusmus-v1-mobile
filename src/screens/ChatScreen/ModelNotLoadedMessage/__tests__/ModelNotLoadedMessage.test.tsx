@@ -4,7 +4,7 @@ import {render, fireEvent, act} from '../../../../../jest/test-utils';
 
 import {ModelNotLoadedMessage} from '../ModelNotLoadedMessage';
 
-import {modelStore} from '../../../../store';
+import {modelStore, uiStore} from '../../../../store';
 
 import {l10n} from '../../../../locales';
 import {basicModel, modelsList} from '../../../../../jest/fixtures/models';
@@ -82,8 +82,7 @@ describe('ModelNotLoadedMessage', () => {
     const mockError = new Error('Failed to load model');
     (modelStore.initContext as jest.Mock).mockRejectedValue(mockError);
 
-    // TODO: is there a better way to test this that relying on console.log?
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+    const errorSpy = jest.spyOn(uiStore, 'showError').mockImplementation();
 
     const {getByText} = customRender(<ModelNotLoadedMessage />);
 
@@ -95,9 +94,9 @@ describe('ModelNotLoadedMessage', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(modelStore.initContext).toHaveBeenCalledWith(basicModel);
-    expect(consoleSpy).toHaveBeenCalledWith(`Error: ${mockError}`);
+    expect(errorSpy).toHaveBeenCalledWith(mockError.message);
 
-    consoleSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 
   it('updates last used model state on mount', async () => {

@@ -61,12 +61,13 @@ class RufloOrchestrator {
       return null;
     }
 
-    // SIMULATION STUB — V1.0
-    // In a real swarm, this would dispatch to a p2p worker or a dedicated LLM instance.
-    console.warn(`[Ruflo] dispatchTask() is a V1.0 stub. No real agent execution occurs.`);
+    const { dispatcherService } = require('./DispatcherService');
+    const result = await dispatcherService.classifyIntent(task);
+
     return {
       agent: role,
-      status: 'simulated',
+      routedPersona: result?.route || 'general',
+      status: 'dispatched',
       id: identity?.pubKey,
     };
   }

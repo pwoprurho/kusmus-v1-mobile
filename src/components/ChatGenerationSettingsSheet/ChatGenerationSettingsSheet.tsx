@@ -1,6 +1,9 @@
 import React, {useContext, useEffect, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {Sheet} from '../Sheet/Sheet';
 import {CompletionSettings} from '..';
+import {InputSlider} from '../InputSlider';
+import {useTheme} from '../../hooks';
 import {CompletionParams} from '../../utils/completionTypes';
 import {
   chatSessionStore,
@@ -82,7 +85,7 @@ const ResetButton = ({
   );
 };
 
-export const ChatGenerationSettingsSheet = ({
+export const ChatGenerationSettingsSheet = observer(({
   isVisible,
   onClose,
 }: {
@@ -90,6 +93,7 @@ export const ChatGenerationSettingsSheet = ({
   onClose: () => void;
 }) => {
   const l10n = useContext(L10nContext);
+  const theme = useTheme();
   const session = chatSessionStore.sessions.find(
     item => item.id === chatSessionStore.activeSessionId,
   );
@@ -352,6 +356,34 @@ export const ChatGenerationSettingsSheet = ({
           onChange={updateSettings}
           disabled={isUsingPalSettings}
         />
+
+        <View style={{marginTop: 16, marginBottom: 8}}>
+          <Text variant="titleMedium" style={{marginBottom: 8, color: theme.colors.primary}}>
+            RAG Settings
+          </Text>
+          <View style={{gap: 16}}>
+            <InputSlider
+              label="Chunk Size (words)"
+              description="Maximum words per chunk"
+              value={chatSessionStore.newChatRagChunkSize}
+              onValueChange={val => chatSessionStore.setNewChatRagChunkSize(val)}
+              min={100}
+              max={2000}
+              step={50}
+              disabled={false}
+            />
+            <InputSlider
+              label="Chunk Overlap (words)"
+              description="Number of overlapping characters/words between chunks"
+              value={chatSessionStore.newChatRagOverlap}
+              onValueChange={val => chatSessionStore.setNewChatRagOverlap(val)}
+              min={0}
+              max={500}
+              step={10}
+              disabled={false}
+            />
+          </View>
+        </View>
       </Sheet.ScrollView>
       <Sheet.Actions>
         <View style={styles.actionsContainer}>
@@ -381,4 +413,4 @@ export const ChatGenerationSettingsSheet = ({
       </Sheet.Actions>
     </Sheet>
   );
-};
+});

@@ -1,8 +1,8 @@
-import {LlamaContext} from 'llama.rn';
-import {renderHook, act, waitFor} from '@testing-library/react-native';
+import { LlamaContext } from 'llama.rn';
+import { renderHook, act, waitFor } from '@testing-library/react-native';
 
-import {textMessage} from '../../../jest/fixtures';
-import {sessionFixtures} from '../../../jest/fixtures/chatSessions';
+import { textMessage } from '../../../jest/fixtures';
+import { sessionFixtures } from '../../../jest/fixtures/chatSessions';
 import {
   mockBasicModel,
   mockDefaultCompletionParams,
@@ -10,12 +10,12 @@ import {
   modelsList,
 } from '../../../jest/fixtures/models';
 
-import {useChatSession} from '../useChatSession';
+import { useChatSession } from '../useChatSession';
 
-import {chatSessionStore, modelStore, palStore, ttsStore} from '../../store';
+import { chatSessionStore, modelStore, palStore, ttsStore } from '../../store';
 
-import {l10n} from '../../locales';
-import {assistant} from '../../utils/chat';
+import { l10n } from '../../locales';
+import { assistant } from '../../utils/chat';
 
 const mockAssistant = {
   id: 'h3o3lc5xj',
@@ -33,6 +33,8 @@ beforeEach(() => {
   // Reset model state
   modelStore.models = modelsList as any;
   modelStore.activeModelId = undefined;
+  modelStore.inferencing = false;
+  chatSessionStore.isGenerating = false;
 
   // Fresh mocked context each test
   modelStore.context = new LlamaContext(mockLlamaContextParams);
@@ -59,8 +61,8 @@ describe('useChatSession', () => {
   });
 
   it('should send a message and update the chat session', async () => {
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     await act(async () => {
@@ -74,22 +76,21 @@ describe('useChatSession', () => {
   it('should handle model not loaded scenario', async () => {
     modelStore.context = undefined;
     modelStore.engine = undefined;
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, assistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, assistant),
     );
 
     await act(async () => {
       await result.current.handleSendPress(textMessage);
     });
 
-    // TODO: fix this test:         "text": "Model not loaded. Please initialize the model.",
     expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledWith({
       author: assistant,
       createdAt: expect.any(Number),
       id: expect.any(String),
       text: l10n.en.chat.modelNotLoaded,
       type: 'text',
-      metadata: {system: true},
+      metadata: { system: true },
     });
   });
 
@@ -101,8 +102,8 @@ describe('useChatSession', () => {
         .mockRejectedValueOnce(new Error(errorMessage));
     }
 
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     await act(async () => {
@@ -118,8 +119,8 @@ describe('useChatSession', () => {
   });
 
   it('should reset the conversation', () => {
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     result.current.handleResetConversation();
@@ -133,8 +134,8 @@ describe('useChatSession', () => {
   });
 
   it('should not stop completion when inferencing is false', () => {
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     result.current.handleStopPress();
@@ -154,8 +155,8 @@ describe('useChatSession', () => {
         .mockImplementation(() => completionPromise);
     }
 
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     const sendPromise = result.current.handleSendPress(textMessage);
@@ -166,7 +167,7 @@ describe('useChatSession', () => {
     });
 
     // Complete the mocked completion and wait for the handler to finish
-    resolveCompletion!({timings: {total: 100}, usage: {}});
+    resolveCompletion!({ timings: { total: 100 }, usage: {} });
     await act(async () => {
       await sendPromise;
     });
@@ -174,9 +175,9 @@ describe('useChatSession', () => {
   });
 
   test.each([
-    {systemPrompt: undefined, description: 'undefined'},
-    {systemPrompt: '', description: 'empty string'},
-    {systemPrompt: '   ', description: 'whitespace-only'},
+    { systemPrompt: undefined, description: 'undefined' },
+    { systemPrompt: '', description: 'empty string' },
+    { systemPrompt: '   ', description: 'whitespace-only' },
     {
       systemPrompt: 'You are a helpful assistant',
       description: 'valid prompt',
@@ -187,11 +188,11 @@ describe('useChatSession', () => {
     },
   ])(
     'should handle system prompt for $description',
-    async ({systemPrompt}) => {
+    async ({ systemPrompt }) => {
       const testModel = {
         ...mockBasicModel,
         id: 'test-model',
-        chatTemplate: {...mockBasicModel.chatTemplate, systemPrompt},
+        chatTemplate: { ...mockBasicModel.chatTemplate, systemPrompt },
       };
 
       modelStore.models = [testModel];
@@ -204,12 +205,12 @@ describe('useChatSession', () => {
           .fn()
           .mockImplementation((params, _onData) => {
             capturedMessages = params.messages || [];
-            return Promise.resolve({timings: {total: 100}, usage: {}});
+            return Promise.resolve({ timings: { total: 100 }, usage: {} });
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await act(async () => {
@@ -220,7 +221,7 @@ describe('useChatSession', () => {
       const systemMessage = capturedMessages.find(msg => msg.role === 'system');
 
       // It ALWAYS falls back to the KUSMUS prompt when no pal is present
-      expect(systemMessage.content).toContain('AgentKusmus');
+      expect(systemMessage.content).toContain('[SYSTEM DATE]');
     },
   );
 
@@ -230,15 +231,15 @@ describe('useChatSession', () => {
       id: 'test-pal-id',
       type: 'local' as const,
       name: 'Test Pal',
-      systemPrompt: 'You are {{name}}, a {{role}} in {{setting}}.',
+      systemPrompt: 'You are {{name}}, a {{role}} of {{setting}}.',
       parameters: {
-        name: 'Gandalf',
-        role: 'wizard',
-        setting: 'Middle-earth',
+        name: 'Kuro',
+        role: 'friend',
+        setting: 'the user',
       },
       parameterSchema: [
-        {key: 'name', type: 'text' as const, label: 'Name', required: true},
-        {key: 'role', type: 'text' as const, label: 'Role', required: true},
+        { key: 'name', type: 'text' as const, label: 'Name', required: true },
+        { key: 'role', type: 'text' as const, label: 'Role', required: true },
         {
           key: 'setting',
           type: 'text' as const,
@@ -276,12 +277,12 @@ describe('useChatSession', () => {
         .fn()
         .mockImplementation((params, _onData) => {
           capturedMessages = params.messages || [];
-          return Promise.resolve({timings: {total: 100}, usage: {}});
+          return Promise.resolve({ timings: { total: 100 }, usage: {} });
         });
     }
 
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     await act(async () => {
@@ -291,8 +292,8 @@ describe('useChatSession', () => {
     // Check that a system message was included with the rendered template
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe(
-      'You are Gandalf, a wizard in Middle-earth.',
+    expect(systemMessage.content).toContain(
+      'You are Kuro, a friend of the user.',
     );
   });
 
@@ -313,14 +314,14 @@ describe('useChatSession', () => {
           return Promise.resolve({
             text: mockContent,
             reasoning_content: mockReasoningContent,
-            timings: {total: 100},
+            timings: { total: 100 },
             usage: {},
           });
         });
     }
 
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     await act(async () => {
@@ -381,12 +382,12 @@ describe('useChatSession', () => {
         .fn()
         .mockImplementation((params, _onData) => {
           capturedMessages = params.messages || [];
-          return Promise.resolve({timings: {total: 100}, usage: {}});
+          return Promise.resolve({ timings: { total: 100 }, usage: {} });
         });
     }
 
-    const {result} = renderHook(() =>
-      useChatSession({current: null}, textMessage.author, mockAssistant),
+    const { result } = renderHook(() =>
+      useChatSession({ current: null }, textMessage.author, mockAssistant),
     );
 
     await act(async () => {
@@ -396,7 +397,7 @@ describe('useChatSession', () => {
     // Check that a system message was included with the original prompt
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe('You are a helpful assistant.');
+    expect(systemMessage.content).toContain('You are a helpful assistant.');
   });
 
   describe('TTS streaming wiring', () => {
@@ -409,12 +410,12 @@ describe('useChatSession', () => {
           .mockImplementation(async (_params, onData) => {
             if (onData) {
               // First chunk — should trigger start + first chunk
-              onData({token: 'tok', content: 'Hello '});
+              onData({ token: 'tok', content: 'Hello ' });
               // Second chunk — cumulative content; delta is "world."
-              onData({token: 'tok', content: 'Hello world.'});
+              onData({ token: 'tok', content: 'Hello world.' });
             }
             return {
-              timings: {total: 100},
+              timings: { total: 100 },
               usage: {},
               text: finalText,
               content: finalText,
@@ -423,8 +424,8 @@ describe('useChatSession', () => {
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await act(async () => {
@@ -455,7 +456,7 @@ describe('useChatSession', () => {
           .mockImplementation(async (_params, onData) => {
             if (onData) {
               // Reasoning-only chunks (model thinking).
-              onData({token: 'tok', content: '', reasoning_content: 'Let me '});
+              onData({ token: 'tok', content: '', reasoning_content: 'Let me ' });
               onData({
                 token: 'tok',
                 content: '',
@@ -469,7 +470,7 @@ describe('useChatSession', () => {
               });
             }
             return {
-              timings: {total: 100},
+              timings: { total: 100 },
               usage: {},
               text: finalText,
               content: finalText,
@@ -478,8 +479,8 @@ describe('useChatSession', () => {
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await act(async () => {
@@ -508,7 +509,7 @@ describe('useChatSession', () => {
       expect(ttsStore.onAssistantMessageComplete).toHaveBeenCalledWith(
         expect.any(String),
         finalText,
-        {hadReasoning: true},
+        { hadReasoning: true },
       );
     });
 
@@ -520,10 +521,10 @@ describe('useChatSession', () => {
           .fn()
           .mockImplementation(async (_params, onData) => {
             if (onData) {
-              onData({token: 'partial', content: finalText});
+              onData({ token: 'partial', content: finalText });
             }
             return {
-              timings: {total: 100},
+              timings: { total: 100 },
               usage: {},
               text: finalText,
               content: finalText,
@@ -532,8 +533,8 @@ describe('useChatSession', () => {
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await act(async () => {
@@ -544,7 +545,7 @@ describe('useChatSession', () => {
       expect(ttsStore.onAssistantMessageComplete).toHaveBeenCalledWith(
         expect.any(String),
         finalText,
-        {hadReasoning: false},
+        { hadReasoning: false },
       );
     });
 
@@ -565,11 +566,11 @@ describe('useChatSession', () => {
           .fn()
           .mockImplementation(async (_params, onData) => {
             if (onData) {
-              onData({token: 'tok', content: 'All good, '});
-              onData({token: 'tok', content: finalText});
+              onData({ token: 'tok', content: 'All good, ' });
+              onData({ token: 'tok', content: finalText });
             }
             return {
-              timings: {total: 100},
+              timings: { total: 100 },
               usage: {},
               text: finalText,
               content: finalText,
@@ -578,8 +579,8 @@ describe('useChatSession', () => {
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       // No throw expected — try/catch wraps the TTS hooks.
@@ -592,7 +593,7 @@ describe('useChatSession', () => {
       expect(ttsStore.onAssistantMessageComplete).toHaveBeenCalledWith(
         expect.any(String),
         finalText,
-        {hadReasoning: false},
+        { hadReasoning: false },
       );
     });
 
@@ -610,10 +611,10 @@ describe('useChatSession', () => {
           .fn()
           .mockImplementation(async (_params, onData) => {
             if (onData) {
-              onData({token: 'tok', content: finalText});
+              onData({ token: 'tok', content: finalText });
             }
             return {
-              timings: {total: 100},
+              timings: { total: 100 },
               usage: {},
               text: finalText,
               content: finalText,
@@ -622,8 +623,8 @@ describe('useChatSession', () => {
           });
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await expect(
@@ -640,8 +641,8 @@ describe('useChatSession', () => {
           .mockRejectedValueOnce(new Error('boom'));
       }
 
-      const {result} = renderHook(() =>
-        useChatSession({current: null}, textMessage.author, mockAssistant),
+      const { result } = renderHook(() =>
+        useChatSession({ current: null }, textMessage.author, mockAssistant),
       );
 
       await act(async () => {

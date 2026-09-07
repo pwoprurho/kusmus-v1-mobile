@@ -1,6 +1,6 @@
-import {StyleSheet} from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import {MessageType, Theme} from '../../utils/types';
+import { MessageType, Theme } from '../../utils/types';
 
 export const styles = ({
   currentUserIsAuthor,
@@ -16,9 +16,7 @@ export const styles = ({
   return StyleSheet.create({
     contentContainer: {
       backgroundColor:
-        !currentUserIsAuthor && message.type !== 'image'
-          ? theme.colors.secondary
-          : message.type === 'image'
+        message.type === 'image'
           ? 'transparent'
           : theme.colors.authorBubbleBackground,
       borderBottomLeftRadius:

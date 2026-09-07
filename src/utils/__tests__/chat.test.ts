@@ -245,7 +245,7 @@ describe('Test Danube2 Chat Templates', () => {
     const model = createModel({chatTemplate: chatTemplate});
     const result = await applyChatTemplate(conversationWSystem, model, null);
     expect(result).toBe(
-      'System prompt. </s><|prompt|>Hi there!</s><|answer|>Nice to meet you!</s><|prompt|>Can I ask a question?</s><|answer|>',
+      '<|prompt|>System prompt. \\n\\nHi there!</s><|answer|>Nice to meet you!</s><|prompt|>Can I ask a question?</s><|answer|>',
     );
   });
 });

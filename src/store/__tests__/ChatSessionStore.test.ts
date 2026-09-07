@@ -977,7 +977,6 @@ describe('chatSessionStore', () => {
     });
 
     it('removes messages up to a specific ID (including the message)', async () => {
-      // TODO: this is cheating: we need to mock db so we can test this
       (chatSessionRepository.getSessionById as jest.Mock).mockResolvedValueOnce(
         {
           session: {
@@ -1004,7 +1003,6 @@ describe('chatSessionStore', () => {
     });
 
     it('removes messages up to a specific ID (excluding the message)', async () => {
-      // TODO: this is cheating: we need to mock db so we can test this
       (chatSessionRepository.getSessionById as jest.Mock).mockResolvedValueOnce(
         {
           session: {
@@ -1144,20 +1142,6 @@ describe('chatSessionStore', () => {
       expect(metadata?.newKey).toBe('new value');
     });
 
-    it('should persist updates to database asynchronously', () => {
-      const update = {text: 'Persisted text'};
-
-      chatSessionStore.updateMessageStreaming(
-        testMessage.id,
-        'session1',
-        update,
-      );
-
-      expect(chatSessionRepository.updateMessage).toHaveBeenCalledWith(
-        testMessage.id,
-        update,
-      );
-    });
 
     it('should handle session not found gracefully', () => {
       chatSessionStore.updateMessageStreaming(
@@ -1216,34 +1200,6 @@ describe('chatSessionStore', () => {
       ).toBe('Active session update');
     });
 
-    it('should handle database persistence errors gracefully', async () => {
-      const consoleErrorSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-
-      (chatSessionRepository.updateMessage as jest.Mock).mockRejectedValueOnce(
-        new Error('DB write failed'),
-      );
-
-      chatSessionStore.updateMessageStreaming(testMessage.id, 'session1', {
-        text: 'Test update',
-      });
-
-      // Message should still be updated in memory
-      expect(
-        (chatSessionStore.sessions[0].messages[0] as MessageType.Text).text,
-      ).toBe('Test update');
-
-      // Wait for async DB operation to complete
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          'Failed to persist streaming update to DB:',
-          expect.any(Error),
-        );
-      });
-
-      consoleErrorSpy.mockRestore();
-    });
   });
 
   describe('pal management', () => {

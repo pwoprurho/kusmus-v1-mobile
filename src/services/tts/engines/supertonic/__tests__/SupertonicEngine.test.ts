@@ -253,6 +253,7 @@ describe('SupertonicEngine (v1.2 real)', () => {
     };
 
     it('creates a lib stream with targetChars=300 and default language', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
       new SupertonicEngine().playStreaming(anyVoice);
       await flush();
 
@@ -264,6 +265,7 @@ describe('SupertonicEngine (v1.2 real)', () => {
     });
 
     it('forwards language and inferenceSteps options', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
       new SupertonicEngine().playStreaming(anyVoice, undefined, {
         language: 'en',
         inferenceSteps: 5,

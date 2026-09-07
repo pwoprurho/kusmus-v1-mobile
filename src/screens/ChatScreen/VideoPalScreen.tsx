@@ -32,7 +32,7 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
   const [isPalSheetVisible, setIsPalSheetVisible] = useState(false);
 
   // Use active pal if it has video capability, otherwise fallback to first video pal
-  // TODO: need to figure out why the fallback is needed, if the active pal is not video why wer are here in the first place.
+  // Safety net: if no active video pal was provided, fallback to the first one available
   const activeVideoPal =
     activePal && hasVideoCapability(activePal)
       ? activePal

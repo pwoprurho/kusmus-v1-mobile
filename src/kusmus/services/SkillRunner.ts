@@ -144,17 +144,27 @@ class SkillRunner {
         return this.runWebScraper(params);
       case 'web_crawler':
         return this.runWebCrawler(params);
+      case 'analyze_health_data':
+        return this.runAnalyzeHealthData(params);
+      case 'generate_presentation':
+        return this.runGeneratePresentation(params);
+      case 'read_calendar_events':
+        return this.runReadCalendarEvents(params);
+      case 'fetch_stock_ticker':
+        return this.runFetchStockTicker(params);
       default:
         return {success: false, error: 'Skill implementation pending.'};
     }
   }
 
   private async runWebSearch(params: any): Promise<SkillResult> {
+    const safeQuery = JSON.stringify(params.query || "");
+    const safeNumResults = parseInt(params.num_results) || 5;
     const code = `
 import json
 try:
     from duckduckgo_search import DDGS
-    results = DDGS().text('${params.query}', max_results=${params.num_results || 5})
+    results = DDGS().text(${safeQuery}, max_results=${safeNumResults})
     print(json.dumps(results))
 except Exception as e:
     print(json.dumps({"error": str(e)}))
@@ -168,12 +178,13 @@ except Exception as e:
   }
 
   private async runWebScraper(params: any): Promise<SkillResult> {
+    const safeUrl = JSON.stringify(params.url || "");
     const code = `
 import json
 import requests
 try:
     from bs4 import BeautifulSoup
-    res = requests.get('${params.url}', timeout=10)
+    res = requests.get(${safeUrl}, timeout=10)
     soup = BeautifulSoup(res.text, 'html.parser')
     for script in soup(["script", "style"]):
         script.extract()
@@ -191,19 +202,20 @@ except Exception as e:
   }
 
   private async runWebCrawler(params: any): Promise<SkillResult> {
+    const safeStartUrl = JSON.stringify(params.start_url || "");
     const code = `
 import json
 import requests
 from urllib.parse import urljoin
 try:
     from bs4 import BeautifulSoup
-    res = requests.get('${params.start_url}', timeout=10)
+    res = requests.get(${safeStartUrl}, timeout=10)
     soup = BeautifulSoup(res.text, 'html.parser')
     links = []
     for a in soup.find_all('a', href=True):
         href = a['href']
         if href.startswith('/'):
-            href = urljoin('${params.start_url}', href)
+            href = urljoin(${safeStartUrl}, href)
         if href not in links and href.startswith('http'):
             links.append(href)
     print(json.dumps({"links": links[:20]}))
@@ -250,6 +262,100 @@ except Exception as e:
   }
 
 
+
+  private async runAnalyzeHealthData(params: any): Promise<SkillResult> {
+    const { openBodyService } = require('./OpenBodyService');
+    const summary = await openBodyService.getRecentHealthSummary();
+    if (!summary) {
+      return { success: false, error: 'Failed to retrieve or map health data.' };
+    }
+    return {
+      success: true,
+      data: summary,
+    };
+  }
+
+  private async runGeneratePresentation(params: any): Promise<SkillResult> {
+    const safeTopic = JSON.stringify(params.topic || "Default Topic");
+    const safeData = JSON.stringify(params.dataPoints || []);
+    
+    const code = `
+import json
+try:
+    from presenton import Presenton
+    # This assumes the presenton Python SDK exposes a simple generator
+    generator = Presenton()
+    output_path = generator.generate_from_data(topic=${safeTopic}, data_points=${safeData})
+    print(json.dumps({"success": True, "path": output_path}))
+except ImportError:
+    print(json.dumps({"success": False, "error": "presenton-python-sdk not installed"}))
+except Exception as e:
+    print(json.dumps({"success": False, "error": str(e)}))
+`;
+    const result = await pythonBridgeService.executeDynamicPython(code);
+    return {
+      success: result.success,
+      data: result.data,
+      error: result.error,
+    };
+  }
+
+  private async runReadCalendarEvents(params: any): Promise<SkillResult> {
+    try {
+      const RNCalendarEvents = require('react-native-calendar-events').default;
+      const status = await RNCalendarEvents.requestPermissions();
+      if (status !== 'authorized') {
+        return { success: false, error: 'Calendar permission denied.' };
+      }
+      
+      const startDate = new Date();
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + 7);
+      
+      const events = await RNCalendarEvents.fetchAllEvents(
+        startDate.toISOString(),
+        endDate.toISOString()
+      );
+      
+      return {
+        success: true,
+        data: events,
+      };
+    } catch (e: any) {
+      return { success: false, error: e?.message || String(e) };
+    }
+  }
+
+  private async runFetchStockTicker(params: any): Promise<SkillResult> {
+    const safeSymbol = JSON.stringify(params.symbol || "AAPL");
+    const code = `
+import json
+try:
+    import yfinance as yf
+    ticker = yf.Ticker(${safeSymbol})
+    info = ticker.info
+    # Extract only essential data to avoid token bloat
+    summary = {
+      "symbol": info.get("symbol"),
+      "shortName": info.get("shortName"),
+      "currentPrice": info.get("currentPrice"),
+      "previousClose": info.get("previousClose"),
+      "marketCap": info.get("marketCap"),
+      "fiftyTwoWeekHigh": info.get("fiftyTwoWeekHigh"),
+      "fiftyTwoWeekLow": info.get("fiftyTwoWeekLow"),
+      "recommendationKey": info.get("recommendationKey")
+    }
+    print(json.dumps({"success": True, "data": summary}))
+except Exception as e:
+    print(json.dumps({"success": False, "error": str(e)}))
+`;
+    const result = await pythonBridgeService.executeDynamicPython(code);
+    return {
+      success: result.success,
+      data: result.data,
+      error: result.error,
+    };
+  }
 
   private handleFallbackSkill(name: string, params: any): SkillResult {
     return {

@@ -168,14 +168,17 @@ describe('TTSStore', () => {
   });
 
   describe('memory gate', () => {
-    it('sets isTTSAvailable=false when total memory < 4 GiB and registers no listeners', async () => {
+    it('sets isTTSAvailable=false when total memory < 4 GiB and registers listeners unconditionally', async () => {
       (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValueOnce(3 * GIB);
 
       const store = new TTSStore();
       await store.init();
 
       expect(store.isTTSAvailable).toBe(false);
-      expect(mockAddEventListener).not.toHaveBeenCalled();
+      expect(mockAddEventListener).toHaveBeenCalledWith(
+        'change',
+        expect.any(Function),
+      );
     });
 
     it('sets isTTSAvailable=true when total memory >= 4 GiB and registers listeners', async () => {
@@ -942,7 +945,7 @@ describe('TTSStore', () => {
       expect(mockSupertonicPlay).toHaveBeenCalledWith(
         'hello',
         SUPERTONIC_VOICE,
-        {inferenceSteps: 3},
+        {inferenceSteps: 3, language: 'en'},
       );
     });
 
@@ -968,7 +971,7 @@ describe('TTSStore', () => {
       expect(mockSupertonicPlayStreaming).toHaveBeenCalledWith(
         SUPERTONIC_VOICE,
         expect.anything(),
-        {inferenceSteps: 10},
+        {inferenceSteps: 10, language: 'en'},
       );
     });
   });

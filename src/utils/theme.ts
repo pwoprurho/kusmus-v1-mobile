@@ -202,7 +202,7 @@ const createSemanticColors = (
   // Message specific
   authorBubbleBackground: isDark ? '#212121' : '#f2f2f2',
   receivedMessageDocumentIcon: baseColors.primary,
-  sentMessageDocumentIcon: baseColors.onSurface,
+  sentMessageDocumentIcon: baseColors.onPrimary,
   userAvatarImageBackground: 'transparent',
   userAvatarNameColors: [
     baseColors.primary,
@@ -215,18 +215,18 @@ const createSemanticColors = (
     : 'rgba(118, 118, 128, 0.12)',
 
   // Thinking bubble specific
-  thinkingBubbleBackground: isDark ? '#142e4d' : '#f0f5fa',
-  thinkingBubbleText: isDark ? '#6abaff' : '#0a5999',
+  thinkingBubbleBackground: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.03)',
+  thinkingBubbleText: baseColors.onSurface,
   thinkingBubbleBorder: isDark
-    ? 'rgba(74, 140, 199, 0.6)'
-    : 'rgba(10, 89, 153, 0.4)',
-  thinkingBubbleShadow: isDark ? '#4a9fff' : '#0a5999',
+    ? 'rgba(255, 255, 255, 0.08)'
+    : 'rgba(0, 0, 0, 0.08)',
+  thinkingBubbleShadow: 'transparent',
   thinkingBubbleChevronBackground: isDark
-    ? 'rgba(74, 140, 199, 0.15)'
-    : 'rgba(10, 89, 153, 0.1)',
+    ? 'rgba(255, 255, 255, 0.05)'
+    : 'rgba(0, 0, 0, 0.05)',
   thinkingBubbleChevronBorder: isDark
-    ? 'rgba(74, 140, 199, 0.3)'
-    : 'rgba(10, 89, 153, 0.2)',
+    ? 'rgba(255, 255, 255, 0.1)'
+    : 'rgba(0, 0, 0, 0.1)',
 
   bgStatusActive: isDark ? '#22c55e' : '#22c55e',
   bgStatusIdle: isDark ? '#4b5563' : '#d1d5db',
@@ -347,7 +347,7 @@ const createTheme = (appTheme: AppTheme): Theme => {
         ...fontStyles.medium,
       },
       receivedMessageBodyTextStyle: {
-        color: baseColors.onPrimary,
+        color: baseColors.onSurface,
         fontSize: 16,
         lineHeight: 24,
         ...fontStyles.medium,
@@ -359,13 +359,13 @@ const createTheme = (appTheme: AppTheme): Theme => {
         ...fontStyles.medium,
       },
       receivedMessageLinkDescriptionTextStyle: {
-        color: baseColors.onPrimary,
+        color: baseColors.onSurface,
         fontSize: 14,
         lineHeight: 20,
         ...fontStyles.regular,
       },
       receivedMessageLinkTitleTextStyle: {
-        color: baseColors.onPrimary,
+        color: baseColors.onSurface,
         fontSize: 16,
         lineHeight: 22,
         ...fontStyles.extraBold,

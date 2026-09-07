@@ -32,6 +32,7 @@ import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 
 import {chatSessionStore, modelStore, palStore, uiStore} from '../../store';
+import {personaStore} from '../../kusmus/store/PersonaStore';
 
 import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
@@ -146,7 +147,10 @@ export const ChatInput = observer(
     const inputRef = React.useRef<TextInput>(null);
     const editBarHeight = React.useRef(new Animated.Value(0)).current;
     const iconRotation = React.useRef(new Animated.Value(0)).current;
-    const activePalId = chatSessionStore.activePalId;
+    const activeSession = chatSessionStore.sessions.find(
+      s => s.id === chatSessionStore.activeSessionId,
+    );
+    const activePalId = activeSession?.activePalId || chatSessionStore.newChatPalId || personaStore.activePersonaId;
     const currentActivePal = palStore.pals.find(pal => pal.id === activePalId);
 
     // Camera permission hook from react-native-vision-camera
@@ -172,10 +176,21 @@ export const ChatInput = observer(
     const [isRecording, setIsRecording] = React.useState(false);
     const [isLiveMoodActive, setIsLiveMoodActive] = React.useState(false);
     const [liveMoodType, setLiveMoodType] = React.useState<'screen' | 'camera' | null>(null);
-    // State for selected document attachments (name + uri chips)
+    // State for selected document attachments (name + uri chips) — per-message, cleared on send
     const [selectedDocuments, setSelectedDocuments] = React.useState<
       Array<{name: string; uri: string}>
     >([]);
+    // Merge session-level active documents with per-message local docs for display
+    const sessionActiveDocs = chatSessionStore.getActiveDocumentsForCurrentSession();
+    const allDisplayDocuments = React.useMemo(() => {
+      const merged = [...sessionActiveDocs];
+      for (const doc of selectedDocuments) {
+        if (!merged.some(d => d.uri === doc.uri)) {
+          merged.push(doc);
+        }
+      }
+      return merged;
+    }, [sessionActiveDocs, selectedDocuments]);
     const isEditMode = chatSessionStore.isEditMode;
 
 
@@ -298,11 +313,11 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
           text: trimmedValue,
           type: 'text',
           imageUris: selectedImages.length > 0 ? selectedImages : undefined,
-          documentUris: selectedDocuments.length > 0 ? selectedDocuments : undefined,
+          documentUris: allDisplayDocuments.length > 0 ? allDisplayDocuments : undefined,
         });
         setText('');
         textInputProps?.onChangeText?.('');
-        // Clear attachments after sending
+        // Clear per-message attachments after sending (session-level docs persist)
         setSelectedImages([]);
         setSelectedDocuments([]);
       }
@@ -403,22 +418,41 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
       try {
         const res = await pick({
           allowMultiSelection: true,
-          type: [types.pdf, types.plainText, types.allFiles],
+          type: [
+            types.pdf,
+            types.doc,
+            types.docx,
+            types.ppt,
+            types.pptx,
+            types.xls,
+            types.xlsx,
+            types.csv,
+            types.plainText
+          ],
         });
         if (res && res.length > 0) {
           setShowImageUploadMenu(false);
           const newDocs = res
-            .filter(f => f.uri)
+            .filter(f => {
+              if (!f.uri) return false;
+              if (f.size && f.size > 5 * 1024 * 1024) {
+                Alert.alert("File Too Large", `The file ${f.name} exceeds the 5MB size limit and will not be processed.`);
+                return false;
+              }
+              return true;
+            })
             .map(f => ({name: f.name || 'Document', uri: f.uri!}));
           // Add to local chips
-          setSelectedDocuments(prev => [...prev, ...newDocs]);
-          // Also trigger ingestion callbacks
-          if (onDocumentsSelect) {
-            onDocumentsSelect(newDocs);
-          } else {
-            // Legacy single-file fallback
-            for (const doc of newDocs) {
-              onDocumentSelect?.(doc);
+          if (newDocs.length > 0) {
+            setSelectedDocuments(prev => [...prev, ...newDocs]);
+            // Also trigger ingestion callbacks
+            if (onDocumentsSelect) {
+              onDocumentsSelect(newDocs);
+            } else {
+              // Legacy single-file fallback
+              for (const doc of newDocs) {
+                onDocumentSelect?.(doc);
+              }
             }
           }
         }
@@ -427,24 +461,7 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
       }
     };
 
-    // Handle selecting a folder for bulk document ingestion
-    const handleSelectFolder = async () => {
-      try {
-        const res = await pickDirectory();
-        if (res?.uri) {
-          setShowImageUploadMenu(false);
-          const folderDoc = {name: 'Folder: ' + (res.uri.split('/').pop() || 'Selected'), uri: res.uri};
-          setSelectedDocuments(prev => [...prev, folderDoc]);
-          if (onDocumentsSelect) {
-            onDocumentsSelect([folderDoc]);
-          } else {
-            onDocumentSelect?.(folderDoc);
-          }
-        }
-      } catch (err) {
-        console.warn('Folder picker failed:', err);
-      }
-    };
+
 
     // Handle selecting audio files (for audio-capable models)
     const handleSelectAudioFiles = async () => {
@@ -490,13 +507,16 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
       }
     };
 
-    // Remove a document from the selection
+    // Remove a document from the selection (handles both session-level and per-message docs)
     const handleRemoveDocument = (index: number) => {
-      setSelectedDocuments(prev => {
-        const next = [...prev];
-        next.splice(index, 1);
-        return next;
-      });
+      const docToRemove = allDisplayDocuments[index];
+      if (!docToRemove) return;
+      // Remove from session store if it's a session-level active doc
+      if (sessionActiveDocs.some(d => d.uri === docToRemove.uri)) {
+        chatSessionStore.removeActiveDocumentFromCurrentSession(docToRemove.name);
+      }
+      // Also remove from local per-message state
+      setSelectedDocuments(prev => prev.filter(d => d.uri !== docToRemove.uri));
     };
 
     const handleCancel = () => {
@@ -512,7 +532,6 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
       (sendButtonVisibilityMode === 'always' || value.trim());
     const isSendButtonEnabled =
       value.trim().length > 0 &&
-      hasActiveModel &&
       !isStreaming &&
       !modelStore.isContextLoading &&
       !modelStore.inferencing &&
@@ -526,8 +545,9 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
 
     const onSurfaceColor = currentActivePal?.color?.[0] || theme.colors.text;
     const onSurfaceColorVariant = onSurfaceColor + '55'; // for disabled state or placeholder text
-    // // Plus button state
+    // Plus button state
     const isPlusButtonEnabled = !isStreaming;
+
     const plusColor = isPlusButtonEnabled
       ? onSurfaceColor
       : onSurfaceColorVariant;
@@ -632,8 +652,8 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
             </View>
           )}
 
-          {/* Document / File Preview Section */}
-          {selectedDocuments.length > 0 && (
+          {/* Document / File Preview Section — shows session-level + per-message docs */}
+          {allDisplayDocuments.length > 0 && (
             <View
               style={{
                 flexDirection: 'row',
@@ -646,19 +666,25 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{flexDirection: 'row', gap: 8}}>
-                {selectedDocuments.map((doc, index) => (
+                {allDisplayDocuments.map((doc, index) => {
+                  const isSessionDoc = sessionActiveDocs.some(d => d.uri === doc.uri);
+                  return (
                   <View
                     key={`${doc.uri}-${index}`}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      backgroundColor: theme.colors.elevation.level2,
+                      backgroundColor: isSessionDoc
+                        ? theme.colors.primaryContainer
+                        : theme.colors.elevation.level2,
                       paddingLeft: 10,
                       paddingRight: 4,
                       paddingVertical: 4,
                       borderRadius: 16,
                       borderWidth: 1,
-                      borderColor: theme.colors.outlineVariant,
+                      borderColor: isSessionDoc
+                        ? theme.colors.primary
+                        : theme.colors.outlineVariant,
                     }}>
                     <IconButton
                       icon={
@@ -679,7 +705,9 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       style={{
                         maxWidth: 120,
                         marginHorizontal: 4,
-                        color: theme.colors.onSurface,
+                        color: isSessionDoc
+                          ? theme.colors.onPrimaryContainer
+                          : theme.colors.onSurface,
                       }}>
                       {doc.name}
                     </Text>
@@ -692,7 +720,8 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       accessibilityLabel={`Remove ${doc.name}`}
                     />
                   </View>
-                ))}
+                  );
+                })}
               </ScrollView>
             </View>
           )}
@@ -801,24 +830,12 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                   <Menu.Item
                     label="Attach Document(s)"
                     icon="file-document"
-                    onPress={handleUploadDocument}
-                  />
-                  <Menu.Item
-                    label="Attach Folder"
-                    icon="folder"
-                    onPress={handleSelectFolder}
-                  />
-                  <Menu.Item
-                    label="Live Screen Share"
-                    icon="monitor-screenshot"
                     onPress={() => {
                       setShowImageUploadMenu(false);
-                      setIsLiveMoodActive(true);
-                      setLiveMoodType('screen');
-                      // TODO: Implement screen recording sharing
-                      Alert.alert("Live Mood", "Screen recording started. Sharing live feed with Brain Hub SLM.");
+                      handleUploadDocument();
                     }}
                   />
+
                   <Menu.Item
                     label="Live Camera Feed"
                     icon="camera-gopro"

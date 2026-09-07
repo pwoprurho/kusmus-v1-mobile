@@ -1,7 +1,7 @@
 import React, {useRef, useContext, useEffect} from 'react';
 import {Alert, Dimensions, View, Pressable, Keyboard} from 'react-native';
 import {observer} from 'mobx-react';
-import {Text} from 'react-native-paper';
+import {Text, RadioButton} from 'react-native-paper';
 import BottomSheet, {
   BottomSheetFlatList,
   BottomSheetFlatListMethods,
@@ -157,37 +157,19 @@ export const ChatPalModelPickerSheet = observer(
         await chatSessionStore.setActivePal(pal?.id);
         if (
           pal?.defaultModel &&
-          modelStore.activeModel &&
           pal.defaultModel?.id !== modelStore.activeModelId
         ) {
           const palDefaultModel = modelStore.availableModels.find(
             m => m.id === pal.defaultModel?.id,
           );
           if (palDefaultModel) {
-            Alert.alert(
-              l10n.components.chatPalModelPickerSheet.confirmationTitle,
-              t(l10n.components.chatPalModelPickerSheet.modelSwitchMessage, {
-                modelName: palDefaultModel.name,
-              }),
-              [
-                {
-                  text: l10n.components.chatPalModelPickerSheet.keepButton,
-                  style: 'cancel',
-                },
-                {
-                  text: l10n.components.chatPalModelPickerSheet.switchButton,
-                  onPress: () => {
-                    modelStore.selectModel(palDefaultModel);
-                  },
-                },
-              ],
-            );
+            modelStore.selectModel(palDefaultModel);
           }
         }
         onPalSelect?.(pal?.id);
         onClose();
       },
-      [onPalSelect, onClose, l10n.components.chatPalModelPickerSheet],
+      [onPalSelect, onClose],
     );
 
     const renderDisablePalItem = React.useCallback(() => {
@@ -228,14 +210,17 @@ export const ChatPalModelPickerSheet = observer(
         return (
           <Pressable
             key={model.id}
-            style={[styles.listItem, isActiveModel && styles.activeListItem]}
+            style={styles.listItem}
             onPress={() => handleModelSelect(model)}>
+            <RadioButton.Android
+              value={model.id}
+              status={isActiveModel ? 'checked' : 'unchecked'}
+              onPress={() => handleModelSelect(model)}
+              color={theme.colors.primary}
+            />
             <View style={styles.itemContent}>
               <Text
-                style={[
-                  styles.itemTitle,
-                  isActiveModel && styles.activeItemTitle,
-                ]}>
+                style={styles.itemTitle}>
                 {model.name}
               </Text>
               {modelSkills && <ObservedSkillsDisplay model={model} />}
@@ -252,7 +237,7 @@ export const ChatPalModelPickerSheet = observer(
           return l10n.components.chatPalModelPickerSheet.videoType;
         }
 
-        // TODO: Add support for other capabilities
+        // Other capabilities currently default to assistant type
         // Use assistant for now.
         return l10n.components.chatPalModelPickerSheet.assistantType;
       },
@@ -265,22 +250,20 @@ export const ChatPalModelPickerSheet = observer(
         return (
           <Pressable
             key={pal.id}
-            style={[styles.listItem, isActivePal && styles.activeListItem]}
+            style={styles.listItem}
             onPress={() => handlePalSelect(pal)}>
+            <RadioButton.Android
+              value={pal.id}
+              status={isActivePal ? 'checked' : 'unchecked'}
+              onPress={() => handlePalSelect(pal)}
+              color={theme.colors.primary}
+            />
             <View style={styles.itemContent}>
               <View style={styles.itemTextContent}>
-                <Text
-                  style={[
-                    styles.itemTitle,
-                    isActivePal && styles.activeItemTitle,
-                  ]}>
+                <Text style={styles.itemTitle}>
                   {pal.name}
                 </Text>
-                <Text
-                  style={[
-                    styles.itemSubtitle,
-                    isActivePal && styles.activeItemSubtitle,
-                  ]}>
+                <Text style={styles.itemSubtitle}>
                   {pal.description || getCapabilityText(pal)}
                 </Text>
               </View>

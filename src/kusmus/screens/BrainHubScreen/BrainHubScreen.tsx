@@ -108,7 +108,14 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => brainHubStore.markModelDeleted(model.id),
+          onPress: async () => {
+            try {
+              await modelStore.deleteModel(model);
+              brainHubStore.markModelDeleted(model.id);
+            } catch (err) {
+              console.error('Failed to delete model:', err);
+            }
+          },
         },
       ],
     );

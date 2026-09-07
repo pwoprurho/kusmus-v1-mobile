@@ -110,13 +110,13 @@ const createOnyxVoltSemanticColors = (
   ],
   searchBarBackground: 'rgba(20, 20, 20, 0.92)',
 
-  // Thinking bubble — blue-tinted
-  thinkingBubbleBackground: 'rgba(0, 136, 255, 0.04)',
-  thinkingBubbleText: VOLT.primary,
-  thinkingBubbleBorder: 'rgba(0, 136, 255, 0.2)',
-  thinkingBubbleShadow: VOLT.primary,
-  thinkingBubbleChevronBackground: 'rgba(0, 136, 255, 0.06)',
-  thinkingBubbleChevronBorder: 'rgba(0, 136, 255, 0.15)',
+  // Thinking bubble — neutral glass
+  thinkingBubbleBackground: 'rgba(255, 255, 255, 0.03)',
+  thinkingBubbleText: TEXT.primary,
+  thinkingBubbleBorder: 'rgba(255, 255, 255, 0.08)',
+  thinkingBubbleShadow: 'transparent',
+  thinkingBubbleChevronBackground: 'rgba(255, 255, 255, 0.05)',
+  thinkingBubbleChevronBorder: 'rgba(255, 255, 255, 0.1)',
 
   // Status
   bgStatusActive: STATUS.active,

@@ -8,6 +8,7 @@ import {CompletionParams} from './completionTypes';
 import {PreviewData} from '@flyerhq/react-native-link-preview';
 import {MD3Colors, MD3Typescale} from 'react-native-paper/lib/typescript/types';
 import {SkillKey} from '.';
+import type {TalentResult} from '../services/talents/types';
 
 export namespace MessageType {
   export type Any = Custom | File | Image | Text | Unsupported;
@@ -39,7 +40,6 @@ export namespace MessageType {
 
   export interface DerivedMessageProps extends Base {
     nextMessageInGroup: boolean;
-    // TODO: Check name?
     offset: number;
     showName: boolean;
     showStatus: boolean;
@@ -413,6 +413,7 @@ export interface Model {
   serverId?: string; // Reference to ServerConfig.id for remote models
   serverName?: string; // Denormalized for display convenience
   remoteModelId?: string; // The model ID as reported by the server's /v1/models
+  kusmusMeta?: any;
 }
 
 export type RootDrawerParamList = {
@@ -666,4 +667,31 @@ export enum CacheType {
   IQ4_NL = 'iq4_nl',
   Q5_0 = 'q5_0',
   Q5_1 = 'q5_1',
+}
+
+export interface AgentToolCallMetrics {
+  tokens: number;
+  durationMs: number;
+}
+
+export interface AgentToolCall {
+  id: string;
+  type?: 'function';
+  function: {name: string; arguments: string};
+  metrics?: AgentToolCallMetrics;
+}
+
+export interface AgentToolOutcome {
+  callId: string;
+  toolName: string;
+  result: TalentResult;
+  responseContent: string;
+}
+
+export interface AgentStep {
+  content?: string;
+  reasoningContent?: string;
+  toolCalls?: AgentToolCall[];
+  toolOutcomes?: AgentToolOutcome[];
+  partial?: boolean;
 }

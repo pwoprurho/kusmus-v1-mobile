@@ -17,6 +17,14 @@ import {
 import {Model} from '../../utils/types';
 import {getStorageSnapshot, StorageSnapshot} from '../utils/storageCalculator';
 
+let _modelStore: any = null;
+function getModelStore() {
+  if (!_modelStore) {
+    _modelStore = require('../../store').modelStore;
+  }
+  return _modelStore;
+}
+
 // ─── Types ───────────────────────────────────────────────
 
 export type BrainStatus = 'idle' | 'loading' | 'active' | 'error';
@@ -95,7 +103,7 @@ class BrainHubStore {
     );
     if (!chosenModel) return null;
 
-    const {modelStore} = require('../../store');
+    const modelStore = getModelStore();
     const storeModel = modelStore.models.find((m: any) => m.id === chosenModel.id);
     const isDownloaded = storeModel
       ? storeModel.isDownloaded
@@ -111,7 +119,7 @@ class BrainHubStore {
 
   /** Get all downloaded Elite models */
   get downloadedEliteModels(): KusmusModel[] {
-    const {modelStore} = require('../../store');
+    const modelStore = getModelStore();
     return ELITE_7_MODELS.filter(m => {
       const storeModel = modelStore.models.find((sm: any) => sm.id === m.id);
       return storeModel ? storeModel.isDownloaded : this.downloadedModelIds.includes(m.id);
@@ -120,14 +128,21 @@ class BrainHubStore {
 
   /** Build the UI model slot list with current statuses */
   get modelSlots(): ModelSlot[] {
-    const {modelStore} = require('../../store'); // Lazy import to avoid circular dep issues
+    const modelStore = getModelStore(); // Lazy import to avoid circular dep issues
 
     const allModels = [DISPATCHER_MODEL, ...ELITE_7_MODELS];
     return allModels.map(model => {
       const isDispatcher = model.id === DISPATCHER_MODEL.id;
 
       // Find the model in PocketPal's modelStore to check true native state
-      const storeModel = modelStore.models.find((m: any) => m.id === model.id);
+      let storeModel = modelStore.models.find((m: any) => m.id === model.id);
+      
+      // Fallback: If not found by exact ID, look for a manually imported local model with the exact same filename
+      if (!storeModel && model.filename) {
+        storeModel = modelStore.models.find(
+          (m: any) => m.filename === model.filename && (m.isLocal || m.origin === 'local')
+        );
+      }
 
       const isDownloading = !isDispatcher && modelStore.isDownloading(model.id);
       const nativeProgress = isDownloading
@@ -155,11 +170,17 @@ class BrainHubStore {
         status = 'ready';
       }
 
+      const mergedModel = storeModel ? {
+        ...storeModel,
+        kusmusMeta: model.kusmusMeta, // keep the elite meta
+        name: model.name, // keep the UI name
+      } : {
+        ...model,
+        size: model.size,
+      };
+
       return {
-        model: {
-          ...model,
-          size: storeModel?.size || model.size,
-        },
+        model: mergedModel,
         status,
         downloadProgress: nativeProgress || 0,
       };
@@ -220,7 +241,7 @@ class BrainHubStore {
       if (freed >= requiredBytes) break;
       
       console.log(`[StorageSniper] Deleting ${candidate.id}...`);
-      const {modelStore} = require('../../store');
+      const modelStore = getModelStore();
       await modelStore.deleteModel(candidate.id);
       this.markModelDeleted(candidate.id);
       

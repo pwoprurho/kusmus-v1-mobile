@@ -1,4 +1,4 @@
-import {Appearance} from 'react-native';
+import {Appearance, Alert} from 'react-native';
 
 import {makePersistable} from 'mobx-persist-store';
 import {makeAutoObservable, runInAction} from 'mobx';
@@ -42,6 +42,8 @@ export class UIStore {
 
   displayMemUsage = false;
 
+  enableLocationContext = false;
+
   iOSBackgroundDownloading = true;
 
   benchmarkShareDialog = {
@@ -52,8 +54,8 @@ export class UIStore {
   chatWarning: ErrorState | null = null;
 
   showError(message: string) {
-    // TODO: Implement error display logic (e.g., toast, alert, etc.)
     console.error(message);
+    Alert.alert('Error', message);
   }
 
   setChatWarning(warning: ErrorState | null) {
@@ -77,6 +79,7 @@ export class UIStore {
         'colorScheme',
         'autoNavigatetoChat',
         'displayMemUsage',
+        'enableLocationContext',
         'benchmarkShareDialog',
         '_language',
       ],
@@ -128,11 +131,17 @@ export class UIStore {
     });
   }
 
-  setDisplayMemUsage(value: boolean) {
+  toggleDisplayMemUsage = () => {
     runInAction(() => {
-      this.displayMemUsage = value;
+      this.displayMemUsage = !this.displayMemUsage;
     });
-  }
+  };
+
+  toggleLocationContext = () => {
+    runInAction(() => {
+      this.enableLocationContext = !this.enableLocationContext;
+    });
+  };
 
   setiOSBackgroundDownloading(value: boolean) {
     runInAction(() => {

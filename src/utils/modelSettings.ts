@@ -27,8 +27,7 @@ export const COMPLETION_PARAMS_METADATA: Partial<
   Record<keyof CompletionParams, CompletionParamMetadata>
 > = {
   n_threads: {
-    // TODO: get number of cores from device
-    validation: {type: 'numeric', min: 1, max: 16, required: true},
+    validation: {type: 'numeric', min: 1, max: 32, required: true},
     defaultValue: defaultCompletionParams.n_threads,
   },
   n_predict: {

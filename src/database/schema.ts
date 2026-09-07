@@ -1,8 +1,17 @@
 import {appSchema, tableSchema} from '@nozbe/watermelondb';
 
 export default appSchema({
-  version: 7,
+  version: 8,
   tables: [
+    tableSchema({
+      name: 'context_sessions',
+      columns: [
+        {name: 'session_id', type: 'string', isIndexed: true},
+        {name: 'raw_buffer', type: 'string'},
+        {name: 'summary', type: 'string'},
+        {name: 'timestamp', type: 'number'},
+      ],
+    }),
     tableSchema({
       name: 'document_chunks',
       columns: [

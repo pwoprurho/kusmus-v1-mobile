@@ -3,6 +3,7 @@
  * Validates prerequisites for federated learning operations.
  */
 import DeviceInfo from 'react-native-device-info';
+import NetInfo from '@react-native-community/netinfo';
 
 export interface HiveConditions {
   isCharging: boolean;
@@ -33,11 +34,9 @@ export async function checkHiveConditions(
     console.warn('[HiveConditions] Battery check failed:', e);
   }
 
-  // Note: WiFi detection requires @react-native-community/netinfo
-  // For now, we stub this — will be implemented in Phase 4
   try {
-    // Placeholder — will use NetInfo.fetch() in Phase 4
-    isWifi = false;
+    const netState = await NetInfo.fetch();
+    isWifi = netState.type === 'wifi' && netState.isConnected === true;
   } catch (e) {
     console.warn('[HiveConditions] WiFi check failed:', e);
   }

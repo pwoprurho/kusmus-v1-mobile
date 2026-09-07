@@ -1,5 +1,6 @@
 import React from 'react';
 import {Alert} from 'react-native';
+import {runInAction} from 'mobx';
 
 import {
   render as baseRender,
@@ -45,6 +46,12 @@ describe('VideoPalScreen', () => {
     jest.clearAllMocks();
     // Reset pals
     (palStore as any).pals = [];
+    runInAction(() => {
+      modelStore.isContextLoading = false;
+      modelStore.inferencing = false;
+      modelStore.activeModelId = undefined;
+      chatSessionStore.isGenerating = false;
+    });
     // Save and reset activePalId getter
     originalActivePalId = Object.getOwnPropertyDescriptor(
       chatSessionStore,

@@ -170,7 +170,7 @@ export const ChatScreen: React.FC = observer(() => {
             n_predict: 1,
             temperature: 0,
             save_state_path: statePath,
-          });
+          } as any);
           console.log('[ChatScreen] KV cache prefill complete and state saved.');
         } else {
           console.log('[ChatScreen] KV cache state already exists for this persona.');
@@ -233,7 +233,7 @@ export const ChatScreen: React.FC = observer(() => {
     <>
       <ChatView
         renderBubble={renderBubble}
-        messages={chatSessionStore.currentSessionMessages.filter(msg => !msg.metadata?.system)}
+        messages={chatSessionStore.currentSessionMessages.filter(m => !m.metadata?.system)}
         activePal={activePal}
         onSendPress={handleSendPress}
         onStopPress={handleStopPress}

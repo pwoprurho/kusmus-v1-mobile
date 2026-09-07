@@ -5,6 +5,20 @@ import 'react-native-gesture-handler/jestSetup';
 
 jest.mock('react-native-haptic-feedback');
 
+jest.mock('@react-native-community/netinfo', () => ({
+  addEventListener: jest.fn(),
+  fetch: jest.fn().mockResolvedValue({
+    isConnected: true,
+    isInternetReachable: true,
+    type: 'wifi',
+  }),
+}), { virtual: true });
+
+jest.mock('react-native-webview', () => {
+  const { View } = require('react-native');
+  return { WebView: View };
+});
+
 jest.mock('react-native-keyboard-controller', () => {
   const KeyboardControllerMock = require('react-native-keyboard-controller/jest');
   return KeyboardControllerMock;

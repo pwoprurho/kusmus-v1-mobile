@@ -26,10 +26,7 @@ const styles = ({
       marginLeft: 20,
     },
     contentContainer: {
-      backgroundColor:
-        !currentUserIsAuthor || message.type === 'image'
-          ? theme.colors.secondary
-          : theme.colors.primary,
+      backgroundColor: theme.colors.authorBubbleBackground || theme.colors.surfaceVariant,
       borderBottomLeftRadius:
         currentUserIsAuthor || roundBorder
           ? theme.borders.messageBorderRadius

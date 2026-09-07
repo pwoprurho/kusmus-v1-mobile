@@ -911,6 +911,23 @@ export const SettingsScreen: React.FC = observer(() => {
                 </View>
                 <Divider />
 
+                {/* Share Location with AI */}
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <View style={styles.labelWithIconContainer}>
+                      <Text variant="titleMedium" style={styles.textLabel}>
+                        Share Location with AI
+                      </Text>
+                    </View>
+                  </View>
+                  <Switch
+                    testID="share-location-switch"
+                    value={uiStore.enableLocationContext}
+                    onValueChange={() => uiStore.toggleLocationContext()}
+                  />
+                </View>
+                <Divider />
+
                 {/* Dark Mode */}
                 <View style={styles.switchContainer}>
                   <View style={styles.textContainer}>

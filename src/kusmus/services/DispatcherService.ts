@@ -53,6 +53,9 @@ class DispatcherService {
         model: modelPath,
         n_ctx: 1024,
         n_threads: 4,
+        n_batch: 512,
+        cache_type_k: 'q8_0',
+        cache_type_v: 'q8_0',
         n_gpu_layers: 0, // Dispatcher runs on CPU to save VRAM for Elite 7
       });
 
@@ -69,8 +72,16 @@ class DispatcherService {
       } else {
         console.log('[Dispatcher] Creating initial KV cache state...');
         // Run a dummy completion to evaluate and cache the system prompt
+        const { applyChatTemplate } = require('../../utils/chat');
+        const dummyMessages = [
+          { role: 'system', content: DISPATCHER_SYSTEM_PROMPT },
+          { role: 'user', content: " " },
+        ];
+        const formattedDummy = await applyChatTemplate(dummyMessages, DISPATCHER_MODEL, this.context);
+        const dummyPrompt = typeof formattedDummy === 'string' ? formattedDummy : formattedDummy.prompt;
+
         await this.context.completion({
-          prompt: `[INST] ${DISPATCHER_SYSTEM_PROMPT}\n\nUSER INPUT: "`,
+          prompt: dummyPrompt,
           n_predict: 1,
           temperature: 0.1
         });
@@ -102,13 +113,19 @@ class DispatcherService {
     if (!this.context) return null;
 
     try {
-      const prompt = `[INST] ${DISPATCHER_SYSTEM_PROMPT}\n\nUSER INPUT: "${userInput}" [/INST]`;
+      const { applyChatTemplate } = require('../../utils/chat');
+      const messages = [
+        { role: 'system', content: DISPATCHER_SYSTEM_PROMPT },
+        { role: 'user', content: userInput },
+      ];
+      const formatted = await applyChatTemplate(messages, DISPATCHER_MODEL, this.context);
+      const prompt = typeof formatted === 'string' ? formatted : formatted.prompt;
 
       const result = await this.context.completion({
         prompt,
         n_predict: 150,
         temperature: 0.1,
-        stop: ['<|im_end|>', '}', ']'],
+        stop: DISPATCHER_MODEL.stopWords || ['<|im_end|>', '<end_of_turn>'],
       });
 
       // Cleanup result to extract JSON

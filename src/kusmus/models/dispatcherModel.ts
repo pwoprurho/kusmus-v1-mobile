@@ -114,7 +114,7 @@ export const QWEN_25_CODER_05B_DISPATCHER: KusmusModel = {
 };
 
 export const DISPATCHER_MODEL: KusmusModel = {
-  ...QWEN_25_CODER_05B_DISPATCHER,
+  ...GEMMA_3_1B_DISPATCHER,
 };
 
 export function setDispatcherModel(modelType: 'gemma' | 'qwen') {
@@ -148,7 +148,7 @@ export const STORAGE_BUDGET = {
   /** Total app storage ceiling in bytes (5 GB) */
   TOTAL_CEILING_BYTES: 5 * 1024 * 1024 * 1024, // 5,368,709,120
   /** Reserved for dispatcher model */
-  DISPATCHER_RESERVED_BYTES: 600 * 1024 * 1024, // 600 MB buffer
+  DISPATCHER_RESERVED_BYTES: 900 * 1024 * 1024, // 900 MB buffer
   /** Reserved for app binary + data */
   APP_RESERVED_BYTES: 200 * 1024 * 1024, // 200 MB
 } as const;
