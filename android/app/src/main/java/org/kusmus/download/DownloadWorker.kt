@@ -203,9 +203,9 @@ class DownloadWorker(
                 val appendMode = file.exists() && response.code == 206
                 Log.d(TAG, "Opening file in ${if (appendMode) "append" else "overwrite"} mode")
                 
-                FileOutputStream(file, appendMode).buffered().use { output ->
-                    body.byteStream().buffered().use { input ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                FileOutputStream(file, appendMode).buffered(BUFFER_SIZE).use { output ->
+                    body.byteStream().buffered(BUFFER_SIZE).use { input ->
+                        val buffer = ByteArray(BUFFER_SIZE)
                         var bytes = input.read(buffer)
                         
                         while (bytes >= 0) {
@@ -219,17 +219,17 @@ class DownloadWorker(
                                 return@withContext Result.failure()
                             }
 
-                            val currentDownload = downloadDao.getDownload(downloadId)
-                            if (currentDownload?.status == DownloadStatus.PAUSED) {
-                                Log.d(TAG, "Download paused during transfer for ID: $downloadId")
-                                return@withContext Result.retry()
-                            }
-
                             output.write(buffer, 0, bytes)
                             bytesWritten += bytes
 
                             val currentTime = System.currentTimeMillis()
                             if (currentTime - lastProgressUpdate >= progressInterval) {
+                                val currentDownload = downloadDao.getDownload(downloadId)
+                                if (currentDownload?.status == DownloadStatus.PAUSED) {
+                                    Log.d(TAG, "Download paused during transfer for ID: $downloadId")
+                                    return@withContext Result.retry()
+                                }
+
                                 val progress = workDataOf(
                                     KEY_PROGRESS to bytesWritten,
                                     KEY_TOTAL to totalBytes
@@ -265,6 +265,7 @@ class DownloadWorker(
 
     companion object {
         private const val TAG = "DownloadWorker"
+        private const val BUFFER_SIZE = 64 * 1024 // 64 KB high-performance streaming buffer
         const val KEY_DOWNLOAD_ID = "download_id"
         const val KEY_PROGRESS = "progress"
         const val KEY_TOTAL = "total"

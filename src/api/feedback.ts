@@ -27,12 +27,12 @@ export async function submitFeedbackViaEmail(
   const body = encodeURIComponent(
     `Use Case: ${feedbackData.useCase}\n\nFeature Requests: ${feedbackData.featureRequests}\n\nGeneral Feedback: ${feedbackData.generalFeedback}\n\nUsage Frequency: ${feedbackData.usageFrequency}`,
   );
-  const url = `mailto:akporurho@proton.me?subject=${subject}&body=${body}`;
+  const url = `mailto:akporurho@kusmus.org?subject=${subject}&body=${body}`;
   try {
     await Linking.openURL(url);
   } catch (e) {
     console.error('Failed to open email client:', e);
-    throw new Error('Could not open email client. Please mail akporurho@proton.me directly.');
+    throw new Error('Could not open email client. Please mail akporurho@kusmus.org directly.');
   }
 }
 

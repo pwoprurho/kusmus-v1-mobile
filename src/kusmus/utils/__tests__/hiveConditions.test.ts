@@ -5,6 +5,10 @@ jest.mock('react-native-device-info', () => ({
   isBatteryCharging: jest.fn(),
 }));
 
+jest.mock('../../../utils/network', () => ({
+  checkConnectivity: jest.fn().mockResolvedValue(true),
+}));
+
 describe('hiveConditions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -13,15 +17,13 @@ describe('hiveConditions', () => {
   it('should return all conditions met if charging, wifi, and opt-in are true', async () => {
     // @ts-ignore
     DeviceInfo.isBatteryCharging.mockResolvedValueOnce(true);
-    // Wifi is stubbed to false internally right now, but let's test what the function currently does
 
     const result = await checkHiveConditions(true);
-    // Because wifi is hardcoded to false in the stub currently, it will fail:
     expect(result.isCharging).toBe(true);
-    expect(result.isWifi).toBe(false); // Stubbed
+    expect(result.isWifi).toBe(true);
     expect(result.isOptedIn).toBe(true);
-    expect(result.allConditionsMet).toBe(false);
-    expect(result.failedConditions).toContain('Not on WiFi');
+    expect(result.allConditionsMet).toBe(true);
+    expect(result.failedConditions).toEqual([]);
   });
 
   it('should fail if user has not opted in', async () => {

@@ -28,15 +28,13 @@ jest.mock('../../Sheet/Sheet', () => {
 jest.mock('../../../store', () => ({
   searchProviderStore: {
     getKey: jest.fn(),
-    hasKey: jest.fn().mockReturnValue(true),
+    hasKey: jest.fn().mockReturnValue(false),
     setKey: jest.fn().mockResolvedValue(true),
     clearKey: jest.fn().mockResolvedValue(true),
   },
 }));
 
-const getKeyMock = searchProviderStore.getKey as jest.Mock;
-
-const renderSheet = (providerId: 'tavily' | 'brave') =>
+const renderSheet = (providerId: 'duckduckgo' | 'reddit') =>
   render(
     <L10nContext.Provider value={l10n.en}>
       <SearchProviderKeySheet
@@ -51,31 +49,26 @@ const renderSheet = (providerId: 'tavily' | 'brave') =>
 describe('SearchProviderKeySheet', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('shows the active provider key and never the prior provider key after a switch', () => {
-    getKeyMock.mockImplementation((id: string) =>
-      id === 'tavily' ? 'TAVILY-KEY' : 'BRAVE-KEY',
-    );
+  it('renders the sheet for a keyless provider without errors', () => {
+    const {getByTestId} = renderSheet('duckduckgo');
+    expect(getByTestId('sheet')).toBeTruthy();
+  });
 
-    const {getByTestId, rerender} = renderSheet('tavily');
-    expect(getByTestId('search-provider-key-input').props.value).toBe(
-      'TAVILY-KEY',
-    );
+  it('switches between keyless providers without errors', () => {
+    const {getByTestId, rerender} = renderSheet('duckduckgo');
+    expect(getByTestId('sheet')).toBeTruthy();
 
-    // Switch provider on the persistently-mounted sheet.
     rerender(
       <L10nContext.Provider value={l10n.en}>
         <SearchProviderKeySheet
           isVisible
-          providerId="brave"
-          providerLabel="brave"
+          providerId="reddit"
+          providerLabel="Reddit"
           onDismiss={jest.fn()}
         />
       </L10nContext.Provider>,
     );
 
-    // Controlled input reflects Brave's key, not the stale Tavily one.
-    expect(getByTestId('search-provider-key-input').props.value).toBe(
-      'BRAVE-KEY',
-    );
+    expect(getByTestId('sheet')).toBeTruthy();
   });
 });

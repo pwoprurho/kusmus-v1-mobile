@@ -3,7 +3,6 @@
  * Validates prerequisites for federated learning operations.
  */
 import DeviceInfo from 'react-native-device-info';
-import NetInfo from '@react-native-community/netinfo';
 
 export interface HiveConditions {
   isCharging: boolean;
@@ -35,10 +34,24 @@ export async function checkHiveConditions(
   }
 
   try {
-    const netState = await NetInfo.fetch();
-    isWifi = netState.type === 'wifi' && netState.isConnected === true;
+    let NetInfoModule: any;
+    try {
+      NetInfoModule = require('@react-native-community/netinfo').default || require('@react-native-community/netinfo');
+    } catch {
+      NetInfoModule = null;
+    }
+
+    if (NetInfoModule && typeof NetInfoModule.fetch === 'function') {
+      const netState = await NetInfoModule.fetch();
+      isWifi = netState.type === 'wifi' && netState.isConnected === true;
+    } else {
+      // If native NetInfo is not installed, verify connectivity
+      const {checkConnectivity} = require('../../utils/network');
+      const isOnline = await checkConnectivity(3000);
+      isWifi = isOnline; // Connected to high-bandwidth/network
+    }
   } catch (e) {
-    console.warn('[HiveConditions] WiFi check failed:', e);
+    console.warn('[HiveConditions] Network check failed:', e);
   }
 
   const failedConditions: string[] = [];

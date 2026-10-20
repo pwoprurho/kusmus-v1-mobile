@@ -232,6 +232,20 @@ export const AboutScreen: React.FC = observer(() => {
         displayFullHeight
         onClose={() => setShowFeedback(false)}>
         <Sheet.ScrollView contentContainerStyle={styles.feedbackForm}>
+          <View style={{marginBottom: 12, padding: 12, backgroundColor: 'rgba(0, 136, 255, 0.08)', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0, 136, 255, 0.2)'}}>
+            <Text style={{fontSize: 12, color: '#00E5FF', fontWeight: '600'}}>
+              Direct Executive Pipeline:
+            </Text>
+            <TouchableOpacity onPress={() => Linking.openURL('mailto:akporurho@kusmus.org?subject=Kusmus%20Feedback')}>
+              <Text style={{fontSize: 13, color: '#FFFFFF', marginTop: 4}}>
+                ✉️ akporurho@kusmus.org
+              </Text>
+            </TouchableOpacity>
+            <Text style={{fontSize: 11, color: '#888888', marginTop: 4}}>
+              All submissions route directly through our secure sovereign communication pipeline.
+            </Text>
+          </View>
+
           <View style={styles.field}>
             <Text style={styles.label}>{l10n.feedback.useCase.label}</Text>
             <TextInput

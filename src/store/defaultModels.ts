@@ -4,7 +4,7 @@ import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {Platform} from 'react-native';
 import {ALL_MINILM_L6_V2_EMBEDDING} from '../kusmus/models/embeddingModel';
 
-export const MODEL_LIST_VERSION = 16; // Increment version for cache bust
+export const MODEL_LIST_VERSION = 17; // Increment version for cache bust
 
 const iosOnlyModels: Model[] = [];
 
@@ -12,6 +12,92 @@ const androidOnlyModels: Model[] = [];
 
 const crossPlatformModels: Model[] = [
   ALL_MINILM_L6_V2_EMBEDDING,
+  // -------- Gemma 4 Flagship Sovereign Brain --------
+  {
+    id: 'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    author: 'HauhauCS',
+    repo: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    name: 'Gemma 4 2B (Recommended Sovereign Brain)',
+    type: 'Gemma',
+    capabilities: ['questionAnswering', 'vision', 'reasoning'],
+    size: 1100000000,
+    params: 2000000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    hfUrl: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    progress: 0,
+    filename: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    defaultChatTemplate: {...chatTemplates.gemmaIt},
+    chatTemplate: chatTemplates.gemmaIt,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 350,
+      temperature: 0.7,
+      penalty_repeat: 1.0,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 350,
+      temperature: 0.7,
+      penalty_repeat: 1.0,
+    },
+    defaultStopWords: ['<end_of_turn>'],
+    stopWords: ['<end_of_turn>'],
+    supportsMultimodal: true,
+    defaultProjectionModel:
+      'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    compatibleProjectionModels: [
+      'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    ],
+    hfModelFile: {
+      rfilename: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+      url: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf',
+      size: 1100000000,
+      canFitInStorage: true,
+    },
+  },
+  {
+    id: 'HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    author: 'HauhauCS',
+    repo: 'Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    name: 'mmproj-Gemma-4-E2B (f16)',
+    type: 'Gemma',
+    capabilities: [],
+    size: 400000000,
+    params: 400000000,
+    isDownloaded: false,
+    downloadUrl:
+      'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    hfUrl: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive',
+    progress: 0,
+    filename: 'mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+    isLocal: false,
+    origin: ModelOrigin.PRESET,
+    modelType: ModelType.PROJECTION,
+    defaultChatTemplate: chatTemplates.gemmaIt,
+    chatTemplate: chatTemplates.gemmaIt,
+    defaultCompletionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 350,
+      temperature: 0.7,
+    },
+    completionSettings: {
+      ...defaultCompletionParams,
+      n_predict: 350,
+      temperature: 0.7,
+    },
+    defaultStopWords: ['<end_of_turn>'],
+    stopWords: ['<end_of_turn>'],
+    hfModelFile: {
+      rfilename: 'mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+      url: 'https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf',
+      size: 400000000,
+      canFitInStorage: true,
+    },
+  },
   // -------- Gemma --------
   {
     id: 'bartowski/gemma-2-2b-it-GGUF/gemma-2-2b-it-Q6_K.gguf',

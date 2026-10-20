@@ -3,10 +3,11 @@
  * Real-time system monitor: Active Brain pulse, NPU load, storage health.
  */
 import React from 'react';
-import {View, Text, ScrollView, StyleSheet, Dimensions, TouchableOpacity, Alert} from 'react-native';
+import {View, Text, ScrollView, StyleSheet, Dimensions, TouchableOpacity, Alert, Platform} from 'react-native';
 import {observer} from 'mobx-react';
 import LinearGradient from 'react-native-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
 
 import {GlassmorphicCard} from '../../components/GlassmorphicCard/GlassmorphicCard';
 import {StatusIndicator} from '../../components/StatusIndicator/StatusIndicator';
@@ -15,9 +16,12 @@ import {HUD} from '../../components/HUD';
 import {brainHubStore} from '../../store/BrainHubStore';
 import {kusmusStore} from '../../store/KusmusStore';
 import {personaStore} from '../../store/PersonaStore';
-import {intelligenceStore} from '../../store/IntelligenceStore';
+import {agendaStore} from '../../store/AgendaStore';
+import {newsStore} from '../../store/NewsStore';
+import {environmentStore} from '../../store/EnvironmentStore';
 import {ONYX, VOLT, TEXT, ALERT, GLASS, GRADIENTS, SPACING, RADIUS} from '../../theme/colors';
 import {formatBytes} from '../../utils/storageCalculator';
+import * as rssParser from 'react-native-rss-parser';
 
 const {width: SCREEN_WIDTH} = Dimensions.get('window');
 
@@ -51,43 +55,51 @@ const HUDHeader: React.FC = observer(() => {
 });
 
 const BrainPulseWidget: React.FC = observer(() => {
+  const navigation = useNavigation();
   const isActive = brainHubStore.isDispatcherLoaded;
   const activeModel = brainHubStore.activeEliteModel;
 
   return (
-    <GlassmorphicCard style={styles.brainCard}>
-      <View style={styles.brainHeader}>
-        <Text style={styles.cardLabel}>ACTIVE BRAIN</Text>
-        <StatusIndicator
-          status={isActive ? 'active' : 'idle'}
-          size={6}
-          showLabel={false}
-        />
-      </View>
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => {
+        const {ROUTES} = require('../../../utils/navigationConstants');
+        (navigation as any).navigate(ROUTES.BRAIN_HUB);
+      }}>
+      <GlassmorphicCard style={styles.brainCard}>
+        <View style={styles.brainHeader}>
+          <Text style={styles.cardLabel}>ACTIVE BRAIN</Text>
+          <StatusIndicator
+            status={isActive ? 'active' : 'idle'}
+            size={6}
+            showLabel={false}
+          />
+        </View>
 
-      <View style={styles.brainCenter}>
-        <PulseRing size={60} isActive={isActive} />
-      </View>
+        <View style={styles.brainCenter}>
+          <PulseRing size={60} isActive={isActive} />
+        </View>
 
-      <View style={styles.brainInfo}>
-        <Text style={styles.brainModelName}>
-          {activeModel ? activeModel.name : 'No Model Loaded'}
-        </Text>
-        <Text style={styles.brainModelRole}>
-          {activeModel
-            ? activeModel.kusmusMeta.roleDescription.split('.')[0]
-            : 'Tap Brain Hub to activate a specialist'}
-        </Text>
-      </View>
+        <View style={styles.brainInfo}>
+          <Text style={styles.brainModelName}>
+            {activeModel ? activeModel.name : 'No Sovereign Brain Loaded'}
+          </Text>
+          <Text style={[styles.brainModelRole, !activeModel && {color: VOLT.primary, fontWeight: 'bold'}]}>
+            {activeModel
+              ? activeModel.kusmusMeta.roleDescription.split('.')[0]
+              : '⭐ Tap to download Gemma 4 2B (Recommended)'}
+          </Text>
+        </View>
 
-      {/* Dispatcher status */}
-      <View style={styles.dispatcherRow}>
-        <View style={styles.dispatcherDot} />
-        <Text style={styles.dispatcherText}>
-          Dispatcher: {brainHubStore.dispatcherStatus.toUpperCase()}
-        </Text>
-      </View>
-    </GlassmorphicCard>
+        {/* Unified Brain Architecture status */}
+        <View style={styles.dispatcherRow}>
+          <View style={[styles.dispatcherDot, activeModel && {backgroundColor: VOLT.primary}]} />
+          <Text style={[styles.dispatcherText, activeModel && {color: VOLT.primary}]}>
+            Unified Brain: {activeModel ? 'ACTIVE' : 'IDLE'}
+          </Text>
+        </View>
+      </GlassmorphicCard>
+    </TouchableOpacity>
   );
 });
 
@@ -121,54 +133,6 @@ const SystemMetricCard: React.FC<{
     </View>
   </GlassmorphicCard>
 );
-
-const MarketSentinelWidget: React.FC = observer(() => {
-  const trend = intelligenceStore.marketTrend;
-  const isLoading = intelligenceStore.isMarketLoading;
-
-  React.useEffect(() => {
-    intelligenceStore.refreshMarketTrend();
-  }, []);
-
-  const statusColor = 
-    trend?.status === 'BULLISH' ? VOLT.primary :
-    trend?.status === 'BEARISH' ? ALERT.danger :
-    TEXT.secondary;
-
-  return (
-    <GlassmorphicCard style={styles.marketCard}>
-      <View style={styles.storageHeader}>
-        <Text style={styles.cardLabel}>MARKET SENTINEL</Text>
-        <TouchableOpacity onPress={() => intelligenceStore.refreshMarketTrend()}>
-          <StatusIndicator
-            status={isLoading ? 'loading' : trend ? 'active' : 'idle'}
-            size={6}
-            showLabel={false}
-          />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.marketContent}>
-        <View style={styles.marketLeft}>
-          <Text style={[styles.marketStatus, {color: statusColor}]}>
-            {trend?.status || 'SCANNING...'}
-          </Text>
-          <Text style={styles.marketScore}>
-            SIGNAL: {trend?.score !== undefined ? (trend.score > 0 ? `+${trend.score}` : trend.score) : '--'}
-          </Text>
-        </View>
-        <View style={styles.marketRight}>
-          <Text style={styles.marketChange}>
-            S&P 500: {trend?.sp500_change !== undefined ? (trend.sp500_change >= 0 ? `+${trend.sp500_change}%` : `${trend.sp500_change}%`) : '--'}
-          </Text>
-          <Text style={styles.marketTs}>
-            {trend ? new Date(trend.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Awaiting Data'}
-          </Text>
-        </View>
-      </View>
-    </GlassmorphicCard>
-  );
-});
 
 const StorageWidget: React.FC = observer(() => {
   const budget = brainHubStore.storageBudget;
@@ -219,42 +183,6 @@ const StorageWidget: React.FC = observer(() => {
   );
 });
 
-const EliteStatusRow: React.FC = observer(() => {
-  const slots = brainHubStore.modelSlots;
-
-  return (
-    <GlassmorphicCard style={styles.eliteCard}>
-      <Text style={styles.cardLabel}>ELITE 7 STATUS</Text>
-      <View style={styles.eliteGrid}>
-        {slots.map((slot) => (
-          <View key={slot.model.id} style={styles.eliteSlot}>
-            <StatusIndicator
-              status={
-                slot.status === 'active' ? 'active' :
-                slot.status === 'ready' ? 'idle' :
-                slot.status === 'downloading' ? 'downloading' :
-                'error'
-              }
-              size={6}
-              showLabel={false}
-            />
-            <Text
-              style={[
-                styles.eliteSlotName,
-                slot.status === 'active' && {color: VOLT.primary},
-              ]}
-              numberOfLines={1}
-            >
-              {slot.model.kusmusMeta.kusmusRole.toUpperCase()}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </GlassmorphicCard>
-  );
-});
-
-
 const HivePreferencesWidget: React.FC = observer(() => {
   const isEnabled = kusmusStore.allowMobileDataSync;
 
@@ -287,6 +215,156 @@ const HivePreferencesWidget: React.FC = observer(() => {
   );
 });
 
+const DASHBOARD_NEWS_FEEDS = [
+  'http://feeds.bbci.co.uk/news/world/rss.xml',
+  'https://rss.nytimes.com/services/xml/rss/nyt/World.xml',
+  'http://rss.cnn.com/rss/edition_world.rss',
+  'https://moxie.foxnews.com/google-publisher/world.xml',
+  'https://www.theguardian.com/world/rss',
+  'https://www.arise.tv/feed/',
+  'https://www.vanguardngr.com/feed/',
+  'https://www.channelstv.com/feed/',
+  'https://www.espn.com/espn/rss/news',
+  'https://www.vogue.com/feed/rss',
+  'https://techcrunch.com/feed/',
+  'https://news.ycombinator.com/rss',
+  'https://www.nasa.gov/rss/dyn/breaking_news.rss'
+];
+
+const AgendaSentinelWidget: React.FC = observer(() => {
+  React.useEffect(() => {
+    agendaStore.fetchTodayEvents();
+  }, []);
+
+  const {events, isLoading, hasPermission, dailyBriefing, isGeneratingBriefing} = agendaStore;
+  const nextEvent = events.length > 0 ? events[0] : null;
+
+  return (
+    <GlassmorphicCard style={styles.marketCard}>
+      <View style={styles.storageHeader}>
+        <Text style={styles.cardLabel}>AGENDA SENTINEL</Text>
+        <TouchableOpacity onPress={() => agendaStore.fetchTodayEvents()}>
+          <StatusIndicator
+            status={isLoading || isGeneratingBriefing ? 'loading' : 'active'}
+            size={6}
+            showLabel={false}
+          />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.marketContent}>
+        <View style={styles.marketLeft}>
+          <Text style={[styles.marketStatus, {color: hasPermission ? VOLT.primary : TEXT.secondary}]}>
+            {!hasPermission ? 'NO ACCESS' : nextEvent ? 'NEXT EVENT' : 'NO EVENTS TODAY'}
+          </Text>
+          {hasPermission && !nextEvent && (
+            <Text style={styles.marketScore}>SCHEDULE CLEAR</Text>
+          )}
+          {nextEvent && (
+            <View>
+              <Text style={styles.marketScore} numberOfLines={1}>
+                {nextEvent.title}
+              </Text>
+              <Text style={styles.marketChange}>
+                {new Date(nextEvent.startDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} 
+                {nextEvent.location ? ` • ${nextEvent.location}` : ''}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+      
+      {hasPermission && (
+        <View style={[styles.marketContent, {marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: GLASS.borderSubtle}]}>
+          <View style={styles.marketLeft}>
+            <Text style={[styles.marketStatus, {color: TEXT.secondary}]}>DAILY BRIEFING</Text>
+            {isGeneratingBriefing ? (
+              <Text style={styles.preferenceSubtext}>Synthesizing schedule...</Text>
+            ) : dailyBriefing ? (
+              <Text style={styles.preferenceSubtext}>{dailyBriefing.text}</Text>
+            ) : (
+              <Text style={styles.preferenceSubtext}>Waiting for local LLM...</Text>
+            )}
+          </View>
+        </View>
+      )}
+
+      {!hasPermission && (
+        <TouchableOpacity style={[styles.sniperBtn, {marginTop: SPACING.md}]} onPress={() => agendaStore.requestPermission()}>
+          <Text style={styles.sniperBtnText}>GRANT CALENDAR ACCESS</Text>
+        </TouchableOpacity>
+      )}
+    </GlassmorphicCard>
+  );
+});
+
+const DashboardNewsWidget: React.FC = observer(() => {
+  React.useEffect(() => {
+    newsStore.fetchNews();
+  }, []);
+
+  const {rawFeed, curatedFeed, isLoading, isCurating, showCurated} = newsStore;
+  const displayFeed = showCurated ? curatedFeed : rawFeed;
+
+  return (
+    <GlassmorphicCard style={styles.newsCard}>
+      <View style={styles.storageHeader}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          <Text style={styles.cardLabel}>GLOBAL INTEL</Text>
+          <TouchableOpacity 
+            style={[styles.toggleBtn, {backgroundColor: showCurated ? VOLT.primary : 'rgba(255,255,255,0.1)', width: 36, height: 20}]} 
+            onPress={() => newsStore.toggleCurated()}
+          >
+            <View style={[styles.toggleDot, {width: 16, height: 16, alignSelf: showCurated ? 'flex-end' : 'flex-start'}]} />
+          </TouchableOpacity>
+          <Text style={{fontSize: 9, color: TEXT.tertiary, fontFamily: 'Inter-Medium'}}>
+            {showCurated ? 'AI CURATED' : 'RAW FEED'}
+          </Text>
+        </View>
+        <TouchableOpacity onPress={() => newsStore.fetchNews()}>
+          <StatusIndicator
+            status={isLoading || isCurating ? 'loading' : 'active'}
+            size={6}
+            showLabel={false}
+          />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.newsContent}>
+        {isLoading && !displayFeed.length ? (
+          <Text style={styles.preferenceSubtext}>Establishing uplink...</Text>
+        ) : isCurating && !curatedFeed.length && showCurated ? (
+          <Text style={styles.preferenceSubtext}>LLM is analyzing 50 headlines...</Text>
+        ) : displayFeed.length === 0 ? (
+          <Text style={styles.preferenceSubtext}>No intel available.</Text>
+        ) : (
+          <View style={{flex: 1, gap: SPACING.md}}>
+            {displayFeed.slice(0, 3).map((item, idx) => (
+              <TouchableOpacity 
+                key={idx}
+                activeOpacity={0.7} 
+                onPress={() => {
+                  if (item.url) {
+                    import('react-native').then(({Linking}) => {
+                      Linking.openURL(item.url).catch(() => {});
+                    });
+                  }
+                }}
+                style={{borderLeftWidth: 2, borderLeftColor: VOLT.primary, paddingLeft: 10}}
+              >
+                <Text style={{fontSize: 12, color: TEXT.primary, fontFamily: 'Inter-Bold'}} numberOfLines={2}>{item.title}</Text>
+                <Text style={{color: TEXT.tertiary, fontSize: 10, marginTop: 4}}>
+                  {item.sourceFeedTitle?.toUpperCase()} • {new Date(item.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </View>
+    </GlassmorphicCard>
+  );
+});
+
 // ─── Main Screen ─────────────────────────────────────────
 const MaintenanceWidget: React.FC = observer(() => {
   return (
@@ -314,8 +392,10 @@ export const DashboardScreen: React.FC = observer(() => {
 
   React.useEffect(() => {
     brainHubStore.refreshStorage();
+    environmentStore.updateEnvironment(); // Initial environment check
     const interval = setInterval(() => {
       brainHubStore.refreshStorage();
+      environmentStore.updateEnvironment(); // Check geofencing/weather periodically
     }, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -326,6 +406,13 @@ export const DashboardScreen: React.FC = observer(() => {
         colors={GRADIENTS.heroGlow as unknown as string[]}
         style={styles.heroGlow}
       />
+
+      {/* Situational Awareness Ticker */}
+      <View style={{backgroundColor: 'rgba(0,0,0,0.8)', paddingVertical: 4, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: VOLT.primary}}>
+        <Text style={{color: VOLT.primary, fontSize: 10, fontFamily: 'Inter-Medium', letterSpacing: 1}} numberOfLines={1}>
+          SYS_THOUGHT // {environmentStore.situationalAwareness}
+        </Text>
+      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -379,14 +466,14 @@ export const DashboardScreen: React.FC = observer(() => {
           />
         </View>
 
-        {/* Market Intelligence */}
-        <MarketSentinelWidget />
+        {/* Sovereign Calendar (Agenda Sentinel) */}
+        <AgendaSentinelWidget />
+
+        {/* Breaking News */}
+        <DashboardNewsWidget />
 
         {/* Storage Health */}
         <StorageWidget />
-
-        {/* Elite 7 Status */}
-        <EliteStatusRow />
 
         {/* Hive Preferences */}
         <HivePreferencesWidget />
@@ -621,6 +708,34 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
     borderLeftWidth: 3,
     borderLeftColor: VOLT.primary,
+  },
+  newsCard: {
+    marginBottom: SPACING.lg,
+    borderLeftWidth: 3,
+    borderLeftColor: '#FF2A6D',
+  },
+  newsContent: {
+    marginTop: SPACING.sm,
+  },
+  newsSourceLabel: {
+    fontSize: 9,
+    fontFamily: 'Inter-Bold',
+    color: '#FF2A6D',
+    letterSpacing: 1,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  newsTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.primary,
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  newsTime: {
+    fontSize: 10,
+    fontFamily: 'Inter-Medium',
+    color: TEXT.tertiary,
   },
   marketContent: {
     flexDirection: 'row',

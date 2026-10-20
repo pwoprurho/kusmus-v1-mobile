@@ -38,6 +38,7 @@ const prepareCompletion = async ({
   isMultimodalEnabled,
   l10n,
   currentMessages,
+  isCodePersona,
 }: {
   imageUris: string[];
   message: MessageType.PartialText;
@@ -48,6 +49,7 @@ const prepareCompletion = async ({
   isMultimodalEnabled: boolean;
   l10n: any;
   currentMessages: MessageType.Any[];
+  isCodePersona?: boolean;
 }) => {
   const sessionCompletionSettings =
     await chatSessionStore.getCurrentCompletionSettings();
@@ -176,6 +178,14 @@ const prepareCompletion = async ({
   // This returns the reasoning content in a separate field (reasoning_content)
   if (cleanCompletionParams.enable_thinking) {
     cleanCompletionParams.reasoning_format = 'auto';
+  }
+
+  // Force deterministic sampling (temperature 0.1) for code generation to stop hallucinations
+  if (isCodePersona) {
+    cleanCompletionParams.temperature = 0.1;
+    cleanCompletionParams.top_p = 0.9;
+    cleanCompletionParams.penalty_repeat = 1.1;
+    console.log('[useChatSession] Enforcing code generation sampling: temperature=0.1, penalty_repeat=1.1');
   }
 
   // Create empty assistant message in both database and store
@@ -309,12 +319,87 @@ export const useChatSession = (
           } else {
             reply = "Please attach an image or provide an image URI after /ocr command.";
           }
+        } else if (trimmed === '/clone' || trimmed.startsWith('/clone ')) {
+          const url = trimmed.replace('/clone', '').trim();
+          if (url) {
+            const result = await skillRunner.runSkill('website_cloner', { url });
+            reply = result.success ? `[Website Mirror Complete]\n${result.data}` : `[Mirror Error]\n${result.error}`;
+          } else {
+            reply = "Please specify a URL to clone: `/clone https://example.com`";
+          }
+        } else if (trimmed === '/extract' || trimmed.startsWith('/extract ')) {
+          const rest = trimmed.replace('/extract', '').trim();
+          const parts = rest.split(' ');
+          const url = parts[0];
+          const query = parts.slice(1).join(' ');
+          if (url) {
+            const result = await skillRunner.runSkill('website_extractor', { url, query });
+            reply = result.success ? `[Website Extraction Result]\n${result.data}` : `[Extraction Error]\n${result.error}`;
+          } else {
+            reply = "Please specify a URL to extract from: `/extract https://example.com [query]`";
+          }
+        } else if (trimmed === '/research' || trimmed.startsWith('/research ')) {
+          const query = trimmed.replace('/research', '').trim();
+          if (query) {
+            const result = await skillRunner.runSkill('web_research', { query });
+            reply = result.success ? `[Research Synthesis]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Research Error]\n${result.error}`;
+          } else {
+            reply = "Please specify a research topic: `/research <query>`";
+          }
+        } else if (trimmed === '/ingest' || trimmed.startsWith('/ingest ')) {
+          const source = trimmed.replace('/ingest', '').trim();
+          if (source) {
+            const result = await skillRunner.runSkill('knowledge_ingestion', { source });
+            reply = result.success ? `[Knowledge Ingestion]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Ingestion Error]\n${result.error}`;
+          } else {
+            reply = "Please specify a file path or URL to ingest: `/ingest <path_or_url>`";
+          }
+        } else if (trimmed === '/satellite' || trimmed.startsWith('/satellite ')) {
+          const payload = trimmed.replace('/satellite', '').trim();
+          if (payload) {
+            const result = await skillRunner.runSkill('satellite_burst', { payload });
+            reply = result.success ? `[Satellite Burst Transmitted]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Satellite Error]\n${result.error}`;
+          } else {
+            reply = "Please specify emergency payload: `/satellite <message>`";
+          }
+        } else if (trimmed === '/tool' || trimmed.startsWith('/tool ')) {
+          const spec = trimmed.replace('/tool', '').trim();
+          if (spec) {
+            const result = await skillRunner.runSkill('tool_factory', { tool_spec: spec });
+            reply = result.success ? `[Tool Created]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Tool Factory Error]\n${result.error}`;
+          } else {
+            reply = "Please specify tool definition: `/tool <tool_name_and_code>`";
+          }
+        } else if (trimmed === '/omni' || trimmed.startsWith('/omni ')) {
+          const query = trimmed.replace('/omni', '').trim();
+          if (query) {
+            const result = await skillRunner.runSkill('kusmus_omni', { query });
+            reply = result.success ? `[Omni Tool Result]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Omni Error]\n${result.error}`;
+          } else {
+            reply = "Please specify command: `/omni <instruction>`";
+          }
+        } else if (trimmed === '/moslab' || trimmed.startsWith('/moslab ')) {
+          const task = trimmed.replace('/moslab', '').trim();
+          if (task) {
+            const result = await skillRunner.runSkill('moslab', { task });
+            reply = result.success ? `[MosLab Result]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[MosLab Error]\n${result.error}`;
+          } else {
+            reply = "Please specify a scientific/lab task: `/moslab <task>`";
+          }
         } else if (trimmed === '/help') {
-          reply = `[Active Agent Capabilities]
-Available offline commands:
+          reply = `[Active Sovereign Agent Capabilities]
+Available offline & hardware commands:
 - /rag <query> : Run Retrieval-Augmented Generation on local university lecture notes/PDF files.
 - /python <code> : Execute local Python scripts via embedded interpreter.
 - /ocr : Extract printed/handwritten text from an image natively.
+- /clone <url> : Mirror website files (HTML, CSS, JS, images) locally for offline browsing.
+- /extract <url> [query] : Extract structured information or articles from a website.
+- /research <query> : Autonomous multi-step web research & evidence synthesis.
+- /ingest <path_or_url> : Multi-format document parsing & vector database ingestion.
+- /satellite <message> : Emergency encrypted SBD burst packet transmission.
+- /tool <spec> : Dynamic runtime tool generation & sandbox registration.
+- /omni <command> : Multi-engine omni tool router (Python + hardware intents).
+- /moslab <task> : Mobile scientific computing, plotting & molecular analysis.
 - /help : View active agent workspace capabilities.`;
         } else {
           reply = `Unknown command: ${trimmed}. Type /help to list available offline commands.`;
@@ -375,6 +460,164 @@ Available offline commands:
     modelStore.setInferencing(true);
     chatSessionStore.setIsGenerating(true);
 
+    // ─── INSTANT NATIVE FAST-PATH (<50ms latency, 0 inference wait) ───
+    const trimmedInput = (message.text || '').trim();
+    const lowerInput = trimmedInput.toLowerCase();
+
+    // 1. Next Alarm Query: "When is my next alarm due?", "Next alarm", "Any alarms set?"
+    const isNextAlarmQuery =
+      /(when(\s+is|\s*'s)?\s+(my\s+|the\s+)?(next\s+)?alarm|what(\s+is|\s*'s)?\s+(my\s+|the\s+)?(next\s+)?alarm|what\s+time(\s+is|\s*'s)?\s+(my\s+|the\s+)?(next\s+)?alarm|^next\s+alarm\??$|any\s+alarms?\s+(set|scheduled|due)\??$|when\s+is\s+(my\s+|the\s+)?(next\s+)?alarm\s+due|when\s+does\s+(my\s+|the\s+)?(next\s+)?alarm\s+go\s+off|is\s+(my|an|there\s+any)\s+alarm\s+set|do\s+i\s+have\s+(any|an)\s+alarm|what\s+alarms?\s+do\s+i\s+have|check\s+(my\s+)?alarms?|tell\s+me\s+(my\s+)?(next\s+)?alarm)/i.test(
+        lowerInput,
+      );
+
+    if (isNextAlarmQuery) {
+      let replyText = 'No upcoming alarms scheduled on this device.';
+      try {
+        const {nativeIntentService} = require('../kusmus/services/NativeIntentService');
+        replyText = await nativeIntentService.getNextAlarm();
+      } catch (e) {
+        console.warn('[InstantFastPath] Next alarm query error:', e);
+      }
+
+      modelStore.setInferencing(false);
+      chatSessionStore.setIsGenerating(false);
+
+      await addMessage({
+        author: assistant,
+        createdAt: Date.now(),
+        id: '',
+        text: `⏰ **Agenda Sentinel:**\n${replyText}`,
+        type: 'text',
+        metadata: {copyable: true},
+      });
+      return;
+    }
+
+    // 2. Set Alarm Query: e.g. "set alarm for 7:30 am", "set an alarm for 8:00", "wake me up at 6:30"
+    const setAlarmMatch = lowerInput.match(
+      /(?:set\s+(?:an?\s+)?alarm\s+(?:for|at)\s+|wake\s+me\s+up\s+at\s+)(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i,
+    );
+    if (setAlarmMatch) {
+      try {
+        let hour = parseInt(setAlarmMatch[1], 10);
+        const minutes = setAlarmMatch[2] ? parseInt(setAlarmMatch[2], 10) : 0;
+        const ampm = setAlarmMatch[3]?.toLowerCase();
+
+        if (ampm === 'pm' && hour < 12) hour += 12;
+        if (ampm === 'am' && hour === 12) hour = 0;
+
+        const {nativeIntentService} = require('../kusmus/services/NativeIntentService');
+        await nativeIntentService.triggerAlarm({
+          action: 'set_alarm',
+          hour,
+          minutes,
+          message: 'Kusmus Alarm',
+          skipUi: false,
+        });
+
+        modelStore.setInferencing(false);
+        chatSessionStore.setIsGenerating(false);
+
+        const formattedTime = `${hour % 12 || 12}:${minutes.toString().padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
+        await addMessage({
+          author: assistant,
+          createdAt: Date.now(),
+          id: '',
+          text: `⏰ **Agenda Sentinel:**\nAlarm scheduled for ${formattedTime}.`,
+          type: 'text',
+          metadata: {copyable: true},
+        });
+        return;
+      } catch (e) {
+        console.warn('[InstantFastPath] Set alarm fallback to LLM:', e);
+      }
+    }
+
+    // 3. Set Timer Query: e.g. "set a timer for 5 minutes", "timer for 30 seconds"
+    const setTimerMatch = lowerInput.match(
+      /(?:set\s+(?:a\s+)?timer\s+(?:for\s+)?|timer\s+for\s+)(\d+)\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours)/i,
+    );
+    if (setTimerMatch) {
+      try {
+        const val = parseInt(setTimerMatch[1], 10);
+        const unit = setTimerMatch[2].toLowerCase();
+        let seconds = val;
+        if (unit.startsWith('m')) seconds = val * 60;
+        else if (unit.startsWith('h')) seconds = val * 3600;
+
+        const {nativeIntentService} = require('../kusmus/services/NativeIntentService');
+        await nativeIntentService.triggerAlarm({
+          action: 'set_timer',
+          seconds,
+          message: 'Kusmus Timer',
+          skipUi: false,
+        });
+
+        modelStore.setInferencing(false);
+        chatSessionStore.setIsGenerating(false);
+
+        const durationStr = seconds >= 60 ? `${Math.floor(seconds / 60)} minute(s)` : `${seconds} seconds`;
+        await addMessage({
+          author: assistant,
+          createdAt: Date.now(),
+          id: '',
+          text: `⏳ **Agenda Sentinel:**\nTimer started for ${durationStr}.`,
+          type: 'text',
+          metadata: {copyable: true},
+        });
+        return;
+      } catch (e) {
+        console.warn('[InstantFastPath] Set timer fallback to LLM:', e);
+      }
+    }
+
+    // 4. Open / Show Alarms Screen
+    if (/^(show|open|view)\s+(my\s+)?alarms\??$/i.test(lowerInput)) {
+      try {
+        const {nativeIntentService} = require('../kusmus/services/NativeIntentService');
+        await nativeIntentService.triggerAlarm({action: 'show_alarms'});
+
+        modelStore.setInferencing(false);
+        chatSessionStore.setIsGenerating(false);
+
+        await addMessage({
+          author: assistant,
+          createdAt: Date.now(),
+          id: '',
+          text: '⏰ Opened device clock alarms.',
+          type: 'text',
+          metadata: {copyable: true},
+        });
+        return;
+      } catch (e) {
+        console.warn('[InstantFastPath] Show alarms fallback to LLM:', e);
+      }
+    }
+
+    // 3. Today's Calendar Schedule
+    if (/(what('s|\s+is)\s+on\s+my\s+(calendar|schedule)(\s+today)?|what\s+are\s+my\s+events\s+today|^today('s)?\s+(calendar|schedule)\??$)/i.test(lowerInput)) {
+      try {
+        const {agendaStore} = require('../kusmus/store/AgendaStore');
+        await agendaStore.fetchTodayEvents();
+        const formatted = agendaStore.formatEventsText(agendaStore.events);
+
+        modelStore.setInferencing(false);
+        chatSessionStore.setIsGenerating(false);
+
+        await addMessage({
+          author: assistant,
+          createdAt: Date.now(),
+          id: '',
+          text: `📅 **Today's Schedule:**\n${formatted}`,
+          type: 'text',
+          metadata: { copyable: true },
+        });
+        return;
+      } catch (e) {
+        console.warn('[InstantFastPath] Calendar fallback to LLM:', e);
+      }
+    }
+
     // Ingest uploaded documents into RAG
     if (documentUris && documentUris.length > 0 && chatSessionStore.activeSessionId) {
       const {Platform, ToastAndroid} = require('react-native');
@@ -417,40 +660,49 @@ Available offline commands:
 
     let engine = modelStore.engine;
     
-    // ─── DYNAMIC INTENT ROUTING (RURHO DISPATCHER ONLY) ───
-    if (personaStore.activePersonaId === 'rurho') {
+    // ─── INSTANT HEURISTIC INTENT ROUTING (<0.1ms) ───
+    if (personaStore.activePersonaId === 'agentkus') {
       try {
-        const {dispatcherService} = require('../kusmus/services/DispatcherService');
-        const dispatchRes = await dispatcherService.classifyIntent(message.text);
-        
-        // Only switch if it's a valid Kusmus persona different from rurho
-        if (dispatchRes && dispatchRes.route && dispatchRes.route !== 'rurho') {
-          const validPersonas = ['onos', 'ogoro', 'oke', 'omo', 'emu', 'ejiro'];
-          if (validPersonas.includes(dispatchRes.route)) {
-            console.log(`[useChatSession] Dispatcher classified intent. Auto-switching to ${dispatchRes.route}`);
-            await personaStore.setPersona(dispatchRes.route);
-            // Re-fetch the newly loaded engine for the new persona
-            engine = modelStore.engine;
-          }
+        const targetRoute = await personaStore.dispatchToPersona(message.text);
+        if (targetRoute && targetRoute !== 'agentkus' && targetRoute !== 'omo') {
+          console.log(`[useChatSession] Routing from AgentKus to specialist: ${targetRoute}`);
+          await personaStore.setPersona(targetRoute);
+          engine = modelStore.engine;
         }
       } catch (e) {
-        console.warn('[useChatSession] Dispatcher classification failed:', e);
+        console.warn('[useChatSession] Dispatch heuristic failed:', e);
       }
     }
 
     let isFallbackDispatcher = false;
     if (!engine) {
-      const targetModelId = modelStore.activeModelId || modelStore.lastUsedModelId || modelStore.models.find(m => m.isDownloaded)?.id;
+      const targetModelId =
+        modelStore.activeModelId ||
+        modelStore.lastUsedModelId ||
+        modelStore.models.find(m => m.isDownloaded)?.id;
       if (targetModelId) {
         const model = modelStore.models.find(m => m.id === targetModelId);
-        if (model) {
-          console.log('[useChatSession] Auto-loading model on message send:', model.id);
+        if (model && !model.isDownloaded) {
+          const downloadProgress = Math.round(model.progress ?? 0);
+          await addSystemMessage(
+            `⏳ ${model.name} is currently downloading (${downloadProgress}%). It will mount automatically as soon as it finishes. You can track progress in the top header or Brain Hub.`,
+          );
+          return;
+        }
+        if (model && model.isDownloaded) {
+          console.log(
+            '[useChatSession] Auto-loading model on message send:',
+            model.id,
+          );
           await addSystemMessage('⏳ Loading model into memory...');
           try {
             await modelStore.selectModel(model);
             engine = modelStore.engine;
           } catch (loadErr) {
-            console.warn('[useChatSession] Failed to load specialist model, trying dispatcher fallback:', loadErr);
+            console.warn(
+              '[useChatSession] Failed to load specialist model, trying dispatcher fallback:',
+              loadErr,
+            );
           }
         }
       }
@@ -462,7 +714,7 @@ Available offline commands:
       const dispatcherCtx = dispatcherService.getContext();
       if (dispatcherCtx) {
         console.log('[useChatSession] Specialist model not loaded. Falling back to active Dispatcher model context.');
-        await addSystemMessage('⚠️ Specialist model not loaded. Falling back to Resident Dispatcher (Gemma 3)...');
+        await addSystemMessage('⚠️ Main model not loaded. Falling back to the resident dispatcher model...');
         engine = new LocalCompletionEngine(dispatcherCtx);
         isFallbackDispatcher = true;
       }
@@ -482,22 +734,27 @@ Available offline commands:
 
     const isMultimodalEnabled = await modelStore.isMultimodalEnabled();
 
-    // Query Graph RAG database to find relevant context
+    // Query RAG database to find relevant context whenever this session has attached documents
+    const sessionDocs =
+      chatSessionStore.getActiveDocumentsForCurrentSession?.() ?? [];
     let enrichedText = message.text;
-    try {
-      const {ragService} = require('../kusmus/services/RagService');
-      const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
-      if (ragRes.success && ragRes.context) {
-        // Prevent native llama.rn OOM crashes by capping context length
-        const safeContext = ragRes.context.length > 2500 
-            ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
-            : ragRes.context;
-        
-        enrichedText = `[Context from indexed documents]\n${safeContext}\n\n[Instructions]\nPlease answer the user's message using the context provided above. YOU MUST cite the exact source document name (e.g., "[Source: filename.pdf]") for any claims you make based on the context.\n\n[User Message]\n${message.text}`;
-        console.log('[useChatSession] Prepended Graph RAG context successfully (length: ' + safeContext.length + ').');
+
+    if (sessionDocs.length > 0) {
+      try {
+        const {ragService} = require('../kusmus/services/RagService');
+        const ragRes = await ragService.queryContext(message.text, 5, chatSessionStore.activeSessionId || undefined);
+        if (ragRes.success && ragRes.context) {
+          // Prevent native llama.rn OOM crashes by capping context length
+          const safeContext = ragRes.context.length > 2500 
+              ? ragRes.context.substring(0, 2500) + '\n...[context truncated to fit memory]'
+              : ragRes.context;
+          
+          enrichedText = `Context:\n${safeContext}\n\nQuestion: ${message.text}\nAnswer:`;
+          console.log('[useChatSession] Prepended RAG context successfully (length: ' + safeContext.length + ').');
+        }
+      } catch (ragErr) {
+        console.warn('[useChatSession] Context query failed:', ragErr);
       }
-    } catch (ragErr) {
-      console.warn('[useChatSession] Context query failed:', ragErr);
     }
 
     // Get the current session messages
@@ -531,7 +788,7 @@ Available offline commands:
       // we just inject Python tools immediately if the active persona supports them.
       // This completely removes the double-inference lag for every user message.
       const activePersonaId = pal?.name?.toLowerCase() || personaStore.activePersonaId;
-      const needsPython = engine && ['agentkusmus', 'rurho', 'emu'].includes(activePersonaId);
+      const needsPython = engine && ['agentkus', 'agentkusmus', 'rurho', 'emu', 'kusmus'].includes(activePersonaId);
 
       const systemMessages = resolveSystemMessages({
         pal,
@@ -570,6 +827,7 @@ Available offline commands:
           isMultimodalEnabled,
           l10n,
           currentMessages,
+          isCodePersona: Boolean(needsPython || activePersonaId === 'rurho'),
         });
 
         currentMessageInfo.current = messageInfo;
@@ -683,26 +941,18 @@ Available offline commands:
 
           const {skillInterceptor} = require('../kusmus/services/SkillInterceptor');
           const isPythonAction = result.text.includes('```python');
-          const activeModel = modelStore.activeModel;
-          if (isPythonAction && activeModel) {
-            console.log('[SkillInterceptor] Releasing LLM context before tool execution to prevent OOM...');
-            const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
+          const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
+          if (isPythonAction) {
             ReactNativeHapticFeedback.trigger('impactLight', {
               enableVibrateFallback: true,
               ignoreAndroidSystemSettings: false,
             });
-            await modelStore.releaseContext(false);
           }
 
           const interception = await skillInterceptor.intercept(result.text);
 
-          if (isPythonAction && activeModel) {
-            console.log('[SkillInterceptor] Reloading LLM context after tool execution...');
-            await modelStore.selectModel(activeModel);
-            engine = modelStore.engine;
-
+          if (isPythonAction) {
             // Trigger success/error feedback depending on the execution outcome
-            const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
             if (interception.result?.error || interception.cleanedText?.includes('Execution Error:')) {
               ReactNativeHapticFeedback.trigger('notificationError', {
                 enableVibrateFallback: true,
@@ -793,17 +1043,36 @@ Available offline commands:
             };
             await addMessage(toolResultMessage);
 
+            if (interception.result?.fileAttachmentPaths?.length) {
+              for (const filePath of interception.result.fileAttachmentPaths) {
+                const fileName = filePath.split('/').pop() || 'generated_file';
+                const fileMessage: MessageType.File = {
+                  author: assistant,
+                  createdAt: Date.now(),
+                  id: randId(),
+                  name: fileName,
+                  size: 0,
+                  type: 'file',
+                  uri: filePath.startsWith('file://') ? filePath : `file://${filePath}`,
+                  metadata: {
+                    contextId,
+                    conversationId: conversationIdRef.current,
+                  },
+                };
+                await addMessage(fileMessage);
+              }
+            }
+
             // Self-debugging: if the execution failed, instruct the model to correct the code and execute again (max 1 retry).
             if (interception.result && !interception.result.success && loopCount < 1) {
               console.warn('[useChatSession] Python script failed. Triggering self-debug retry 1/1...');
               currentInputText = `The script execution failed with error: ${interception.result.error || 'Unknown error'}. Please analyze, correct the bugs, and execute again.`;
               currentImageUris = [];
               loopCount++;
-            } else if (interception.result && interception.result.success && loopCount < maxLoops - 1) {
-              // Execution succeeded, feed result back so model can summarize it naturally
-              currentInputText = `Tool execution succeeded. Here is the console output:\n${JSON.stringify(interception.result.data)}\nPlease summarize the result for the user naturally.`;
-              currentImageUris = [];
-              loopCount++;
+            } else if (interception.result && interception.result.success) {
+              // Execution succeeded and formatted console output is already updated in the message.
+              // Finish immediately to eliminate redundant second inference lag (cuts execution latency in half).
+              break;
             } else {
               // Max retries reached or loop completed
               break;

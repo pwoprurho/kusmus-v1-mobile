@@ -1,10 +1,9 @@
 import type {SearchProvider, SearchProviderId, PageContent} from './types';
 import {fetchText} from './providers/http';
-import {TavilyProvider} from './providers/tavily';
-import {BraveProvider} from './providers/brave';
-import {ExaProvider} from './providers/exa';
-import {ParallelProvider} from './providers/parallel';
 import {DuckDuckGoProvider} from './providers/duckduckgo';
+import {RedditProvider} from './providers/reddit';
+import {TwitterProvider} from './providers/twitter';
+import {YouTubeProvider} from './providers/youtube';
 
 export type {
   SearchProvider,
@@ -22,22 +21,20 @@ export {
   resetSearchCache,
 } from './searchBudget';
 
-/** Wires each adapter to a key accessor so it reads its BYOK key lazily, without importing the store. */
+/** All providers are keyless scrapers — no cloud API keys needed. */
 export const createSearchProvider = (
   id: SearchProviderId,
   getKey: () => string,
 ): SearchProvider => {
   switch (id) {
-    case 'tavily':
-      return new TavilyProvider(getKey);
-    case 'brave':
-      return new BraveProvider(getKey);
-    case 'exa':
-      return new ExaProvider(getKey);
-    case 'parallel':
-      return new ParallelProvider(getKey);
     case 'duckduckgo':
       return new DuckDuckGoProvider(getKey);
+    case 'reddit':
+      return new RedditProvider(getKey);
+    case 'twitter':
+      return new TwitterProvider(getKey);
+    case 'youtube':
+      return new YouTubeProvider(getKey);
   }
 };
 

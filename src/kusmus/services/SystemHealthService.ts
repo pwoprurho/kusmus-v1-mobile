@@ -70,6 +70,28 @@ class SystemHealthService {
 
       const storageUsed = Math.max(0, storageTotal - storageFree);
 
+      // Dynamic CPU usage estimation based on active inferencing and power state
+      let cpuUsage = 5;
+      try {
+        const {modelStore} = require('../../store');
+        if (modelStore.isInferencing) {
+          cpuUsage = 80;
+        } else if (isCharging) {
+          cpuUsage = 18;
+        } else {
+          cpuUsage = 8;
+        }
+      } catch {}
+
+      // Real network connectivity check
+      let isConnected = true;
+      try {
+        const {checkConnectivity} = require('../../utils/network');
+        isConnected = await checkConnectivity(1500);
+      } catch {
+        isConnected = false;
+      }
+
       // Update Kusmus Store
       kusmusStore.updateSystemHealth({
         batteryLevel,
@@ -78,9 +100,8 @@ class SystemHealthService {
         memoryUsed,
         storageFree,
         storageUsed,
-        // Mock CPU usage based on active status
-        cpuUsage: isCharging ? 15 : 5,
-        isWifi: true, // Mock connection for Hive protocol
+        cpuUsage,
+        isWifi: isConnected,
       });
     } catch (error) {
       console.error('[SystemHealthService] Error polling metrics:', error);

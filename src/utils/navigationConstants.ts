@@ -20,5 +20,6 @@ export const ROUTES = {
   KUSMUS_PERSONAS: 'Personas',
   KUSMUS_ONBOARDING: 'Sovereign Onboarding',
   KUSMUS_PYTHON_IDE: 'Python IDE',
+  KUSMUS_NEWS: 'Global News',
 };
 

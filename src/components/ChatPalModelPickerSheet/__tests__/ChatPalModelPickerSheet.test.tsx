@@ -205,10 +205,10 @@ describe('ChatPalModelPickerSheet', () => {
     );
 
     expect(
-      getByText('Brain Hub Models'),
+      getByText('Kuspod models'),
     ).toBeTruthy();
     expect(
-      getByText('Brain Hub Specialists'),
+      getByText('Kushub Specialists'),
     ).toBeTruthy();
   });
 
@@ -222,7 +222,7 @@ describe('ChatPalModelPickerSheet', () => {
     );
 
     const palsTab = getByText(
-      'Brain Hub Specialists',
+      'Kushub Specialists',
     );
     fireEvent.press(palsTab);
 
@@ -261,7 +261,7 @@ describe('ChatPalModelPickerSheet', () => {
 
     // Switch to pals tab first
     const palsTab = getByText(
-      'Brain Hub Specialists',
+      'Kushub Specialists',
     );
     fireEvent.press(palsTab);
 
@@ -287,7 +287,7 @@ describe('ChatPalModelPickerSheet', () => {
 
     // Switch to pals tab
     const palsTab = getByText(
-      'Brain Hub Specialists',
+      'Kushub Specialists',
     );
     fireEvent.press(palsTab);
 

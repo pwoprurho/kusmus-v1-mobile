@@ -140,3 +140,11 @@ WhatsApp Video 2026-07-22 at 8.28.24 AM.mp4
 WhatsApp Video 2026-07-22 at 9.55.24 PM.mp4
 crash_log*.txt
 *.log
+*.docx
+*.pdf
+*.jpg
+build_final_resume.py
+debug-output/
+__pycache__/
+*.pyc
+android/app/src/main/assets/index.android.bundle*

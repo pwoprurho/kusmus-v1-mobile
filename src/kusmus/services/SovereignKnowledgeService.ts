@@ -49,7 +49,7 @@ class SovereignKnowledgeService {
   }
 
   /**
-   * Search local "Sovereign Vault" files.
+   * Search local "Sovereign Vault" files using Semantic RAG.
    */
   async getFileContext(query: string): Promise<string> {
     const vaultPath = `${RNFS.DocumentDirectoryPath}/kusmus_vault`;
@@ -57,18 +57,16 @@ class SovereignKnowledgeService {
       const exists = await RNFS.exists(vaultPath);
       if (!exists) return '';
 
-      const files = await RNFS.readDir(vaultPath);
-      // Simple keyword match for V1.0
-      const matches = files.filter(
-        f => f.name.toLowerCase().includes(query.toLowerCase()) && f.isFile(),
-      );
-
-      if (matches.length === 0) return '';
-
-      const topFile = matches[0];
-      const content = await RNFS.readFile(topFile.path, 'utf8');
-      return `LOCAL FILE (${topFile.name}):\n${content.substring(0, 500)}...`;
+      // Perform a full RAG query over the vault folder using Semantic embeddings
+      const { ragService } = require('./RagService');
+      const result = await ragService.ingestAndQueryPdf(query, vaultPath);
+      
+      if (result && result.success && result.context) {
+        return `SOVEREIGN VAULT CONTEXT:\n${result.context}`;
+      }
+      return '';
     } catch (e) {
+      console.warn('[SovereignKnowledge] Failed RAG query on vault:', e);
       return '';
     }
   }

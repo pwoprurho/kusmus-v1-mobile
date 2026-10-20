@@ -30,7 +30,7 @@ describe('TTS setup end-to-end (single-view)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     runInAction(() => {
-      ttsStore.isTTSAvailable = true;
+      jest.spyOn(ttsStore, 'isTTSAvailable', 'get').mockReturnValue(true);
       ttsStore.currentVoice = null;
       ttsStore.playbackState = {mode: 'idle'};
       ttsStore.isSetupSheetOpen = false;

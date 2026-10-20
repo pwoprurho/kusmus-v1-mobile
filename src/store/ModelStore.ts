@@ -18,6 +18,7 @@ import {fetchModelFilesDetails} from '../api/hf';
 import {
   LocalCompletionEngine,
   OpenAICompletionEngine,
+  GeminiCompletionEngine,
 } from '../api/completionEngines';
 
 import {uiStore, hfStore} from '.';
@@ -498,7 +499,7 @@ class ModelStore {
       use_mlock: this.contextInitParams.use_mlock,
       use_mmap: effectiveUseMmap,
       no_extra_bufts: this.contextInitParams.no_extra_bufts,
-      embedding: true, // Enable embedding support to prevent native crashes in RagService
+      embedding: this.contextInitParams.embedding,
     };
 
     const finalParams = Object.fromEntries(
@@ -856,86 +857,220 @@ class ModelStore {
       throw new Error('Model filename is undefined');
     }
 
-    // For preset models, check both old and new paths
-    if (model.origin === ModelOrigin.PRESET) {
-      const author = model.author || 'unknown';
-      const repo = model.repo || 'unknown';
-
-      // Very old path (deprecated, for backwards compatibility)
-      const veryOldPath = `${RNFS.DocumentDirectoryPath}/${model.filename}`;
-
-      // Old path (deprecated, for backwards compatibility)
-      const oldPath = `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${model.filename}`;
-
-      // New path structure includes repository name
-      const newPath = `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`;
-      
-      // External path structure (shared storage)
-      const externalPath = RNFS.ExternalDirectoryPath 
-        ? `${RNFS.ExternalDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`
-        : '';
-
-      // Check external path first (where ADB pushes files when SD card is absent)
+    // If model.fullPath is already populated and exists on disk, return it immediately
+    if (model.fullPath) {
       try {
-        if (externalPath && await RNFS.exists(externalPath)) {
-          return externalPath;
+        if (await RNFS.exists(model.fullPath)) {
+          return model.fullPath;
         }
-      } catch (err) {
-        console.log('Error checking external preset path:', err);
+      } catch (err) {}
+    }
+
+    const author = model.author || 'unknown';
+    let repo = model.repo;
+    if (!repo) {
+      repo = inferRepoFromModelId(model.id) || 'unknown';
+    }
+
+    const baseDir =
+      Platform.OS === 'ios'
+        ? RNFS.DocumentDirectoryPath
+        : RNFS.DownloadDirectoryPath || RNFS.DocumentDirectoryPath;
+    const folderName = Platform.OS === 'ios' ? 'models' : 'KusmusModels';
+
+    // Standard preset paths
+    const veryOldPresetPath = `${RNFS.DocumentDirectoryPath}/${model.filename}`;
+    const oldPresetPath = `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${model.filename}`;
+    const newPresetPath = `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`;
+    const externalPresetPath = RNFS.ExternalDirectoryPath
+      ? `${RNFS.ExternalDirectoryPath}/models/preset/${author}/${repo}/${model.filename}`
+      : '';
+
+    // Standard HF paths
+    const oldHfPath = `${RNFS.DocumentDirectoryPath}/models/hf/${author}/${model.filename}`;
+    const newHfPath = `${baseDir}/${folderName}/hf/${author}/${repo}/${model.filename}`;
+
+    // Alternative filename variants / quantizations for seamless migration
+    const altFilenames: string[] = [];
+    if (model.filename.includes('qwen2.5-coder-1.5b-instruct')) {
+      altFilenames.push(
+        model.filename.includes('q4_k_m')
+          ? 'qwen2.5-coder-1.5b-instruct-q8_0.gguf'
+          : 'qwen2.5-coder-1.5b-instruct-q4_k_m.gguf',
+      );
+    }
+    if (model.filename.includes('gemma-2-2b-it')) {
+      altFilenames.push(
+        model.filename.includes('Q4_K_M')
+          ? 'gemma-2-2b-it-Q3_K_M.gguf'
+          : 'gemma-2-2b-it-Q4_K_M.gguf',
+      );
+    }
+    if (
+      model.filename.includes('google_gemma-3-1b-it') ||
+      model.filename.includes('gemma-3-1b-it')
+    ) {
+      altFilenames.push(
+        model.filename.startsWith('google_')
+          ? model.filename.replace('google_', '')
+          : `google_${model.filename}`,
+      );
+    }
+
+    if (model.origin === ModelOrigin.PRESET) {
+      // 1. External path (where ADB pushes or external SD storage)
+      if (externalPresetPath) {
+        try {
+          if (await RNFS.exists(externalPresetPath)) {
+            model.fullPath = externalPresetPath;
+            return externalPresetPath;
+          }
+        } catch (err) {
+          console.log('Error checking external preset path:', err);
+        }
       }
 
-      // Check if file exists at very old path first
+      // 2. Very old path (backwards compatibility test requirement)
       try {
-        if (await RNFS.exists(veryOldPath)) {
-          return veryOldPath;
+        if (await RNFS.exists(veryOldPresetPath)) {
+          model.fullPath = veryOldPresetPath;
+          return veryOldPresetPath;
         }
       } catch (err) {
         console.log('Error checking very old preset path:', err);
       }
 
-      // Check if file exists at old path
+      // 3. Old path (backwards compatibility test requirement)
       try {
-        if (await RNFS.exists(oldPath)) {
-          return oldPath;
+        if (await RNFS.exists(oldPresetPath)) {
+          model.fullPath = oldPresetPath;
+          return oldPresetPath;
         }
       } catch (err) {
         console.log('Error checking old preset path:', err);
       }
 
-      // Otherwise use new path
-      return newPath;
-    }
+      // 4. New preset path
+      try {
+        if (await RNFS.exists(newPresetPath)) {
+          model.fullPath = newPresetPath;
+          return newPresetPath;
+        }
+      } catch (err) {}
 
-    // For HF models, use author/repo/model structure with backwards compatibility
-    if (model.origin === ModelOrigin.HF) {
-      const author = model.author || 'unknown';
+      // 5. Check if downloaded as HF or in KusmusModels / Downloads folder
+      const candidatePaths = [
+        newHfPath,
+        oldHfPath,
+        `${RNFS.DocumentDirectoryPath}/models/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/preset/${author}/${repo}/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/hf/${author}/${repo}/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/${model.filename}`,
+        `/storage/emulated/0/Download/${model.filename}`,
+        `/storage/emulated/0/Download/KusmusModels/${model.filename}`,
+        `${RNFS.ExternalStorageDirectoryPath}/Download/${model.filename}`,
+        `/sdcard/Download/${model.filename}`,
+      ];
 
-      // Try to get repo from model, or infer from model.id, or fallback to 'unknown'
-      let repo = model.repo;
-      if (!repo) {
-        repo = inferRepoFromModelId(model.id) || 'unknown';
+      for (const p of candidatePaths) {
+        if (!p) continue;
+        try {
+          if (await RNFS.exists(p)) {
+            model.fullPath = p;
+            return p;
+          }
+        } catch (err) {}
       }
 
-      // Old path structure (for backwards compatibility)
-      const oldPath = `${RNFS.DocumentDirectoryPath}/models/hf/${author}/${model.filename}`;
+      // 6. Check alternate filename candidates
+      for (const altName of altFilenames) {
+        const altCandidates = [
+          `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${repo}/${altName}`,
+          `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${altName}`,
+          `${RNFS.DocumentDirectoryPath}/${altName}`,
+          `${baseDir}/${folderName}/hf/${author}/${repo}/${altName}`,
+          `${RNFS.DownloadDirectoryPath}/KusmusModels/${altName}`,
+          `${RNFS.DownloadDirectoryPath}/${altName}`,
+          `/storage/emulated/0/Download/${altName}`,
+        ];
+        for (const altPath of altCandidates) {
+          try {
+            if (await RNFS.exists(altPath)) {
+              model.fullPath = altPath;
+              return altPath;
+            }
+          } catch (err) {}
+        }
+      }
 
-      // New path structure includes repository name
-      const baseDir = Platform.OS === 'ios' ? RNFS.DocumentDirectoryPath : (RNFS.DownloadDirectoryPath || RNFS.DocumentDirectoryPath);
-      const folderName = Platform.OS === 'ios' ? 'models' : 'KusmusModels';
-      const newPath = `${baseDir}/${folderName}/hf/${author}/${repo}/${model.filename}`;
+      // Default to new path if none exist yet
+      return newPresetPath;
+    }
 
-      // Check if file exists at old path (backwards compatibility)
-      // This handles: existing downloads, models after reset, models after app update
+    if (model.origin === ModelOrigin.HF) {
+      // 1. Old HF path (backwards compatibility test requirement)
       try {
-        if (await RNFS.exists(oldPath)) {
-          return oldPath;
+        if (await RNFS.exists(oldHfPath)) {
+          model.fullPath = oldHfPath;
+          return oldHfPath;
         }
       } catch (err) {
         console.log('Error checking old HF model path:', err);
       }
 
-      // Otherwise use new path
-      return newPath;
+      // 2. New HF path
+      try {
+        if (await RNFS.exists(newHfPath)) {
+          model.fullPath = newHfPath;
+          return newHfPath;
+        }
+      } catch (err) {}
+
+      // 3. Additional candidates (preset folders, downloads, KusmusModels)
+      const candidatePaths = [
+        newPresetPath,
+        oldPresetPath,
+        veryOldPresetPath,
+        `${RNFS.DocumentDirectoryPath}/models/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/hf/${author}/${repo}/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/${model.filename}`,
+        `${RNFS.DownloadDirectoryPath}/${model.filename}`,
+        `/storage/emulated/0/Download/${model.filename}`,
+        `${RNFS.ExternalStorageDirectoryPath}/Download/${model.filename}`,
+      ];
+
+      for (const p of candidatePaths) {
+        if (!p) continue;
+        try {
+          if (await RNFS.exists(p)) {
+            model.fullPath = p;
+            return p;
+          }
+        } catch (err) {}
+      }
+
+      // 4. Alternate filenames
+      for (const altName of altFilenames) {
+        const altCandidates = [
+          `${baseDir}/${folderName}/hf/${author}/${repo}/${altName}`,
+          `${RNFS.DocumentDirectoryPath}/models/preset/${author}/${repo}/${altName}`,
+          `${RNFS.DownloadDirectoryPath}/KusmusModels/${altName}`,
+          `${RNFS.DownloadDirectoryPath}/${altName}`,
+          `/storage/emulated/0/Download/${altName}`,
+        ];
+        for (const altPath of altCandidates) {
+          try {
+            if (await RNFS.exists(altPath)) {
+              model.fullPath = altPath;
+              return altPath;
+            }
+          } catch (err) {}
+        }
+      }
+
+      // Default to new HF path
+      return newHfPath;
     }
 
     // Fallback (shouldn't reach here)
@@ -944,39 +1079,55 @@ class ModelStore {
   };
 
   async checkFileExists(model: Model) {
-    const filePath = await this.getModelFullPath(model);
-    const exists = await RNFS.exists(filePath);
-    
+    let filePath = '';
+    let exists = false;
+    try {
+      filePath = await this.getModelFullPath(model);
+      exists = await RNFS.exists(filePath);
+    } catch (err) {
+      exists = false;
+    }
+
     let isValid = exists;
-    if (exists && model.size && !downloadManager.isDownloading(model.id)) {
+    if (exists && !downloadManager.isDownloading(model.id)) {
       try {
         const stat = await RNFS.stat(filePath);
-        // If file is less than 95% of expected size, it is a partial/failed download
-        if (stat.size < model.size * 0.95) {
-          console.warn(`File size mismatch for ${model.id}: expected ${model.size}, got ${stat.size}`);
+        // Only invalidate if the file is an empty stub or failed HTML response (< 1MB)
+        if (stat.size < 1024 * 1024) {
+          console.warn(
+            `File size suspiciously small for ${model.id}: got ${stat.size} bytes`,
+          );
           isValid = false;
         }
       } catch (err) {
         console.error('Error stating model file:', err);
-        isValid = false;
       }
     }
 
     // Don't mark as downloaded if currently downloading or invalid
     if (isValid && !downloadManager.isDownloading(model.id)) {
-      if (!model.isDownloaded) {
-        console.log(
-          'checkFileExists: marking as downloaded - this should not happen:',
-          model.id,
-        );
+      if (!model.isDownloaded || model.fullPath !== filePath) {
         runInAction(() => {
           model.isDownloaded = true;
+          model.fullPath = filePath;
+          model.progress = 1;
         });
       }
-    } else {
-      runInAction(() => {
-        model.isDownloaded = false;
-      });
+    } else if (!downloadManager.isDownloading(model.id)) {
+      // Check if BrainHubStore tracks this as downloaded before unsetting
+      let isTrackedInBrainHub = false;
+      try {
+        const {brainHubStore} = require('../kusmus/store/BrainHubStore');
+        if (brainHubStore.downloadedModelIds?.includes(model.id)) {
+          isTrackedInBrainHub = true;
+        }
+      } catch {}
+
+      if (!isTrackedInBrainHub) {
+        runInAction(() => {
+          model.isDownloaded = false;
+        });
+      }
     }
   }
 
@@ -1650,16 +1801,38 @@ class ModelStore {
       const contextInitParams = createContextInitParams(effectiveSettings);
 
       const t0 = Date.now();
-      const ctx = await initLlama(
-        {
-          model: filePath,
-          ...effectiveSettings, // Use effectiveSettings without version for llama.rn
-          use_progress_callback: true,
-        },
-        (_progress: number) => {
-          //console.log('progress: ', _progress);
-        },
-      );
+      let ctx: LlamaContext;
+      try {
+        ctx = await initLlama(
+          {
+            model: filePath,
+            ...effectiveSettings, // Use effectiveSettings without version for llama.rn
+            use_progress_callback: true,
+          },
+          (_progress: number) => {
+            //console.log('progress: ', _progress);
+          },
+        );
+      } catch (primaryErr: any) {
+        console.warn(
+          `[ModelStore] Primary model load failed (${primaryErr?.message || primaryErr}). Retrying with safe CPU-only fallback...`,
+        );
+        ctx = await initLlama(
+          {
+            model: filePath,
+            ...effectiveSettings,
+            n_gpu_layers: 0,
+            flash_attn_type: 'off',
+            use_mmap:
+              Platform.OS === 'android' ? false : effectiveSettings.use_mmap,
+            use_progress_callback: true,
+          },
+          (_progress: number) => {
+            //console.log('progress: ', _progress);
+          },
+        );
+        console.log('[ModelStore] CPU-only safe fallback model load succeeded!');
+      }
       const t1 = Date.now();
       console.log('init time: ', t1 - t0);
 
@@ -2022,6 +2195,13 @@ class ModelStore {
     } else {
       await this.initContext(model);
     }
+  };
+
+  /**
+   * Cloud model mounting removed — KUSMUS is fully local/sovereign.
+   */
+  mountCloudModel = async (_cloudModelId: string, _realModelName: string): Promise<void> => {
+    throw new Error('Cloud models are disabled. KUSMUS runs all models on-device.');
   };
 
   downloadHFModel = async (
@@ -2557,13 +2737,20 @@ class ModelStore {
    */
   get availableModels(): Model[] {
     const seenFiles = new Set<string>();
+    let brainHubDownloadedIds: string[] = [];
+    try {
+      const {brainHubStore} = require('../kusmus/store/BrainHubStore');
+      brainHubDownloadedIds = brainHubStore.downloadedModelIds || [];
+    } catch {}
+
     const localAvailable = filterProjectionModels(
       this.models.filter(
         model => {
           const isUsable =
             model.isLocal ||
             model.origin === ModelOrigin.LOCAL ||
-            model.isDownloaded;
+            model.isDownloaded ||
+            brainHubDownloadedIds.includes(model.id);
 
           if (!isUsable) {
             return false;

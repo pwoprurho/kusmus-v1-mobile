@@ -1,9 +1,7 @@
 import axios from 'axios';
-import { NativeModules } from 'react-native';
+import { NativeModules, NativeEventEmitter, DeviceEventEmitter } from 'react-native';
 import Config from 'react-native-config';
 import { intelligenceStore } from '../store/IntelligenceStore';
-
-const { NativePythonModule } = NativeModules;
 
 export interface PythonExecutionResult {
   success: boolean;
@@ -12,7 +10,145 @@ export interface PythonExecutionResult {
   error?: string;
 }
 
+export interface PythonOutputEvent {
+  text: string;
+  isError: boolean;
+}
+
 class PythonBridgeService {
+  private getNativeModule() {
+    return NativeModules.NativePythonModule;
+  }
+
+  /**
+   * Subscribe to streaming stdout/stderr outputs from the Python interactive session.
+   */
+  addOutputListener(listener: (data: PythonOutputEvent) => void): () => void {
+    const mod = this.getNativeModule();
+    try {
+      const subscriptions: Array<{remove: () => void}> = [];
+      if (mod) {
+        const emitter = new NativeEventEmitter(mod);
+        subscriptions.push(emitter.addListener('onPythonOutput', listener));
+      }
+      subscriptions.push(DeviceEventEmitter.addListener('onPythonOutput', listener));
+      return () => {
+        subscriptions.forEach(s => s.remove());
+      };
+    } catch (e) {
+      console.warn('[PythonBridge] addOutputListener failed:', e);
+      return () => {};
+    }
+  }
+
+  /**
+   * Emit a message directly to the terminal output listener from JS.
+   */
+  emitTerminalMessage(text: string, isError: boolean = false) {
+    try {
+      DeviceEventEmitter.emit('onPythonOutput', { text, isError });
+    } catch (e) {
+      console.warn('[PythonBridge] emitTerminalMessage failed:', e);
+    }
+  }
+
+  /**
+   * Start or attach to the interactive Python terminal session.
+   */
+  async startTerminalSession(): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.startTerminalSession) {
+      try {
+        return await mod.startTerminalSession();
+      } catch (e: any) {
+        console.warn('[PythonBridge] startTerminalSession failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Reset the current interactive REPL session and clear memory namespace.
+   */
+  async resetTerminalSession(): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.resetTerminalSession) {
+      try {
+        return await mod.resetTerminalSession();
+      } catch (e: any) {
+        console.warn('[PythonBridge] resetTerminalSession failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Send a line of input or stdin chunk to the running Python REPL.
+   */
+  async sendTerminalInput(input: string): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.sendTerminalInput) {
+      try {
+        return await mod.sendTerminalInput(input);
+      } catch (e: any) {
+        console.warn('[PythonBridge] sendTerminalInput failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Execute an arbitrary code block in the interactive session with streaming output.
+   */
+  async executeCodeBlock(code: string): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.executeCodeBlock) {
+      try {
+        return await mod.executeCodeBlock(code);
+      } catch (e: any) {
+        console.warn('[PythonBridge] executeCodeBlock failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Preload / inject a JS variable into the Python globals dictionary.
+   */
+  async injectVariable(name: string, value: any): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.injectVariable) {
+      try {
+        const jsonStr = JSON.stringify(value);
+        return await mod.injectVariable(name, jsonStr);
+      } catch (e: any) {
+        console.warn('[PythonBridge] injectVariable failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Interrupt a running script or loop (KeyboardInterrupt equivalent).
+   */
+  async interruptExecution(): Promise<boolean> {
+    const mod = this.getNativeModule();
+    if (mod && mod.interruptExecution) {
+      try {
+        return await mod.interruptExecution();
+      } catch (e: any) {
+        console.warn('[PythonBridge] interruptExecution failed:', e);
+        return false;
+      }
+    }
+    return false;
+  }
+
   /**
    * Execute a Python skill on the KUSMUS backend.
    */
@@ -35,13 +171,15 @@ class PythonBridgeService {
     code: string,
     params: any = {},
   ): Promise<PythonExecutionResult> {
+    const NativePythonModule = this.getNativeModule();
     // Force local native execution only
     if (NativePythonModule && NativePythonModule.runPythonCode) {
       try {
-        // Basic static analysis to prevent the most dangerous operations
+        // Basic static analysis to prevent dangerous shell execution and unrecoverable deletion
         const dangerousPatterns = [
-          'os.system', 'os.popen', 'subprocess', 'pty.spawn', 
-          'shutil.rmtree', 'os.remove', 'os.unlink', 'os.rename'
+          'os.system', 'os.popen', 'os.spawn', 'os.exec',
+          'subprocess.Popen', 'subprocess.run', 'subprocess.call', 'subprocess.check_output',
+          'pty.spawn', 'shutil.rmtree', 'os.remove', 'os.unlink', 'os.rename'
         ];
         
         for (const pattern of dangerousPatterns) {
@@ -57,8 +195,18 @@ class PythonBridgeService {
 
         console.log('[PythonBridge] Running dynamic code locally via Chaquopy/Apple Support...');
 
-        // Wrap user script to pre-configure matplotlib Agg backend, suppress warnings, and capture active plots
-        const wrappedCode = `
+        const needsMatplotlib =
+          code.includes('plt.') ||
+          code.includes('matplotlib') ||
+          code.includes('plot(') ||
+          code.includes('figure(') ||
+          code.includes('sns.') ||
+          code.includes('seaborn');
+
+        let wrappedCode: string;
+
+        if (needsMatplotlib) {
+          wrappedCode = `
 import os
 import warnings
 warnings.filterwarnings('ignore')
@@ -67,7 +215,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 plt.rcParams['figure.facecolor'] = 'white'
 plt.rcParams['axes.facecolor'] = 'white'
-# User-accessible storage directories (\Internal shared storage\Android\media\org.kusmus\)
+# User-accessible storage directories (/Internal shared storage/Android/media/org.kusmus/)
 MEDIA_BASE_DIR = "/storage/emulated/0/Android/media/org.kusmus"
 PLOTS_DIR = os.path.join(MEDIA_BASE_DIR, "plots")
 IMAGES_DIR = os.path.join(MEDIA_BASE_DIR, "images")
@@ -82,8 +230,25 @@ for _dir in [PLOTS_DIR, IMAGES_DIR, DOCS_DIR, PDFS_DIR, AUDIO_DIR, PPT_DIR]:
     except Exception:
         pass
 
+# Snapshot before execution
+def get_media_files():
+    files = set()
+    for _d in [PLOTS_DIR, IMAGES_DIR, DOCS_DIR, PDFS_DIR, AUDIO_DIR, PPT_DIR]:
+        if os.path.exists(_d):
+            for f in os.listdir(_d):
+                files.add(os.path.join(_d, f))
+    return files
+before_files = get_media_files()
+
 # User Script
 ${code}
+
+# Detect newly created files
+after_files = get_media_files()
+new_files = after_files - before_files
+for nf in new_files:
+    if not nf.endswith('.png'): # Let matplotlib capture handle pngs usually
+        print(f"[FILE_ATTACHMENT_PATH]{nf}")
 
 # Post-execution plot capture
 try:
@@ -134,6 +299,18 @@ try:
 except Exception as e:
     print(f"[PLOT_DIAGNOSTIC] Plot execution error: {e}")
 `.trim();
+        } else {
+          // Fast-path execution for non-plotting scripts (saves 3-5 seconds of matplotlib import overhead)
+          wrappedCode = `
+import os
+import sys
+import warnings
+warnings.filterwarnings('ignore')
+
+# User Script
+${code}
+`.trim();
+        }
 
         const result = await NativePythonModule.runPythonCode(wrappedCode);
         const {diagnosticLogger} = require('./DiagnosticLoggerService');
@@ -166,19 +343,24 @@ except Exception as e:
   async fetchInstalledPackages(): Promise<string[]> {
     const code = `
 import sys
+import importlib.util
+
 # Return list of standard builtins and pip modules configured in build.gradle
 common_modules = [
     'sys', 'os', 'math', 'time', 'json', 're', 'urllib',
-    'numpy', 'matplotlib', 'Pillow', 'scipy', 'pandas', 'tabulate', 'networkx',
-    'requests', 'beautifulsoup4', 'duckduckgo_search', 'markitdown', 'pdfplumber', 
-    'reportlab', 'openpyxl', 'docx', 'xlrd', 'pptx', 'chardet', 'markdown'
+    'numpy', 'matplotlib', 'PIL', 'scipy', 'pandas', 'tabulate', 'networkx',
+    'requests', 'bs4', 'duckduckgo_search', 'pdfplumber', 'reportlab',
+    'openpyxl', 'docx', 'xlrd', 'pptx', 'chardet', 'markdown', 'jinja2',
+    'scikit-learn', 'statsmodels', 'sympy', 'yfinance', 'geopy', 'pypdf',
+    'qrcode', 'pyzbar', 'pydub', 'lxml', 'cryptography'
 ]
 available = []
 for m in common_modules:
     try:
-        __import__(m)
-        available.append(m)
-    except ImportError:
+        spec = importlib.util.find_spec(m)
+        if spec is not None:
+            available.append(m)
+    except Exception:
         pass
 print(",".join(available))
     `;

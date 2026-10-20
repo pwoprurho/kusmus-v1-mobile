@@ -26,7 +26,7 @@ describe('VoiceChip', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     runInAction(() => {
-      ttsStore.isTTSAvailable = true;
+      jest.spyOn(ttsStore, 'isTTSAvailable', 'get').mockReturnValue(true);
       ttsStore.currentVoice = null;
       ttsStore.autoSpeakEnabled = false;
       ttsStore.playbackState = {mode: 'idle'};
@@ -35,7 +35,7 @@ describe('VoiceChip', () => {
 
   it('renders nothing when TTS is unavailable', () => {
     runInAction(() => {
-      ttsStore.isTTSAvailable = false;
+      jest.spyOn(ttsStore, 'isTTSAvailable', 'get').mockReturnValue(false);
     });
     const {queryByTestId} = renderChip();
     expect(queryByTestId('voicechip')).toBeNull();

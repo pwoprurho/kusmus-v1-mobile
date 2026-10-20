@@ -8,6 +8,7 @@ import com.facebook.react.uimanager.DisplayMetricsHolder
 import androidx.activity.enableEdgeToEdge
 import android.content.res.Configuration
 import android.os.Bundle
+import dev.matinzd.healthconnect.permissions.HealthConnectPermissionDelegate
 
 class MainActivity : ReactActivity() {
 
@@ -30,6 +31,12 @@ class MainActivity : ReactActivity() {
       // See: https://github.com/software-mansion/react-native-screens/issues/17
       // and https://github.com/software-mansion/react-native-screens?tab=readme-ov-file#android
       super.onCreate(null)
+
+      try {
+          HealthConnectPermissionDelegate.setPermissionDelegate(this)
+      } catch (e: Exception) {
+          android.util.Log.w("MainActivity", "Failed to set HealthConnectPermissionDelegate", e)
+      }
 
       fixExternalDisplayDensity()
 
@@ -55,6 +62,7 @@ class MainActivity : ReactActivity() {
    * copy it over. This runs in onCreate and onConfigurationChanged because RN
    * re-initializes metrics on orientation/resize changes.
    */
+  @Suppress("DEPRECATION")
   private fun fixExternalDisplayDensity() {
       try {
           val screenMetrics = DisplayMetricsHolder.getScreenDisplayMetrics()

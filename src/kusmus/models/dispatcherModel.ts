@@ -67,19 +67,19 @@ export const GEMMA_3_1B_DISPATCHER: KusmusModel = {
 };
 
 export const QWEN_25_CODER_05B_DISPATCHER: KusmusModel = {
-  id: 'Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  id: 'Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
   author: 'Qwen',
   repo: 'Qwen2.5-Coder-0.5B-Instruct-GGUF',
   name: 'AgentKusmus Dispatcher (Qwen 2.5 Coder 0.5B)',
   type: 'Qwen',
   capabilities: ['instructions', 'multilingual', 'reasoning'],
-  size: 580000000,
+  size: 491400064,
   params: 500000000,
   isDownloaded: false,
-  downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  downloadUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
   hfUrl: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF',
   progress: 0,
-  filename: 'qwen2.5-coder-0.5b-instruct-q8_0.gguf',
+  filename: 'qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
   isLocal: false,
   origin: ModelOrigin.PRESET,
   kusmusMeta: {
@@ -106,9 +106,9 @@ export const QWEN_25_CODER_05B_DISPATCHER: KusmusModel = {
   stopWords: ['<|im_end|>'],
   supportsThinking: false,
   hfModelFile: {
-    rfilename: 'qwen2.5-coder-0.5b-instruct-q8_0.gguf',
-    url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q8_0.gguf',
-    size: 580000000,
+    rfilename: 'qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
+    url: 'https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf',
+    size: 491400064,
     canFitInStorage: true,
   },
 };
@@ -130,7 +130,7 @@ export const DISPATCHER_SYSTEM_PROMPT = `You are AgentKusmus Dispatcher, a routi
 Your job is to classify the user's intent and return ONLY a JSON response.
 
 Available personas:
-- "rurho": Graphing, mathematical calculations, and Python programming.
+- "rurho": Python programming, software systems design, backend scripting, and algorithms.
 - "onos": Vision-based tasks, analyzing images, OCR.
 - "ogoro": Graphic design advice, creative layouts, facts.
 - "oke": Health expert, medicine, fitness advice.

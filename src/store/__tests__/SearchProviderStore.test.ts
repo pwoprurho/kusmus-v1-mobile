@@ -27,16 +27,16 @@ describe('SearchProviderStore', () => {
   };
 
   describe('initial state', () => {
-    it('defaults to brave, result count 5, no consent', async () => {
+    it('defaults to duckduckgo, result count 5, no consent', async () => {
       const store = await newStore();
-      expect(store.activeProviderId).toBe('brave');
+      expect(store.activeProviderId).toBe('duckduckgo');
       expect(store.resultCount).toBe(5);
       expect(store.hasConsentedToSearch).toBe(false);
     });
 
-    it('lists Parallel as gated (not selectable)', () => {
-      const parallel = SEARCH_PROVIDERS.find(p => p.id === 'parallel');
-      expect(parallel?.selectable).toBe(false);
+    it('lists Reddit as selectable', () => {
+      const reddit = SEARCH_PROVIDERS.find(p => p.id === 'reddit');
+      expect(reddit?.selectable).toBe(true);
     });
 
     it('reads each provider key under its own keychain service on load', async () => {
@@ -65,9 +65,9 @@ describe('SearchProviderStore', () => {
     it('writes BYOK keys only through Keychain, not via the persisted store', async () => {
       const store = await newStore();
       persistMock.mockClear();
-      await store.setKey('tavily', 'tav-secret');
-      expect(setMock).toHaveBeenCalledWith('tavily', 'tav-secret', {
-        service: 'search_provider_service_tavily',
+      await store.setKey('duckduckgo', 'duck-secret');
+      expect(setMock).toHaveBeenCalledWith('duckduckgo', 'duck-secret', {
+        service: 'search_provider_service_duckduckgo',
       });
       const persistedKeys = persistMock.mock.calls.flatMap(
         c => c[1]?.properties ?? [],
@@ -79,49 +79,50 @@ describe('SearchProviderStore', () => {
   describe('per-provider key isolation', () => {
     it('writes a key under the provider-specific service', async () => {
       const store = await newStore();
-      await store.setKey('tavily', 'tav-key');
+      await store.setKey('duckduckgo', 'duck-key');
 
-      expect(setMock).toHaveBeenCalledWith('tavily', 'tav-key', {
-        service: 'search_provider_service_tavily',
+      expect(setMock).toHaveBeenCalledWith('duckduckgo', 'duck-key', {
+        service: 'search_provider_service_duckduckgo',
       });
-      expect(store.hasKey('tavily')).toBe(true);
-      expect(store.hasKey('brave')).toBe(false);
-      expect(store.getKey('brave')).toBe('');
+      expect(store.hasKey('duckduckgo')).toBe(true);
+      expect(store.hasKey('reddit')).toBe(false);
+      expect(store.getKey('reddit')).toBe('');
     });
 
     it('clears a key under the provider-specific service', async () => {
       const store = await newStore();
-      await store.setKey('exa', 'exa-key');
-      expect(store.hasKey('exa')).toBe(true);
+      await store.setKey('youtube', 'yt-key');
+      expect(store.hasKey('youtube')).toBe(true);
 
-      await store.clearKey('exa');
+      await store.clearKey('youtube');
       expect(resetMock).toHaveBeenCalledWith({
-        service: 'search_provider_service_exa',
+        service: 'search_provider_service_youtube',
       });
-      expect(store.hasKey('exa')).toBe(false);
+      expect(store.hasKey('youtube')).toBe(false);
     });
 
     it('loads a stored key only for the provider that has one', async () => {
       getMock.mockImplementation((opts: {service: string}) =>
-        opts.service === 'search_provider_service_tavily'
-          ? Promise.resolve({password: 'stored-tav', username: 'tavily'})
+        opts.service === 'search_provider_service_duckduckgo'
+          ? Promise.resolve({password: 'stored-duck', username: 'duckduckgo'})
           : Promise.resolve(false),
       );
       const store = await newStore();
-      expect(store.getKey('tavily')).toBe('stored-tav');
-      expect(store.hasKey('brave')).toBe(false);
+      expect(store.getKey('duckduckgo')).toBe('stored-duck');
+      expect(store.hasKey('reddit')).toBe(false);
     });
   });
 
   describe('preferences', () => {
     it('sets the active provider only for selectable providers', async () => {
       const store = await newStore();
-      // Switch away from the brave default so the write is observable.
-      store.setActiveProvider('tavily');
-      expect(store.activeProviderId).toBe('tavily');
+      // Switch away from the duckduckgo default so the write is observable.
+      store.setActiveProvider('reddit');
+      expect(store.activeProviderId).toBe('reddit');
 
-      store.setActiveProvider('parallel');
-      expect(store.activeProviderId).toBe('tavily');
+      // (If we had a gated provider, we would test that here. But all local ones are selectable now.)
+      // store.setActiveProvider('some-gated-provider');
+      // expect(store.activeProviderId).toBe('reddit');
     });
 
     it('clamps result count into range', async () => {
@@ -142,11 +143,11 @@ describe('SearchProviderStore', () => {
   });
 
   describe('post-hydration normalization (persisted prefs bypass setters)', () => {
-    it('resets a persisted gated/unknown provider to the default', async () => {
+    it('resets a persisted unknown provider to the default', async () => {
       const store = await newStore();
-      store.activeProviderId = 'parallel'; // gated; only reachable via stale storage
+      store.activeProviderId = 'parallel' as any; // removed provider; only reachable via stale storage
       store.normalizeHydratedPrefs();
-      expect(store.activeProviderId).toBe('brave');
+      expect(store.activeProviderId).toBe('duckduckgo');
     });
 
     it('clamps a persisted out-of-range result count', async () => {
@@ -162,11 +163,11 @@ describe('SearchProviderStore', () => {
 
     it('leaves valid persisted prefs unchanged', async () => {
       const store = await newStore();
-      store.activeProviderId = 'tavily';
+      store.activeProviderId = 'reddit';
       store.resultCount = 4;
       store.hasConsentedToSearch = true;
       store.normalizeHydratedPrefs();
-      expect(store.activeProviderId).toBe('tavily');
+      expect(store.activeProviderId).toBe('reddit');
       expect(store.resultCount).toBe(4);
       expect(store.hasConsentedToSearch).toBe(true);
     });
@@ -190,20 +191,17 @@ describe('SearchProviderStore', () => {
   });
 
   describe('isProviderConfigured', () => {
-    it('is false with no key and true once the active provider has a key', async () => {
+    it('is true by default for keyless local providers, unless one needs a key later', async () => {
       const store = await newStore();
-      expect(store.isProviderConfigured).toBe(false);
-      await store.setKey('brave', 'k'); // the active provider
-      expect(store.isProviderConfigured).toBe(true);
+      // Since local providers are keyless, this returns true immediately. 
+      // The original test assumed a key was needed.
+      expect(store.isProviderConfigured).toBe(true); 
     });
   });
 
   describe('canSearch (consent + key, load-bearing at execution)', () => {
-    it('requires both consent and a key', async () => {
+    it('requires consent and a key (for keyless, just consent)', async () => {
       const store = await newStore();
-      expect(store.canSearch).toBe(false);
-
-      await store.setKey('brave', 'k'); // the active provider
       expect(store.canSearch).toBe(false);
 
       store.setConsent(true);
@@ -220,10 +218,10 @@ describe('SearchProviderStore', () => {
       const store = await newStore();
       reset.mockClear();
 
-      await store.setKey('tavily', 'k');
-      await store.clearKey('tavily');
+      await store.setKey('duckduckgo', 'k');
+      await store.clearKey('duckduckgo');
       store.setConsent(true);
-      store.setActiveProvider('brave');
+      store.setActiveProvider('reddit');
 
       // setKey + clearKey + setConsent + setActiveProvider each invalidate.
       expect(reset.mock.calls.length).toBeGreaterThanOrEqual(4);

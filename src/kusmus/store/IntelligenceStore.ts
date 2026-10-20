@@ -29,6 +29,7 @@ export interface NodeHealth {
 class IntelligenceStore {
   // Market Intelligence
   marketTrend: MarketTrend | null = null;
+  marketTicker: string = 'SPY';
   isMarketLoading: boolean = false;
 
   // Sovereign Intelligence
@@ -52,7 +53,7 @@ class IntelligenceStore {
 
     makePersistable(this, {
       name: 'KusmusIntelligenceStore',
-      properties: ['marketTrend', 'serverUrl', 'installedPackages'],
+      properties: ['marketTrend', 'marketTicker', 'serverUrl', 'installedPackages'],
       storage: AsyncStorage,
     });
   }
@@ -63,6 +64,13 @@ class IntelligenceStore {
     runInAction(() => {
       this.serverUrl = url;
     });
+  }
+
+  setMarketTicker(ticker: string) {
+    runInAction(() => {
+      this.marketTicker = ticker;
+    });
+    this.refreshMarketTrend();
   }
 
   /**
@@ -76,11 +84,32 @@ class IntelligenceStore {
     });
 
     try {
-      const response = await axios.get(`${this.serverUrl}/api/market/trend`, {
+      // Fetch user-selected ticker directly from Yahoo Finance API
+      const response = await axios.get(`https://query1.finance.yahoo.com/v8/finance/chart/${this.marketTicker || 'SPY'}`, {
         timeout: 8000,
       });
+      
+      const result = response.data.chart.result[0];
+      const currentPrice = result.meta.regularMarketPrice;
+      const previousClose = result.meta.chartPreviousClose;
+      
+      const changePercent = ((currentPrice - previousClose) / previousClose) * 100;
+      
+      let status: 'BULLISH' | 'BEARISH' | 'NEUTRAL' = 'NEUTRAL';
+      if (changePercent > 0.25) status = 'BULLISH';
+      else if (changePercent < -0.25) status = 'BEARISH';
+      
+      // Calculate a score between -100 and 100 based on percentage change
+      let score = Math.round(changePercent * 50);
+      score = Math.max(-100, Math.min(100, score));
+
       runInAction(() => {
-        this.marketTrend = response.data;
+        this.marketTrend = {
+          score,
+          status,
+          sp500_change: Number(changePercent.toFixed(2)),
+          timestamp: new Date().toISOString(),
+        };
       });
     } catch (error) {
       console.warn('[IntelligenceStore] Market refresh failed:', error);
@@ -102,14 +131,14 @@ class IntelligenceStore {
     });
 
     try {
-      // In a real scenario, this would call the server proxy to ping the node
-      // For now, we simulate the health check logic
+      const start = Date.now();
       const response = await axios.get(`${nodeUrl}/api/tags`, {timeout: 5000});
+      const latency = Date.now() - start;
       runInAction(() => {
         this.nodeHealth = {
           online: response.status === 200,
           models: response.data.models?.map((m: any) => m.name) || [],
-          latency_ms: 120, // Simulated latency
+          latency_ms: latency,
         };
       });
     } catch (error) {

@@ -17,10 +17,11 @@ import { runInAction } from 'mobx';
 import { kusmusStore } from '../../store/KusmusStore';
 import { modelStore } from '../../../store';
 import {
-  DISPATCHER_MODEL,
   GEMMA_3_1B_DISPATCHER,
   QWEN_25_CODER_05B_DISPATCHER,
 } from '../../models/dispatcherModel';
+import { UNIFIED_BRAIN_MODEL_ID } from '../../services/unifiedBrain';
+import { ELITE_7_MODELS } from '../../models/elite7Models';
 import { useTheme } from '../../../hooks';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -131,9 +132,9 @@ const SLIDES = [
     isSecuritySlide: true,
   },
   {
-    title: 'Dispatcher Model',
+    title: 'Sovereign AI Brain',
     description:
-      'Choose a resident routing model based on your device performance and size budget.',
+      'Your on-device brain: Gemma 4 2B handles routing, vision, tools and chat in a single model.',
     icon: '🧠',
     color: ['#00f2fe', '#4facfe'],
     isModelSelectionSlide: true,
@@ -147,46 +148,73 @@ export const OnboardingScreen = observer(() => {
   // Security config state
   const [useBio, setUseBio] = useState(false);
   const [passcode, setPasscode] = useState('');
-  const [selectedModelType, setSelectedModelType] = useState<'gemma' | 'qwen'>('gemma');
-
-  const qwenId = 'Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/qwen2.5-coder-0.5b-instruct-q8_0.gguf';
-  const gemmaId = 'bartowski/google_gemma-3-1b-it-GGUF/google_gemma-3-1b-it-Q4_K_M.gguf';
-  const targetModelId = selectedModelType === 'qwen' ? qwenId : gemmaId;
-  const otherModelId = selectedModelType === 'qwen' ? gemmaId : qwenId;
+  // Unified Brain: Gemma 4 2B is the single on-device model (no separate router)
+  const targetModelId = UNIFIED_BRAIN_MODEL_ID;
+  const legacyDispatcherIds = [
+    QWEN_25_CODER_05B_DISPATCHER.id,
+    GEMMA_3_1B_DISPATCHER.id,
+  ];
 
   const modelInStore = modelStore.models.find(m => m.id === targetModelId);
   const isDownloaded = modelInStore ? modelInStore.isDownloaded : false;
 
   const slide = SLIDES[currentSlide];
 
-  // Auto-start download and cancel other model when model selection slide is active
+  // Auto-start the Unified Brain download when the brain slide is active
   useEffect(() => {
     if (slide && slide.isModelSelectionSlide) {
-      // Ensure target model is registered in store
       let model = modelStore.models.find(m => m.id === targetModelId);
       if (!model) {
-        runInAction(() => {
-          modelStore.models.push(
-            selectedModelType === 'qwen' ? QWEN_25_CODER_05B_DISPATCHER : GEMMA_3_1B_DISPATCHER
-          );
-        });
+        const flagshipModel = ELITE_7_MODELS.find(m => m.id === targetModelId);
+        if (flagshipModel) {
+          runInAction(() => {
+            modelStore.models.push(flagshipModel);
+          });
+        }
         model = modelStore.models.find(m => m.id === targetModelId);
       }
 
-      // Update dispatcher settings
-      kusmusStore.setDispatcherModelType(selectedModelType);
+      // Stop any leftover legacy router downloads — they are no longer needed
+      for (const legacyId of legacyDispatcherIds) {
+        modelStore.cancelDownload(legacyId).catch(() => {});
+      }
 
-      // Cancel other model's download if active
-      modelStore.cancelDownload(otherModelId).catch(() => {});
-
-      // Trigger download if not already downloaded
       if (model && !model.isDownloaded) {
         modelStore.checkSpaceAndDownload(targetModelId).catch(err => {
           console.error('[Onboarding] Auto-download start failed:', err);
         });
       }
     }
-  }, [selectedModelType, slide?.isModelSelectionSlide, targetModelId, otherModelId]);
+  }, [slide?.isModelSelectionSlide, targetModelId]);
+
+  const completeOnboardingFlow = (cancelActiveDownload = false) => {
+    if (cancelActiveDownload) {
+      modelStore.cancelDownload(targetModelId).catch(() => {});
+    }
+
+    // Save settings to store
+    kusmusStore.setUseBiometrics(useBio);
+    if (passcode.length >= 6) {
+      kusmusStore.setAppPasscode(passcode);
+    } else {
+      kusmusStore.setAppPasscode(null);
+    }
+
+    // Gemma 4 is always the active brain (even while downloading / skipped)
+    const {brainHubStore} = require('../../store/BrainHubStore');
+    modelStore.setActiveModel(targetModelId);
+    brainHubStore.setActiveElite('graphics');
+    const targetModel = modelStore.models.find(m => m.id === targetModelId);
+    if (targetModel?.isDownloaded) {
+      brainHubStore.markModelDownloaded(targetModelId);
+      modelStore.initContext(targetModel).catch(err => {
+        console.warn('[Onboarding] Initial Unified Brain load error:', err);
+      });
+    }
+
+    // Complete onboarding immediately
+    kusmusStore.completeOnboarding();
+  };
 
   const handleNext = () => {
     if (currentSlide < SLIDES.length - 1) {
@@ -200,26 +228,27 @@ export const OnboardingScreen = observer(() => {
         return;
       }
       if (!isDownloaded) {
+        const progressPct = Math.round(modelInStore?.progress ?? 0);
         Alert.alert(
-          'Download Required',
-          'Please wait for the selected dispatcher model to finish downloading before activating.'
+          'Download in Progress',
+          `Your model is currently downloading (${progressPct}%). How would you like to proceed?`,
+          [
+            {text: 'Wait Here', style: 'cancel'},
+            {
+              text: 'Continue in Background',
+              onPress: () => completeOnboardingFlow(false),
+            },
+            {
+              text: 'Skip for Now',
+              style: 'destructive',
+              onPress: () => completeOnboardingFlow(true),
+            },
+          ]
         );
         return;
       }
 
-      // Save settings to store
-      kusmusStore.setUseBiometrics(useBio);
-      if (passcode.length >= 6) {
-        kusmusStore.setAppPasscode(passcode);
-      } else {
-        kusmusStore.setAppPasscode(null);
-      }
-      
-      // Save selected dispatcher model type
-      kusmusStore.setDispatcherModelType(selectedModelType);
-
-      // Complete onboarding
-      kusmusStore.completeOnboarding();
+      completeOnboardingFlow(false);
     }
   };
 
@@ -241,34 +270,21 @@ export const OnboardingScreen = observer(() => {
 
           {slide.isModelSelectionSlide ? (
             <View style={styles.modelSelectionContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.modelCard,
-                  selectedModelType === 'qwen' && styles.modelCardSelected,
-                ]}
-                onPress={() => setSelectedModelType('qwen')}
-              >
-                <Text style={styles.modelTitle}>Qwen 2.5 Coder 0.5B</Text>
-                <Text style={styles.modelSubtitle}>Lightweight & Fast (Recommended for older/low-end devices)</Text>
-                <Text style={styles.modelMeta}>Size: ~580 MB | RAM: 0.5 GB+</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.modelCard,
-                  selectedModelType === 'gemma' && styles.modelCardSelected,
-                ]}
-                onPress={() => setSelectedModelType('gemma')}
-              >
-                <Text style={styles.modelTitle}>Gemma 3 1B</Text>
-                <Text style={styles.modelSubtitle}>Standard & Intelligent (Recommended for mid-to-high-end devices)</Text>
-                <Text style={styles.modelMeta}>Size: ~850 MB | RAM: 1.0 GB+</Text>
-              </TouchableOpacity>
+              <View style={[styles.modelCard, styles.modelCardSelected]}>
+                <View style={styles.badgeRow}>
+                  <Text style={styles.modelTitle}>⭐ Gemma 4 2B — Unified Brain</Text>
+                  <View style={styles.recBadge}>
+                    <Text style={styles.recBadgeText}>ALL-IN-ONE</Text>
+                  </View>
+                </View>
+                <Text style={styles.modelSubtitle}>One model for routing, vision, device tools, reasoning and chat. No extra router, no routing delay.</Text>
+                <Text style={styles.modelMeta}>Size: ~1.1 GB | RAM: 1.5 GB+</Text>
+              </View>
 
               {/* Live Download Status & Progress Bar */}
               <View style={styles.progressContainer}>
                 {modelInStore?.isDownloaded ? (
-                  <Text style={styles.progressText}>✓ Dispatcher fully installed and ready!</Text>
+                  <Text style={styles.progressText}>✓ Model fully installed and ready!</Text>
                 ) : (modelInStore?.progress ?? 0) > 0 ? (
                   <View style={{ width: '100%', marginTop: 8 }}>
                     <View style={styles.progressBarBg}>
@@ -280,6 +296,29 @@ export const OnboardingScreen = observer(() => {
                   </View>
                 ) : (
                   <Text style={styles.progressText}>Initializing download connection...</Text>
+                )}
+
+                {/* Non-blocking background download or skip buttons */}
+                {modelInStore && !modelInStore.isDownloaded && (
+                  <View style={{ width: '100%', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      style={styles.continueInBackgroundBtn}
+                      onPress={() => completeOnboardingFlow(false)}
+                    >
+                      <Text style={styles.continueInBackgroundText}>
+                        ⚡ Continue into App (Download in background) ➔
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.skipDownloadBtn}
+                      onPress={() => completeOnboardingFlow(true)}
+                    >
+                      <Text style={styles.skipDownloadText}>
+                        Skip download for now (Set up later on Wi-Fi)
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 )}
               </View>
             </View>
@@ -482,25 +521,46 @@ const styles = StyleSheet.create({
   },
   modelSelectionContainer: {
     width: '100%',
-    marginTop: 10,
-    gap: 12,
+    marginTop: 6,
+    gap: 10,
   },
   modelCard: {
     width: '100%',
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
-    padding: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   modelCardSelected: {
     borderColor: '#00f2fe',
-    backgroundColor: 'rgba(0,242,254,0.1)',
+    backgroundColor: 'rgba(0,242,254,0.12)',
     shadowColor: '#00f2fe',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 3,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  recBadge: {
+    backgroundColor: '#00f2fe',
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  recBadgeText: {
+    color: '#000',
+    fontSize: 9,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
   },
   modelTitle: {
     fontSize: 16,
@@ -541,5 +601,30 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#00f2fe',
     borderRadius: 4,
+  },
+  continueInBackgroundBtn: {
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 242, 254, 0.4)',
+  },
+  continueInBackgroundText: {
+    color: '#00f2fe',
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  skipDownloadBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  skipDownloadText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 12,
+    textDecorationLine: 'underline',
   },
 });

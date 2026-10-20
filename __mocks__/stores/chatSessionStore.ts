@@ -1,3 +1,4 @@
+
 import {sessionFixtures} from '../../jest/fixtures/chatSessions';
 
 // Mock defaultCompletionSettings to avoid circular imports

@@ -41,6 +41,9 @@ export class UIStore {
   }
 
   displayMemUsage = false;
+  setDisplayMemUsage(value: boolean) {
+    this.displayMemUsage = value;
+  }
 
   enableLocationContext = false;
 

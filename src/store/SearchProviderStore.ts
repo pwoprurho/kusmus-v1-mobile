@@ -17,13 +17,12 @@ export interface SearchProviderMeta {
   selectable: boolean;
 }
 
-/** Only DuckDuckGo is enabled — no API key required, fully sovereign. */
+/** All providers are keyless scrapers — zero API fees, fully sovereign. */
 export const SEARCH_PROVIDERS: SearchProviderMeta[] = [
   {id: 'duckduckgo', label: 'DuckDuckGo', selectable: true},
-  {id: 'tavily', label: 'Tavily', selectable: false},
-  {id: 'brave', label: 'Brave', selectable: false},
-  {id: 'exa', label: 'Exa', selectable: false},
-  {id: 'parallel', label: 'Parallel', selectable: false},
+  {id: 'reddit', label: 'Reddit', selectable: true},
+  {id: 'twitter', label: 'Twitter / X', selectable: true},
+  {id: 'youtube', label: 'YouTube', selectable: true},
 ];
 
 const DEFAULT_PROVIDER: SearchProviderId = 'duckduckgo';
@@ -104,7 +103,8 @@ class SearchProviderStore {
   }
 
   get isProviderConfigured(): boolean {
-    if (this.activeProviderId === 'duckduckgo') return true;
+    const keyless: SearchProviderId[] = ['duckduckgo', 'reddit', 'twitter', 'youtube'];
+    if (keyless.includes(this.activeProviderId)) return true;
     return this.hasKey(this.activeProviderId);
   }
 

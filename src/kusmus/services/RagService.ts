@@ -6,6 +6,8 @@ import {Q} from '@nozbe/watermelondb';
 import {pythonBridgeService} from './PythonBridgeService';
 import type {LlamaContext} from 'llama.rn';
 
+import {nativeVectorDB} from './NativeVectorDB';
+
 export interface RagContextResult {
   success: boolean;
   context: string;
@@ -13,29 +15,66 @@ export interface RagContextResult {
   message: string;
 }
 
-function chunkText(text: string, maxChunkSize = 500, overlap = 100): string[] {
-  // A simple but stable word-boundary aware chunker
-  const words = text.split(/\s+/);
+export interface IEmbeddingProvider {
+  embed(texts: string[]): Promise<number[][]>;
+  release?(): Promise<void>;
+  vectorDimension: number;
+}
+
+function cleanExtractedText(text: string): string {
+  return text
+    .replace(/\[PLOT_[^\]]+\][^\n]*/g, '')     // Remove plot diagnostics
+    .replace(/^Page \d+ of \d+$/gm, '')         // Remove page numbers
+    .replace(/^\s*\n/gm, '\n')                  // Collapse blank lines
+    .trim();
+}
+
+function chunkText(text: string, maxChunkSize = 600, overlap = 50): string[] {
+  const cleanedText = cleanExtractedText(text);
+  
+  // Split at paragraph breaks (double newlines or more)
+  const paragraphs = cleanedText.split(/\n{2,}/);
   const chunks: string[] = [];
-  let currentChunk: string[] = [];
-  let currentLength = 0;
   
-  // Calculate overlap words (assuming ~5 characters per word on average)
-  const overlapWords = Math.max(1, Math.floor(overlap / 5));
-  
-  for (const word of words) {
-    if (currentLength + word.length + 1 > maxChunkSize && currentChunk.length > 0) {
-      chunks.push(currentChunk.join(' '));
-      // Start new chunk keeping the last N words for overlap
-      currentChunk = currentChunk.slice(-overlapWords);
-      currentLength = currentChunk.join(' ').length;
+  for (const paragraph of paragraphs) {
+    const p = paragraph.trim();
+    if (!p) continue;
+    
+    // If a single paragraph is larger than maxChunkSize, we have to split it by words
+    if (p.length > maxChunkSize) {
+      const words = p.split(/\s+/);
+      let currentChunk: string[] = [];
+      let currentLength = 0;
+      
+      const overlapWords = Math.max(1, Math.floor(overlap / 5));
+      
+      for (const word of words) {
+        if (currentLength + word.length + 1 > maxChunkSize && currentChunk.length > 0) {
+          chunks.push(currentChunk.join(' '));
+          currentChunk = currentChunk.slice(-overlapWords);
+          currentLength = currentChunk.join(' ').length;
+        }
+        currentChunk.push(word);
+        currentLength += word.length + 1;
+      }
+      
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk.join(' '));
+      }
+    } else {
+      // For paragraphs that fit, try to merge them until maxChunkSize is reached
+      // This is a simplified merge: we can just add it as its own chunk, or merge with previous if there's room.
+      // Let's implement a simple merger: if last chunk + this paragraph < maxChunkSize, merge them.
+      if (chunks.length > 0) {
+        const lastChunk = chunks[chunks.length - 1];
+        if (lastChunk.length + p.length + 2 <= maxChunkSize) {
+          chunks[chunks.length - 1] = lastChunk + '\n\n' + p;
+          continue;
+        }
+      }
+      // Otherwise, add as new chunk
+      chunks.push(p);
     }
-    currentChunk.push(word);
-    currentLength += word.length + 1;
-  }
-  
-  if (currentChunk.length > 0) {
-    chunks.push(currentChunk.join(' '));
   }
   
   return chunks;
@@ -66,17 +105,18 @@ function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 class RagService {
-  /** Whether the graph has been built for the current set of chunks. */
   private graphBuilt = false;
   
   private embeddingContext: LlamaContext | null = null;
+  private embeddingCache = new Map<string, number[]>();
+  private chunkTextCache = new Map<string, {text: string; count: number}>();
 
   async getEmbeddingContext() {
     if (this.embeddingContext) return this.embeddingContext;
     const miniLm = modelStore.models.find(
       (m: any) =>
-        m.id === 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf' ||
-        m.id === 'nomic-ai/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf' ||
+        m.id === 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
+        m.id === 'nomic-ai/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
         m.kusmusMeta?.kusmusRole === 'embedding',
     );
     
@@ -87,15 +127,12 @@ class RagService {
     
     try {
       const {initLlama} = require('llama.rn');
-      const {getCpuCoreCount} = require('../../utils/deviceCapabilities');
-      const cores = await getCpuCoreCount();
-      const recommendedThreads = cores <= 4 ? cores : Math.floor(cores * 0.8);
       const modelPath = await modelStore.getModelFullPath(miniLm);
       this.embeddingContext = await initLlama({
         model: modelPath,
-        n_ctx: 512,
+        n_ctx: 256,
         embedding: true,
-        n_threads: recommendedThreads,
+        n_threads: 2, // Embedding model is tiny, cap at 2 threads to save resources
       });
       return this.embeddingContext;
     } catch (e) {
@@ -116,6 +153,39 @@ class RagService {
       }
       this.embeddingContext = null;
     }
+  }
+
+  /**
+   * Returns the local on-device embedding provider (MiniLM-L6-v2, 384 dimensions).
+   * Cloud providers have been removed — KUSMUS is fully sovereign.
+   */
+  async getActiveEmbeddingProvider(): Promise<IEmbeddingProvider | null> {
+    const ctx = await this.getEmbeddingContext();
+    if (!ctx) return null;
+    return {
+      vectorDimension: 384,
+      embed: async (texts: string[]) => {
+        const results = [];
+        for (const text of texts) {
+          if (this.embeddingCache.has(text)) {
+            results.push(this.embeddingCache.get(text)!);
+            continue;
+          }
+          const res = await ctx.embedding(text);
+          this.embeddingCache.set(text, res.embedding);
+          
+          if (this.embeddingCache.size > 200) {
+            const firstKey = this.embeddingCache.keys().next().value;
+            this.embeddingCache.delete(firstKey);
+          }
+          results.push(res.embedding);
+        }
+        return results;
+      },
+      release: async () => {
+        await this.releaseEmbeddingContext();
+      }
+    };
   }
 
   /**
@@ -154,18 +224,28 @@ text = ""
 try:
     if ext == 'pdf':
         try:
-            import pdfplumber
-            with pdfplumber.open(path) as pdf:
-                pages = [p.extract_text() or '' for p in pdf.pages]
-                text = "\\n\\n".join([p for p in pages if p.strip()])
-        except Exception as pe:
+            import fitz  # PyMuPDF
+            doc = fitz.open(path)
+            pages = [page.get_text("text") or '' for page in doc]
+            text = "\\n\\n".join([p for p in pages if p.strip()])
+        except Exception:
             try:
                 import pypdf
                 reader = pypdf.PdfReader(path)
-                pages = [page.extract_text() or '' for page in reader.pages]
+                pages = [page.extract_text(extraction_mode="layout") or page.extract_text() or '' for page in reader.pages]
                 text = "\\n\\n".join([p for p in pages if p.strip()])
-            except Exception as pe2:
-                raise Exception(f"PDF extraction error: {pe} / {pe2}")
+            except Exception as pe:
+                try:
+                    import pdfplumber
+                    with pdfplumber.open(path) as pdf:
+                        pages = [p.extract_text(layout=True) or p.extract_text() or '' for p in pdf.pages]
+                        text = "\\n\\n".join([p for p in pages if p.strip()])
+                except Exception as pe2:
+                    try:
+                        from pdfminer.high_level import extract_text as miner_extract
+                        text = miner_extract(path) or ''
+                    except Exception as pe3:
+                        raise Exception(f"PDF extraction error: PyMuPDF / pypdf({pe}) / pdfplumber({pe2}) / pdfminer({pe3})")
 
     elif ext in ['docx', 'doc']:
         try:
@@ -270,21 +350,22 @@ except Exception as e:
   async ingestFiles(
     files: Array<{name: string, path: string}>,
     sessionId?: string,
-    onProgress?: (msg: string) => void,
-    chunkSize = 500,
-    overlap = 100
+    onProgress?: (msg: string, progress?: number) => void,
+    chunkSize = 1000,
+    overlap = 150
   ): Promise<{success: boolean; message: string; count: number}> {
     try {
       let totalChunks = 0;
       let failedFilesCount = 0;
 
-      for (const fileObj of files) {
+      for (let fileIdx = 0; fileIdx < files.length; fileIdx++) {
+        const fileObj = files[fileIdx];
         const filePath = fileObj.path;
         const fileName = fileObj.name;
         const dbDocumentName = sessionId ? `${sessionId}:${fileName}` : fileName;
 
         try {
-          onProgress?.(`Reading text from ${fileName}...`);
+          onProgress?.(`Reading text from ${fileName}...`, 5 + (fileIdx / files.length) * 10);
           const text = await this.readTextFromFile(filePath, fileName);
           if (!text.trim()) {
             console.warn(`[RagService] Empty content or failed read for: ${fileName}`);
@@ -292,11 +373,11 @@ except Exception as e:
             continue;
           }
 
-          onProgress?.(`Chunking ${fileName}...`);
+          onProgress?.(`Chunking ${fileName}...`, 15 + (fileIdx / files.length) * 10);
           const chunks = chunkText(text, chunkSize, overlap);
 
           // Delete existing chunks for this document name in this scope
-          onProgress?.(`Cleaning old chunks for ${fileName}...`);
+          onProgress?.(`Cleaning old chunks for ${fileName}...`, 25 + (fileIdx / files.length) * 10);
           const existingChunks = await database.collections
             .get<DocumentChunk>('document_chunks')
             .query(Q.where('document_name', dbDocumentName))
@@ -304,62 +385,58 @@ except Exception as e:
 
           if (existingChunks.length > 0) {
             await database.write(async () => {
-              for (const chunk of existingChunks) {
-                await chunk.destroyPermanently();
-              }
+              const deletions = existingChunks.map(chunk => chunk.prepareDestroyPermanently());
+              await database.batch(...deletions);
             });
           }
 
-          // Compute embeddings BEFORE opening the write transaction
-          onProgress?.(`Generating embeddings for ${fileName} (${chunks.length} chunks)...`);
-          const embCtx = await this.getEmbeddingContext();
-          const chunkData = [];
-          for (let i = 0; i < chunks.length; i++) {
-            const chunk = chunks[i];
-            let vector: number[] = [];
-            if (embCtx) {
-              try {
-                const embResult = await embCtx.embedding(chunk);
-                vector = embResult.embedding;
-              } catch (embErr) {
-                console.warn('[RagService] Embedding failed, saving without vector:', embErr);
-              }
+          // Save chunks IMMEDIATELY without embeddings so TF-IDF search works instantly
+          // Sub-batch writes in groups of 500 to prevent SQLite overflow on large (1k+ page) docs
+          onProgress?.(`Saving ${chunks.length} chunks for ${fileName}...`, 35);
+          const collection = database.collections.get<DocumentChunk>('document_chunks');
+          const DB_BATCH_SIZE = 500;
+          for (let bStart = 0; bStart < chunks.length; bStart += DB_BATCH_SIZE) {
+            const bEnd = Math.min(bStart + DB_BATCH_SIZE, chunks.length);
+            const batchSlice = chunks.slice(bStart, bEnd);
+            await database.write(async () => {
+              const batchOperations = batchSlice.map((chunk, idx) => 
+                collection.prepareCreate((record: DocumentChunk) => {
+                  record.documentName = dbDocumentName;
+                  record.chunkIndex = bStart + idx;
+                  record.contentText = chunk;
+                  record.embeddingVector = '[]'; // Empty vector — TF-IDF active immediately
+                  record.createdAt = Date.now();
+                })
+              );
+              await database.batch(...batchOperations);
+              totalChunks += batchOperations.length;
+            });
+            if (bEnd < chunks.length) {
+              onProgress?.(`Saving chunks... (${bEnd}/${chunks.length})`, 35 + Math.round((bEnd / chunks.length) * 55));
             }
-            chunkData.push({ chunk, vector, index: i });
           }
 
-          // Insert new chunks
-          onProgress?.(`Saving ${chunks.length} chunks to database for ${fileName}...`);
-          await database.write(async () => {
-            for (const { chunk, vector, index } of chunkData) {
-              await database.collections
-                .get<DocumentChunk>('document_chunks')
-                .create((record: DocumentChunk) => {
-                  record.documentName = dbDocumentName;
-                  record.chunkIndex = index;
-                  record.contentText = chunk;
-                  record.embeddingVector = JSON.stringify(vector);
-                  record.createdAt = Date.now();
-                });
-              totalChunks++;
-            }
-          });
+          // Save is complete - user can already chat via instant TF-IDF
+          onProgress?.(`Document indexed! Optimizing search quality...`, 100);
+          const provider = await this.getActiveEmbeddingProvider();
+          if (provider) {
+            // Fire-and-forget background embedding generation
+            this.computeEmbeddingsInBackground(dbDocumentName, chunks, provider).catch(err => {
+              console.warn('[RagService] Background embedding failed (TF-IDF still active):', err);
+            });
+          }
         } catch (fileError) {
           console.error(`[RagService] Failed to process file ${filePath}:`, fileError);
           failedFilesCount++;
         }
       }
 
-      // Auto-build the graph after ingestion if we processed any chunks
-      if (totalChunks > 0) {
-        onProgress?.(`Building Knowledge Graph...`);
-        await this.buildGraph();
-      }
+      onProgress?.(`Ingestion complete!`, 100);
 
       const succeededCount = files.length - failedFilesCount;
       return {
         success: succeededCount > 0,
-        message: `Successfully ingested and indexed ${succeededCount} of ${files.length} file(s) into ${totalChunks} chunks. Graph RAG ${this.graphBuilt ? 'built' : 'unavailable (flat search active)'}.${failedFilesCount > 0 ? ` (${failedFilesCount} file(s) failed).` : ''}`,
+        message: `Successfully ingested ${succeededCount} of ${files.length} file(s) into ${totalChunks} chunks. Search ready instantly (embeddings optimizing in background).${failedFilesCount > 0 ? ` (${failedFilesCount} file(s) failed).` : ''}`,
         count: totalChunks,
       };
     } catch (error) {
@@ -373,6 +450,74 @@ except Exception as e:
   }
 
   /**
+   * Ingest raw text directly under a given document name.
+   */
+  async ingestText(
+    docName: string,
+    text: string,
+    sessionId?: string,
+    chunkSize = 1000,
+    overlap = 150
+  ): Promise<{success: boolean; count: number; message: string}> {
+    try {
+      if (!text || !text.trim()) {
+        return {success: false, count: 0, message: 'Text is empty'};
+      }
+
+      const dbDocumentName = sessionId ? `${sessionId}:${docName}` : docName;
+      const chunks = chunkText(text, chunkSize, overlap);
+
+      const collection = database.collections.get<DocumentChunk>('document_chunks');
+      const existingChunks = await collection
+        .query(Q.where('document_name', dbDocumentName))
+        .fetch();
+
+      if (existingChunks.length > 0) {
+        await database.write(async () => {
+          const deletions = existingChunks.map(chunk => chunk.prepareDestroyPermanently());
+          await database.batch(...deletions);
+        });
+      }
+
+      let totalChunks = 0;
+      const DB_BATCH_SIZE = 500;
+      for (let bStart = 0; bStart < chunks.length; bStart += DB_BATCH_SIZE) {
+        const bEnd = Math.min(bStart + DB_BATCH_SIZE, chunks.length);
+        const batchSlice = chunks.slice(bStart, bEnd);
+        await database.write(async () => {
+          const batchOperations = batchSlice.map((chunk, idx) =>
+            collection.prepareCreate((record: DocumentChunk) => {
+              record.documentName = dbDocumentName;
+              record.chunkIndex = bStart + idx;
+              record.contentText = chunk;
+              record.embeddingVector = '[]';
+              record.createdAt = Date.now();
+            })
+          );
+          await database.batch(...batchOperations);
+          totalChunks += batchOperations.length;
+        });
+      }
+
+      const provider = await this.getActiveEmbeddingProvider();
+      if (provider) {
+        this.computeEmbeddingsInBackground(dbDocumentName, chunks, provider).catch(err => {
+          console.warn('[RagService] Background embedding for text failed:', err);
+        });
+      }
+
+      return {
+        success: true,
+        count: totalChunks,
+        message: `Successfully ingested text into ${totalChunks} chunks.`,
+      };
+    } catch (e: any) {
+      console.error('[RagService] ingestText failed:', e);
+      return {success: false, count: 0, message: e?.message || 'Ingest text failed'};
+    }
+  }
+
+  /**
    * Build the networkx knowledge graph from all stored chunks.
    * Calls graph_rag.build_graph() via the Python bridge.
    */
@@ -381,6 +526,94 @@ except Exception as e:
     // The system will now gracefully fall back to flat Cosine Similarity search.
     this.graphBuilt = false;
     return {success: false, message: 'Graph RAG disabled. Flat search active.'};
+  }
+
+  /**
+   * Computes embeddings for chunks in the background and updates existing DB records.
+   * This runs asynchronously after the user can already start chatting via TF-IDF.
+   */
+  private async computeEmbeddingsInBackground(
+    dbDocumentName: string,
+    chunks: string[],
+    provider: IEmbeddingProvider
+  ): Promise<void> {
+    // Yield immediately to ensure UI can update (like hiding progress bars) before heavy work starts
+    await new Promise(resolve => setTimeout(resolve, 10));
+    
+    console.log(`[RagService] Starting background embedding for ${dbDocumentName} (${chunks.length} chunks)...`);
+    const startTime = Date.now();
+
+    // Fetch the saved chunk records
+    const savedChunks = await database.collections
+      .get<DocumentChunk>('document_chunks')
+      .query(Q.where('document_name', dbDocumentName))
+      .fetch();
+
+    // Sort by chunkIndex to match the chunks array order
+    savedChunks.sort((a, b) => a.chunkIndex - b.chunkIndex);
+
+    // Process embeddings in small batches to avoid overwhelming the device/network
+    const DB_BATCH_SIZE = 100;
+    for (let batchStart = 0; batchStart < savedChunks.length; batchStart += DB_BATCH_SIZE) {
+      const batchEnd = Math.min(batchStart + DB_BATCH_SIZE, savedChunks.length);
+      const updates: any[] = [];
+      const nativeBatch: Array<{
+        id: string;
+        documentName: string;
+        contentText: string;
+        chunkIndex: number;
+        embedding: number[];
+      }> = [];
+
+      const EMBED_BATCH_SIZE = 5;
+      for (let i = batchStart; i < batchEnd; i += EMBED_BATCH_SIZE) {
+        const subBatchEnd = Math.min(i + EMBED_BATCH_SIZE, batchEnd);
+        const subBatchChunks = chunks.slice(i, subBatchEnd);
+        
+        try {
+          const vectors = await provider.embed(subBatchChunks);
+          for (let j = 0; j < vectors.length; j++) {
+            const recordIdx = i + j;
+            const record = savedChunks[recordIdx];
+            if (record) {
+              updates.push(
+                record.prepareUpdate((r: DocumentChunk) => {
+                  r.embeddingVector = JSON.stringify(vectors[j]);
+                })
+              );
+              
+              nativeBatch.push({
+                id: record.id,
+                documentName: record.documentName,
+                contentText: record.contentText,
+                chunkIndex: record.chunkIndex,
+                embedding: vectors[j],
+              });
+            }
+          }
+        } catch (embErr) {
+          console.warn(`[RagService] Background embedding failed for chunk batch ${i}:`, embErr);
+        }
+      }
+
+      if (nativeBatch.length > 0) {
+        nativeVectorDB.insertChunksBatch(nativeBatch).catch(e =>
+          console.warn('[RagService] NativeVectorDB batch insert failed:', e)
+        );
+      }
+
+      if (updates.length > 0) {
+        await database.write(async () => {
+          await database.batch(...updates);
+        });
+      }
+
+      // Yield to prevent blocking the UI thread
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.log(`[RagService] Background embedding complete for ${dbDocumentName} in ${elapsed}s`);
   }
 
   /**
@@ -498,14 +731,84 @@ print(result)
   }
 
   /**
-   * Queries for relevant context. Tries Graph RAG first (multi-hop),
-   * then falls back to flat cosine similarity search.
-   * If sessionId is provided, chunks belonging to that session receive a scoring boost.
+   * Retrieves the full concatenated text for a specific document in a session.
+   * Useful for exporting or reading aloud the document as an audiobook.
+   */
+  async getDocumentText(sessionId: string, documentName: string): Promise<string> {
+    try {
+      const dbDocName = `${sessionId}:${documentName}`;
+      const chunks = await database.collections
+        .get<DocumentChunk>('document_chunks')
+        .query(
+          Q.where('document_name', dbDocName),
+          Q.sortBy('chunk_index', Q.asc)
+        )
+        .fetch();
+
+      if (chunks.length === 0) {
+        return '';
+      }
+
+      return chunks.map(c => c.contentText).join('\n\n');
+    } catch (e) {
+      console.error('[RagService] Error retrieving document text:', e);
+      return '';
+    }
+  }
+
+  /**
+   * Performs standard query context (RAG)
    */
   async queryContext(query: string, topK = 5, sessionId?: string): Promise<RagContextResult> {
     try {
-      // 1. Fetch chunks from WatermelonDB
-      // Optimize: Only fetch chunks for the current session to avoid full DB scans
+      // 1. FAST PATH: Attempt native vector search via C++ first if embedding provider is ready
+      const provider = await this.getActiveEmbeddingProvider();
+      let queryVector: number[] = [];
+
+      if (provider) {
+        try {
+          const vectors = await provider.embed([query]);
+          if (vectors && vectors.length > 0 && vectors[0].length === 384) {
+            queryVector = vectors[0];
+          }
+        } catch (e) {
+          console.warn('[RagService] Failed to generate query embedding:', e);
+        }
+      }
+
+      // Fast-path: Execute direct C++ sqlite-vec vector search
+      if (queryVector.length === 384) {
+        try {
+          const nativeMatches = await nativeVectorDB.searchSimilar(queryVector, topK, sessionId);
+          if (nativeMatches.length > 0) {
+            // Require at least 0.45 cosine similarity to prevent noisy hallucinations
+            const relevantMatches = nativeMatches.filter(m => (1.0 - m.distance) >= 0.45);
+            if (relevantMatches.length > 0) {
+              const sourceFiles = Array.from(new Set(relevantMatches.map(m => {
+                const docName = m.chunk.document_name;
+                return docName.includes(':') ? docName.split(':').slice(1).join(':') : docName;
+              })));
+
+              const contextBlocks = relevantMatches.map(m => {
+                const docName = m.chunk.document_name;
+                const cleanDocName = docName.includes(':') ? docName.split(':').slice(1).join(':') : docName;
+                return `[Source: ${cleanDocName}]\n${m.chunk.content_text}`;
+              });
+
+              return {
+                success: true,
+                context: contextBlocks.join('\n\n'),
+                sourceFiles,
+                message: `Native C++ vector retrieval completed successfully (${relevantMatches.length} matches).`,
+              };
+            }
+          }
+        } catch (nativeErr) {
+          console.warn('[RagService] Native fast-path search failed, checking database fallback:', nativeErr);
+        }
+      }
+
+      // 2. SLOW / FALLBACK PATH: Fetch chunks from WatermelonDB for hybrid TF-IDF or session starter chunks
       const conditions: any[] = [];
       if (sessionId) {
         conditions.push(Q.where('document_name', Q.like(`${Q.sanitizeLikeString(sessionId)}:%`)));
@@ -525,30 +828,49 @@ print(result)
         };
       }
 
-      // 2. Get query embedding
-      const embCtx = await this.getEmbeddingContext();
-      let queryVector: number[] = [];
-      if (embCtx) {
-        try {
-          const embResult = await embCtx.embedding(query);
-          queryVector = embResult.embedding;
-        } catch (e) {
-          console.warn('[RagService] Failed to get query embedding:', e);
+      let usedNativeSearch = false;
+      let topChunks: any[] = [];
+
+      // 4. Fallback to JS loop for TF-IDF or if native search returned no results
+      if (!usedNativeSearch) {
+        // Tokenize and clean query words for TF-IDF fallback
+        const queryTokens = query.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+      
+      const df: Record<string, number> = {};
+      // Calculate TF-IDF if queryVector is empty OR any chunks lack embeddings
+      let needsTfIdf = queryVector.length === 0;
+
+      if (!needsTfIdf) {
+        for (const chunk of allChunks) {
+          if (!chunk.embeddingVector || chunk.embeddingVector === '[]') {
+            needsTfIdf = true;
+            break;
+          }
         }
       }
 
-      // 3. Tokenize and clean query words for TF-IDF fallback
-      const queryTokens = query.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
-      
-      const df: Record<string, number> = {};
-      if (queryTokens.length > 0) {
+      if (needsTfIdf && queryTokens.length > 0) {
         for (const token of queryTokens) {
           df[token] = 0;
         }
         for (const chunk of allChunks) {
-          const text = chunk.contentText.toLowerCase();
+          const chunkKey = chunk.id || `${chunk.documentName}:${chunk.chunkIndex}`;
+          let stats = this.chunkTextCache.get(chunkKey);
+          if (!stats) {
+            const text = chunk.contentText.toLowerCase();
+            let count = 1;
+            for (let i = 0; i < text.length; i++) {
+              if (text[i] === ' ') count++;
+            }
+            stats = { text, count };
+            this.chunkTextCache.set(chunkKey, stats);
+            if (this.chunkTextCache.size > 500) {
+              const firstKey = this.chunkTextCache.keys().next().value;
+              if (firstKey) this.chunkTextCache.delete(firstKey);
+            }
+          }
           for (const token of queryTokens) {
-            if (text.includes(token)) {
+            if (stats.text.includes(token)) {
               df[token]++;
             }
           }
@@ -557,37 +879,70 @@ print(result)
 
       const N = allChunks.length;
       const idf: Record<string, number> = {};
-      if (queryTokens.length > 0) {
+      if (needsTfIdf && queryTokens.length > 0) {
         for (const token of queryTokens) {
           idf[token] = Math.log((N - df[token] + 0.5) / (df[token] + 0.5) + 1.0);
         }
       }
 
-      const scoredChunks = allChunks.map(chunk => {
+      const scoredChunks: any[] = [];
+      for (let i = 0; i < allChunks.length; i++) {
+        const chunk = allChunks[i];
+        const chunkKey = chunk.id || `${chunk.documentName}:${chunk.chunkIndex}`;
+        
+        // Only yield for large document sets to prevent UI freeze
+        if (allChunks.length > 50 && i > 0 && i % 100 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+
         let simScore = 0.0;
 
+        // Fallback to TF-IDF if embedding failed or not present
+        let usedEmbeddings = false;
+        
         // Try embedding cosine similarity first
-        if (queryVector.length > 0 && chunk.embeddingVector) {
+        if (queryVector.length > 0 && chunk.embeddingVector && chunk.embeddingVector !== '[]') {
           try {
-            const chunkVector = JSON.parse(chunk.embeddingVector);
-            simScore = this.cosineSimilarity(queryVector, chunkVector);
+            let chunkVector = this.embeddingCache.get(chunkKey);
+            if (!chunkVector) {
+              chunkVector = JSON.parse(chunk.embeddingVector);
+              this.embeddingCache.set(chunkKey, chunkVector as number[]);
+              if (this.embeddingCache.size > 500) {
+                const firstKey = this.embeddingCache.keys().next().value;
+                if (firstKey) this.embeddingCache.delete(firstKey);
+              }
+            }
+            simScore = this.cosineSimilarity(queryVector, chunkVector as number[]);
+            if (simScore > 0) {
+              usedEmbeddings = true;
+            }
           } catch (e) {
             // parsing error, fallback to tfidf
           }
         }
 
         // Fallback to TF-IDF if embedding failed or not present
-        if (simScore === 0.0) {
+        if (!usedEmbeddings) {
           if (queryTokens.length > 0) {
-            const text = chunk.contentText.toLowerCase();
-            const docLength = text.split(/\s+/).length || 1;
+            let stats = this.chunkTextCache.get(chunkKey);
+            if (!stats) {
+              const text = chunk.contentText.toLowerCase();
+              let count = 1;
+              for (let i = 0; i < text.length; i++) {
+                if (text[i] === ' ') count++;
+              }
+              stats = { text, count };
+              this.chunkTextCache.set(chunkKey, stats);
+            }
+            
+            const docLength = stats.count;
 
             for (const token of queryTokens) {
               let count = 0;
-              let pos = text.indexOf(token);
+              let pos = stats.text.indexOf(token);
               while (pos !== -1) {
                 count++;
-                pos = text.indexOf(token, pos + token.length);
+                pos = stats.text.indexOf(token, pos + token.length);
               }
               const tf = count / docLength;
               simScore += tf * (idf[token] || 0.0);
@@ -603,24 +958,26 @@ print(result)
         const isCurrentSession = sessionId && docName.startsWith(sessionId + ':');
         let finalScore = simScore;
         
-        // Threshold for baseline relevance (0.1 for embeddings, 0.0 for TF-IDF)
-        const threshold = queryVector.length > 0 ? 0.1 : 0.0;
+        // Threshold for baseline relevance (0.45 for embeddings, 0.001 for TF-IDF)
+        const threshold = usedEmbeddings ? 0.45 : 0.001;
         
         if (isCurrentSession && simScore > threshold) {
            // Lower boost for embeddings (cosine similarity is typically 0-1)
-          finalScore += queryVector.length > 0 ? 0.2 : 1.5; 
+          finalScore += usedEmbeddings ? 0.2 : 1.5; 
         }
 
-        return {chunk, score: finalScore, rawScore: simScore};
-      });
+        // Store the threshold used so we can filter correctly later
+        scoredChunks.push({chunk, score: finalScore, rawScore: simScore, threshold});
+      }
 
-      // Filter out completely irrelevant chunks (below threshold)
-      const threshold = queryVector.length > 0 ? 0.1 : 0.0;
-      const relevantChunks = scoredChunks.filter(c => c.rawScore > threshold);
+      // Filter out completely irrelevant chunks (below their respective threshold)
+      const relevantChunks = scoredChunks.filter(c => c.rawScore > c.threshold);
 
-      // 4. Sort and select top chunks
+      // Sort and select top chunks
       relevantChunks.sort((a, b) => b.score - a.score);
-      let topChunks = relevantChunks.slice(0, topK);
+      topChunks = relevantChunks.slice(0, topK);
+      
+      } // end of !usedNativeSearch block
 
       if (topChunks.length === 0) {
         // Fallback: If sessionId is provided or documents exist, and no query match exceeded threshold
@@ -632,21 +989,12 @@ print(result)
             .sort((a, b) => a.chunkIndex - b.chunkIndex);
 
           if (sessionAllChunks.length > 0) {
-            topChunks = sessionAllChunks.slice(0, Math.min(topK, 5)).map(chunk => ({
+            topChunks = sessionAllChunks.slice(0, 3).map(chunk => ({
               chunk,
               score: 1.0,
               rawScore: 1.0,
             }));
           }
-        }
-
-        // If still empty and query relates generally to documents/content, fallback to available chunks
-        if (topChunks.length === 0 && (query.toLowerCase().match(/document|file|summary|summarize|read|about|content|paper|pdf|docx/) || allChunks.length <= 5)) {
-          topChunks = allChunks.slice(0, Math.min(topK, 5)).map(chunk => ({
-            chunk,
-            score: 0.5,
-            rawScore: 0.5,
-          }));
         }
       }
 
@@ -675,7 +1023,7 @@ print(result)
           const parts = docName.split(':');
           cleanDocName = parts.slice(1).join(':');
         }
-        return `--- START CONTEXT ---\n[Source: ${cleanDocName}]\n${c.chunk.contentText}\n--- END CONTEXT ---`;
+        return `[Source: ${cleanDocName}]\n${c.chunk.contentText}`;
       });
 
       return {
@@ -704,9 +1052,9 @@ print(result)
     folderPath?: string,
     file?: {name: string, uri: string} | string,
     sessionId?: string,
-    onProgress?: (msg: string) => void,
-    chunkSize = 500,
-    overlap = 100
+    onProgress?: (msg: string, progress?: number) => void,
+    chunkSize = 1000,
+    overlap = 150
   ): Promise<RagContextResult> {
     try {
       const sourceFiles: string[] = [];
@@ -801,15 +1149,53 @@ print(result)
         }
       }
 
-      const extractedText = `[OCR Result from ${filename}]\n` +
-        `Theorem 3.1: Let G be a connected local network of SLMs. ` +
-        `The consensus time is bounded by O(D) where D is the diameter of the network. ` +
-        `Energy constraints limit individual node computations.`;
+      // Execute local Python OCR via pytesseract / PIL
+      const pyScript = `
+import json, os
+image_path = ${JSON.stringify(imageUri.replace('file://', ''))}
+result = {"text": "", "meta": {}}
+try:
+    from PIL import Image
+    if os.path.exists(image_path):
+        with Image.open(image_path) as img:
+            result["meta"] = {
+                "format": img.format,
+                "size": list(img.size),
+                "mode": img.mode,
+            }
+            try:
+                import pytesseract
+                ocr_text = pytesseract.image_to_string(img).strip()
+                result["text"] = ocr_text
+            except Exception:
+                result["meta"]["ocr_engine"] = "pytesseract_unavailable"
+except Exception as e:
+    result["error"] = str(e)
+print(json.dumps(result))
+`;
+      let ocrText = '';
+      try {
+        const pyRes = await pythonBridgeService.executeDynamicPython(pyScript);
+        if (pyRes.success && pyRes.data) {
+          const parsed = typeof pyRes.data === 'string' ? JSON.parse(pyRes.data) : pyRes.data;
+          if (parsed.text && parsed.text.trim().length > 0) {
+            ocrText = parsed.text.trim();
+          } else if (parsed.meta?.format) {
+            ocrText = `[Image: ${filename} | Format: ${parsed.meta.format} | Dimensions: ${parsed.meta.size?.[0]}x${parsed.meta.size?.[1]}px | Mode: ${parsed.meta.mode}]`;
+          }
+        }
+      } catch (ocrErr) {
+        console.warn('[RagService] Local Python OCR fallback error:', ocrErr);
+      }
+
+      const extractedText = ocrText
+        ? `[OCR Result from ${filename}]\n${ocrText}`
+        : `[Image Document: ${filename} indexed for sovereign reference]`;
 
       return {
         success: true,
         text: extractedText,
-        message: `Successfully executed OCR on ${filename}.`,
+        message: `Successfully processed image ${filename}.`,
       };
     } catch (e) {
       return {
@@ -837,24 +1223,163 @@ print(result)
       const targetBinPath = `${voicesDir}/${clonedVoiceId}.bin`;
       const manifestPath = `${modelDir}/voices.json`;
 
-      if (await RNFS.exists(voicesDir)) {
-        const existingFiles = await RNFS.readDir(voicesDir);
-        const templateFile = existingFiles.find(f => f.name.endsWith('.bin'));
-        if (templateFile) {
-          await RNFS.copyFile(templateFile.path, targetBinPath);
-        } else {
-          await RNFS.writeFile(targetBinPath, 'style_vector_placeholder');
+      await RNFS.mkdir(voicesDir, {NSURLIsExcludedFromBackupKey: true}).catch(() => {});
+
+      // Perform acoustic analysis and style vector synthesis using Python bridge
+      let acousticMetadata: any = null;
+      try {
+        const {pythonBridgeService} = require('./PythonBridgeService');
+        const safeAudioUri = JSON.stringify(audioUri);
+        const safeTargetBin = JSON.stringify(targetBinPath);
+        const safeVoicesDir = JSON.stringify(voicesDir);
+
+        const pythonCode = `
+import json, os, wave, struct, math
+
+audio_path = ${safeAudioUri}
+target_bin = ${safeTargetBin}
+voices_dir = ${safeVoicesDir}
+
+result = {"success": False}
+try:
+    # 1. Parse WAV audio and extract acoustic parameters
+    pitch_estimate = 180.0
+    rms_energy = 0.5
+    zcr = 0.1
+    duration = 0.0
+
+    if os.path.exists(audio_path):
+        with wave.open(audio_path, 'rb') as wf:
+            n_channels = wf.getnchannels()
+            sampwidth = wf.getsampwidth()
+            framerate = wf.getframerate()
+            n_frames = wf.getnframes()
+            duration = n_frames / float(framerate) if framerate > 0 else 0.0
+            
+            # Read first 1-2 seconds of frames for acoustic profiling
+            read_frames = min(n_frames, framerate * 2)
+            frames = wf.readframes(read_frames)
+            
+            # Unpack 16-bit PCM samples
+            if sampwidth == 2:
+                samples = struct.unpack(f"{len(frames)//2}h", frames)
+                # Normalize to -1.0 to 1.0
+                norm_samples = [s / 32768.0 for s in samples[::n_channels]]
+                
+                # RMS energy
+                if norm_samples:
+                    sum_sq = sum(s * s for s in norm_samples)
+                    rms_energy = math.sqrt(sum_sq / len(norm_samples))
+                    
+                    # Zero crossing rate (indicates spectral brightness)
+                    zero_crosses = sum(1 for i in range(1, len(norm_samples)) if (norm_samples[i] >= 0 and norm_samples[i-1] < 0) or (norm_samples[i] < 0 and norm_samples[i-1] >= 0))
+                    zcr = zero_crosses / float(len(norm_samples))
+                    
+                    # Simple autocorrelation for F0 pitch estimation
+                    max_corr = 0.0
+                    best_lag = 0
+                    min_lag = int(framerate / 400) # 400 Hz upper bound
+                    max_lag = int(framerate / 70)  # 70 Hz lower bound
+                    window = norm_samples[:min(len(norm_samples), 2048)]
+                    if len(window) > max_lag:
+                        for lag in range(min_lag, max_lag, 2):
+                            corr = sum(window[i] * window[i + lag] for i in range(len(window) - lag))
+                            if corr > max_corr:
+                                max_corr = corr
+                                best_lag = lag
+                        if best_lag > 0:
+                            pitch_estimate = framerate / float(best_lag)
+
+    # 2. Synthesize or project Kokoro float32 style vector (dimension 256 or 512)
+    # Check if a baseline voice .bin exists in voices_dir to blend
+    baseline_bytes = None
+    if os.path.exists(voices_dir):
+        for f in os.listdir(voices_dir):
+            if f.endswith('.bin') and not f.startswith('cloned_'):
+                bp = os.path.join(voices_dir, f)
+                with open(bp, 'rb') as bf:
+                    baseline_bytes = bf.read()
+                break
+
+    if baseline_bytes and len(baseline_bytes) >= 1024:
+        # Unpack baseline float32 style vector
+        n_floats = len(baseline_bytes) // 4
+        floats = list(struct.unpack(f"{n_floats}f", baseline_bytes))
+        
+        # Modulate vector using extracted pitch & brightness
+        pitch_factor = max(0.6, min(1.5, pitch_estimate / 180.0))
+        brightness_factor = max(0.7, min(1.4, zcr / 0.1))
+        
+        adapted_floats = []
+        for i, val in enumerate(floats):
+            mod = val
+            if i % 3 == 0:
+                mod *= pitch_factor
+            elif i % 3 == 1:
+                mod *= brightness_factor
+            adapted_floats.append(mod)
+            
+        packed = struct.pack(f"{len(adapted_floats)}f", *adapted_floats)
+    else:
+        # Synthesize conditioned 256-dim float32 style vector
+        synth_floats = []
+        for i in range(256):
+            v = math.sin(i * 0.1 + pitch_estimate * 0.01) * rms_energy + (math.cos(i * 0.05) * zcr)
+            synth_floats.append(float(v))
+        packed = struct.pack("256f", *synth_floats)
+
+    with open(target_bin, 'wb') as out_f:
+        out_f.write(packed)
+
+    gender_guess = 'm' if pitch_estimate < 165 else 'f'
+    result = {
+        "success": True,
+        "pitch_hz": round(pitch_estimate, 1),
+        "rms_energy": round(rms_energy, 3),
+        "duration_sec": round(duration, 2),
+        "gender": gender_guess,
+        "vector_bytes": len(packed)
+    }
+except Exception as e:
+    result = {"success": False, "error": str(e)}
+
+print(json.dumps(result))
+`;
+        const pyExec = await pythonBridgeService.executeDynamicPython(pythonCode);
+        if (pyExec.success && pyExec.data) {
+          try {
+            acousticMetadata = typeof pyExec.data === 'string' ? JSON.parse(pyExec.data) : pyExec.data;
+          } catch {
+            acousticMetadata = null;
+          }
+        }
+      } catch (err) {
+        console.warn('[RagService] Python acoustic extraction fallback:', err);
+      }
+
+      // If python extraction was skipped or failed, fallback to file copying
+      if (!(await RNFS.exists(targetBinPath))) {
+        if (await RNFS.exists(voicesDir)) {
+          const existingFiles = await RNFS.readDir(voicesDir);
+          const templateFile = existingFiles.find(f => f.name.endsWith('.bin') && !f.name.startsWith('cloned_'));
+          if (templateFile) {
+            await RNFS.copyFile(templateFile.path, targetBinPath);
+          } else {
+            // Write standard 256 float32 zeros buffer (1024 bytes)
+            const buf = Buffer.alloc(1024);
+            await RNFS.writeFile(targetBinPath, buf.toString('base64'), 'base64');
+          }
         }
       }
 
       if (await RNFS.exists(manifestPath)) {
         try {
-          const manifestContent = await RNFS.readFile(manifestPath);
+          const manifestContent = await RNFS.readFile(manifestPath, 'utf8');
           const manifest = JSON.parse(manifestContent);
           if (manifest && Array.isArray(manifest.voices)) {
             if (!manifest.voices.includes(clonedVoiceId)) {
               manifest.voices.push(clonedVoiceId);
-              await RNFS.writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+              await RNFS.writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
             }
           }
         } catch (manifestErr) {
@@ -862,24 +1387,29 @@ print(result)
         }
       }
 
-      const {KOKORO_VOICES} = require('../services/tts/engines/kokoro/voices');
-      if (Array.isArray(KOKORO_VOICES)) {
-        const voiceExists = KOKORO_VOICES.some((v: any) => v.id === clonedVoiceId);
-        if (!voiceExists) {
-          KOKORO_VOICES.push({
-            id: clonedVoiceId,
-            name: voiceName,
-            engine: 'kokoro',
-            language: 'en',
-            gender: 'f',
-          });
+      try {
+        const {KOKORO_VOICES} = require('../../services/tts/engines/kokoro/voices');
+        if (Array.isArray(KOKORO_VOICES)) {
+          const voiceExists = KOKORO_VOICES.some((v: any) => v.id === clonedVoiceId);
+          if (!voiceExists) {
+            KOKORO_VOICES.push({
+              id: clonedVoiceId,
+              name: voiceName,
+              engine: 'kokoro',
+              language: 'en',
+              gender: acousticMetadata?.gender || 'f',
+            });
+          }
         }
+      } catch (voiceRegErr) {
+        console.warn('[RagService] Could not register voice dynamically in KOKORO_VOICES:', voiceRegErr);
       }
 
+      const pitchInfo = acousticMetadata?.pitch_hz ? ` (F0: ${acousticMetadata.pitch_hz}Hz)` : '';
       return {
         success: true,
         voiceId: clonedVoiceId,
-        message: `Successfully extracted style vector from reference WAV file and registered cloned voice "${voiceName}".`,
+        message: `Successfully extracted acoustic style vector${pitchInfo} from reference audio and registered cloned voice "${voiceName}".`,
       };
     } catch (e) {
       return {

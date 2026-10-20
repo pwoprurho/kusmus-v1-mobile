@@ -1,15 +1,13 @@
 import {nativeIntentService} from '../NativeIntentService';
 import {Linking, Platform} from 'react-native';
 
-jest.mock('react-native/Libraries/Linking/Linking', () => ({
-  canOpenURL: jest.fn(),
-  openURL: jest.fn(),
-  openSettings: jest.fn(),
-}));
-
 // Override Platform for these tests
 Platform.OS = 'android';
 Platform.select = (obj: any) => obj.android || '';
+
+Linking.canOpenURL = jest.fn();
+Linking.openURL = jest.fn();
+Linking.openSettings = jest.fn();
 
 describe('NativeIntentService', () => {
   beforeEach(() => {
@@ -158,6 +156,29 @@ describe('NativeIntentService', () => {
     });
   });
 
+  describe('alarm', () => {
+    it('should query getNextAlarm with sub-millisecond response', async () => {
+      const res = await nativeIntentService.getNextAlarm();
+      expect(typeof res).toBe('string');
+      expect(res.length).toBeGreaterThan(0);
+    });
+
+    it('should trigger alarm action get_next_alarm', async () => {
+      const result = await nativeIntentService.triggerAlarm({
+        action: 'get_next_alarm',
+      });
+      expect(typeof result).toBe('boolean');
+    });
+
+    it('should execute alarm intent through schema', async () => {
+      const result = await nativeIntentService.execute({
+        type: 'alarm',
+        payload: {action: 'show_alarms'},
+      });
+      expect(typeof result).toBe('boolean');
+    });
+  });
+
   describe('bluetooth', () => {
     it('should attempt to open Bluetooth settings', async () => {
       (Linking.canOpenURL as jest.Mock).mockResolvedValue(true);
@@ -186,14 +207,13 @@ describe('NativeIntentService', () => {
   });
 
   describe('satellite (simulation stub)', () => {
-    it('should return false since satellite is a V1.0 stub', async () => {
+    it('should stage satellite burst data into outbox', async () => {
       const result = await nativeIntentService.execute({
         type: 'satellite',
         payload: {data: 'test-burst', priority: 2},
       });
 
-      // After cleanup, satellite stub returns false
-      expect(result).toBe(false);
+      expect(result).toBe(true);
     });
   });
 

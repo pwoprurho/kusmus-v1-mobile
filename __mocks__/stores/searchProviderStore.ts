@@ -4,7 +4,7 @@ import {SEARCH_PROVIDERS} from '../../src/store/SearchProviderStore';
 import type {SearchProviderId} from '../../src/services/search/types';
 
 class MockSearchProviderStore {
-  activeProviderId: SearchProviderId = 'brave';
+  activeProviderId: SearchProviderId = 'duckduckgo';
   resultCount = 5;
   hasConsentedToSearch = false;
 

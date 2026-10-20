@@ -87,4 +87,34 @@ export const createStyles = ({theme}: {theme: Theme}) =>
     tabList: {
       flexGrow: 0,
     },
+    emptyContainer: {
+      padding: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.colors.onSurface,
+      marginBottom: 8,
+      textAlign: 'center',
+    },
+    emptySubtitle: {
+      fontSize: 14,
+      color: theme.colors.onSurfaceVariant,
+      textAlign: 'center',
+      lineHeight: 20,
+      marginBottom: 20,
+    },
+    refreshButton: {
+      paddingVertical: 10,
+      paddingHorizontal: 20,
+      backgroundColor: theme.colors.primary,
+      borderRadius: 8,
+    },
+    refreshButtonText: {
+      color: theme.colors.onPrimary,
+      fontWeight: '600',
+      fontSize: 14,
+    },
   });

@@ -91,6 +91,7 @@ class SkillInterceptor {
       let plotImagePath: string | undefined = undefined;
       let plotBase64: string | undefined = undefined;
       let diagnosticLogs: string[] = [];
+      let fileAttachmentPaths: string[] = [];
 
       let cleanedData = result.data;
       if (typeof result.data === 'string') {
@@ -110,6 +111,13 @@ class SkillInterceptor {
           textData = textData.replace(/\[PLOT_IMAGE_PATH\][^\n]+\n?/, '').trim();
         }
 
+        // Extract file attachments
+        const fileMatches = textData.match(/\[FILE_ATTACHMENT_PATH\]([^\n]+)/g);
+        if (fileMatches) {
+          fileAttachmentPaths = fileMatches.map(m => m.replace('[FILE_ATTACHMENT_PATH]', '').trim());
+          textData = textData.replace(/\[FILE_ATTACHMENT_PATH\][^\n]+\n?/g, '').trim();
+        }
+
         // Extract diagnostic logs
         const diagMatches = textData.match(/\[PLOT_DIAGNOSTIC\]([^\n]+)/g);
         if (diagMatches) {
@@ -121,6 +129,7 @@ class SkillInterceptor {
         result.plotImagePath = plotImagePath || plotBase64;
         result.plotFilePath = plotImagePath;
         result.plotBase64 = plotBase64;
+        result.fileAttachmentPaths = fileAttachmentPaths;
         (result as any).diagnosticLogs = diagnosticLogs;
 
         // Filter out warning noise lines from python output to prevent context bloat

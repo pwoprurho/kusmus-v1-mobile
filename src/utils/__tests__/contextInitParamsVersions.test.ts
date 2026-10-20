@@ -289,8 +289,8 @@ describe('contextInitParamsVersions', () => {
       expect(defaultSettings.n_ubatch).toBe(512);
       expect(defaultSettings.n_threads).toBe(6);
       expect(defaultSettings.flash_attn_type).toBe('auto');
-      expect(defaultSettings.cache_type_k).toBe('q8_0');
-      expect(defaultSettings.cache_type_v).toBe('q8_0');
+      expect(defaultSettings.cache_type_k).toBe('q4_0');
+      expect(defaultSettings.cache_type_v).toBe('q4_0');
       expect(defaultSettings.n_gpu_layers).toBe(99);
       expect(defaultSettings.use_mlock).toBe(false);
       expect(defaultSettings.use_mmap).toBe('true'); // Default for non-Android platforms

@@ -50,8 +50,29 @@ jest.mock('../../skills/registry', () => ({
     if (id === 'voice_cloning_profile') {
       return {id: 'voice_cloning_profile', source: 'kusmus/cloner', schema: {}};
     }
+    if (id === 'website_cloner') {
+      return {id: 'website_cloner', source: 'native/python', schema: {}};
+    }
+    if (id === 'website_extractor') {
+      return {id: 'website_extractor', source: 'native/python', schema: {}};
+    }
     if (id === 'remote_py_skill') {
       return {id: 'remote_py_skill', source: 'skills/remote.py', schema: {}};
+    }
+    if (id === 'kusmus_omni') {
+      return {id: 'kusmus_omni', source: 'native/system', schema: {}};
+    }
+    if (id === 'knowledge_ingestion') {
+      return {id: 'knowledge_ingestion', source: 'kusmus/ingestion', schema: {}};
+    }
+    if (id === 'web_research') {
+      return {id: 'web_research', source: 'kusmus/research', schema: {}};
+    }
+    if (id === 'tool_factory') {
+      return {id: 'tool_factory', source: 'kusmus/factory', schema: {}};
+    }
+    if (id === 'moslab') {
+      return {id: 'moslab', source: 'kusmus/moslab', schema: {}};
     }
     return undefined;
   }),
@@ -222,6 +243,147 @@ describe('SkillRunner', () => {
       });
 
       expect(result.success).toBe(true);
+    });
+
+    it('should execute website_cloner via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          domain: 'example.com',
+          mirror_directory: '/storage/emulated/0/Android/data/org.kusmus/files/media/mirrors/example.com',
+          index_path: '/storage/emulated/0/Android/data/org.kusmus/files/media/mirrors/example.com/index.html',
+          pages_cloned: 2,
+          assets_downloaded: 10,
+          summary: 'Successfully mirrored example.com',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('website_cloner', {
+        url: 'https://example.com',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
+    });
+
+    it('should execute website_extractor via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          title: 'Example Domain',
+          markdown: '# Example Domain\n\nExtracted content...',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('website_extractor', {
+        url: 'https://example.com',
+        query: 'mission',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
+    });
+
+    it('should execute kusmus_omni for python and native intents', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: 'omni python output',
+      });
+      (nativeIntentService.execute as jest.Mock).mockResolvedValue(true);
+
+      const pyRes = await skillRunner.runSkill('kusmus_omni', {
+        protocol: 'python',
+        command: 'print(42)',
+      });
+      expect(pyRes.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalledWith('print(42)');
+
+      const btRes = await skillRunner.runSkill('kusmus_omni', {
+        protocol: 'bluetooth',
+        command: 'scan',
+      });
+      expect(btRes.success).toBe(true);
+      expect(nativeIntentService.execute).toHaveBeenCalled();
+    });
+
+    it('should execute knowledge_ingestion via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          files_scanned: 5,
+          total_chunks: 12,
+          dependencies_detected: ['requests'],
+          summary: 'Scanned 5 documentation files (12 chunks).',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('knowledge_ingestion', {
+        folder_path: '/docs',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
+    });
+
+    it('should execute web_research via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          topic: 'Quantum Computing',
+          sources_count: 2,
+          vault_path: '/vault/research_quantum.md',
+          summary: 'Completed research sprint for Quantum Computing',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('web_research', {
+        topic: 'Quantum Computing',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
+    });
+
+    it('should execute tool_factory via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          tool_name: 'Calculator Tool',
+          file_path: '/custom_tools/calc.py',
+          summary: 'Created tool calc.py',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('tool_factory', {
+        tool_name: 'Calculator Tool',
+        requirements: 'Add two numbers',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
+    });
+
+    it('should execute moslab via PythonBridgeService', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
+        success: true,
+        data: JSON.stringify({
+          success: true,
+          topic: 'Gravity',
+          markdown: '# MosLab Experiment: Gravity',
+        }),
+      });
+
+      const result = await skillRunner.runSkill('moslab', {
+        topic: 'Gravity',
+      });
+
+      expect(result.success).toBe(true);
+      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
     });
 
     it('should immediately fail and block Python-source skills from executing', async () => {

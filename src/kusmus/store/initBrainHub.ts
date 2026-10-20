@@ -20,6 +20,20 @@ async function checkExternalDownloadFolder(
     
     // If the file is already in our app's directory, we are good
     if (await RNFS.exists(targetPath)) {
+      let storeModel = modelStore.models.find(m => m.id === model.id);
+      if (!storeModel) {
+        runInAction(() => {
+          modelStore.models.push(model);
+        });
+        storeModel = modelStore.models.find(m => m.id === model.id);
+      }
+      if (storeModel) {
+        runInAction(() => {
+          storeModel.isDownloaded = true;
+          storeModel.progress = 1;
+          storeModel.fullPath = targetPath;
+        });
+      }
       return;
     }
 
@@ -28,10 +42,13 @@ async function checkExternalDownloadFolder(
       const possiblePaths = [
         `/storage/emulated/0/Download/${assetName}`,
         `${RNFS.ExternalStorageDirectoryPath}/Download/${assetName}`,
-        `/sdcard/Download/${assetName}`
+        `${RNFS.DownloadDirectoryPath}/${assetName}`,
+        `${RNFS.DownloadDirectoryPath}/KusmusModels/${assetName}`,
+        `/sdcard/Download/${assetName}`,
       ];
 
       for (const externalPath of possiblePaths) {
+        if (!externalPath) continue;
         if (await RNFS.exists(externalPath)) {
           console.log(`[BrainHub] Found pre-pushed model at ${externalPath}. Importing...`);
           await RNFS.mkdir(targetDir);
@@ -49,6 +66,7 @@ async function checkExternalDownloadFolder(
             runInAction(() => {
               storeModel.isDownloaded = true;
               storeModel.progress = 1;
+              storeModel.fullPath = targetPath;
             });
           }
           break;
@@ -99,6 +117,7 @@ async function copyAssetIfAvailable(
         if (modelInStore) {
           runInAction(() => {
             modelInStore.isDownloaded = true;
+            modelInStore.fullPath = targetPath;
           });
         }
       }
@@ -140,9 +159,9 @@ export async function initializeBrainHubWithPocketPal() {
   );
 
   await copyAssetIfAvailable(
-    'all-MiniLM-L6-v2.F16.gguf',
+    'all-MiniLM-L6-v2.Q8_0.gguf',
     'leliuga/all-MiniLM-L6-v2-GGUF',
-    'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.F16.gguf',
+    'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf',
   );
 
   runInAction(() => {
@@ -176,18 +195,73 @@ export async function initializeBrainHubWithPocketPal() {
     );
   }
 
+  // Scan for all Elite 7 models in external download directory
+  for (const elite of ELITE_7_MODELS) {
+    if (elite.filename) {
+      await checkExternalDownloadFolder(elite.filename, elite);
+    }
+  }
+
+  // Check common alternative quantization filenames
   const gemmaModel = ELITE_7_MODELS.find(m => m.id.includes('gemma-2-2b'));
   if (gemmaModel) {
+    await checkExternalDownloadFolder('gemma-2-2b-it-Q3_K_M.gguf', gemmaModel);
+  }
+
+  const qwenCoderModel = ELITE_7_MODELS.find(m => m.id.includes('Qwen2.5-Coder'));
+  if (qwenCoderModel) {
     await checkExternalDownloadFolder(
-      'gemma-2-2b-it-Q3_K_M.gguf',
-      gemmaModel,
+      'qwen2.5-coder-1.5b-instruct-q8_0.gguf',
+      qwenCoderModel,
     );
   }
 
-  // Sync isDownloaded flag if files exist on storage path
+  // Check MiniLM embedding model in external download directory
+  const {ALL_MINILM_L6_V2_EMBEDDING} = require('../models/embeddingModel');
+  if (ALL_MINILM_L6_V2_EMBEDDING) {
+    await checkExternalDownloadFolder('all-MiniLM-L6-v2.Q8_0.gguf', ALL_MINILM_L6_V2_EMBEDDING);
+    await checkExternalDownloadFolder('all-MiniLM-L6-v2.F16.gguf', ALL_MINILM_L6_V2_EMBEDDING);
+  }
+
+  // Check Gemma 4 2B mmproj projection file in external download directory
+  const gemma4Model = ELITE_7_MODELS.find(m => m.id.includes('Gemma-4-E2B'));
+  if (gemma4Model && gemma4Model.defaultProjectionModel) {
+    const projFilename = 'mmproj-Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-f16.gguf';
+    try {
+      const projDir = `${RNFS.DocumentDirectoryPath}/models/preset/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive`;
+      const projTarget = `${projDir}/${projFilename}`;
+      if (!(await RNFS.exists(projTarget)) && Platform.OS === 'android') {
+        const possiblePaths = [
+          `/storage/emulated/0/Download/${projFilename}`,
+          `${RNFS.ExternalStorageDirectoryPath}/Download/${projFilename}`,
+          `/sdcard/Download/${projFilename}`,
+        ];
+        for (const p of possiblePaths) {
+          if (p && (await RNFS.exists(p))) {
+            await RNFS.mkdir(projDir);
+            await RNFS.copyFile(p, projTarget);
+            console.log(`[BrainHub] Imported Gemma 4 mmproj projection model from ${p}`);
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[BrainHub] Failed to import Gemma 4 mmproj:', e);
+    }
+  }
+
+  // Sync isDownloaded flag if files exist on storage path or are tracked in brainHubStore
   for (const model of [DISPATCHER_MODEL, ...ELITE_7_MODELS]) {
-    const targetPath = await modelStore.getModelFullPath(model);
-    if (await RNFS.exists(targetPath)) {
+    let fileFound = false;
+    let targetPath = '';
+    try {
+      targetPath = await modelStore.getModelFullPath(model);
+      fileFound = await RNFS.exists(targetPath);
+    } catch {}
+
+    const isTracked = brainHubStore.downloadedModelIds.includes(model.id);
+
+    if (fileFound || isTracked) {
       let storeModel = modelStore.models.find(m => m.id === model.id);
       if (!storeModel) {
         // Force inject if it's missing in store
@@ -200,11 +274,17 @@ export async function initializeBrainHubWithPocketPal() {
         runInAction(() => {
           storeModel.isDownloaded = true;
           storeModel.progress = 1;
+          if (fileFound && targetPath) {
+            storeModel.fullPath = targetPath;
+          }
         });
       }
-      
+
       // Also ensure it is registered in brainHubStore's persistent list
-      if (model.id !== DISPATCHER_MODEL.id && !brainHubStore.downloadedModelIds.includes(model.id)) {
+      if (
+        model.id !== DISPATCHER_MODEL.id &&
+        !brainHubStore.downloadedModelIds.includes(model.id)
+      ) {
         runInAction(() => {
           brainHubStore.downloadedModelIds.push(model.id);
         });
@@ -225,11 +305,23 @@ export async function initializeBrainHubWithPocketPal() {
       }
     }
 
-    // 4. Auto-initialize Dispatcher if downloaded
+    // 4. Unified Brain: auto-activate Gemma 4 2B if available and no active model is set
+    const {isUnifiedBrainMode, getUnifiedBrainModel} = require('../services/unifiedBrain');
+    const gemma4 = getUnifiedBrainModel();
+    if (gemma4?.isDownloaded) {
+      const currentActive = modelStore.models.find(m => m.id === modelStore.activeModelId);
+      if (!currentActive || !currentActive.isDownloaded) {
+        console.log('[BrainHub] Auto-activating Unified Brain: Gemma 4 2B');
+        modelStore.setActiveModel(gemma4.id);
+        brainHubStore.setActiveElite('graphics');
+      }
+    }
+
+    // 5. Legacy dispatcher only when NOT running the Unified Brain (saves ~0.5–0.9 GB RAM)
     const dispatcher = modelStore.models.find(
       m => m.id === DISPATCHER_MODEL.id,
     );
-    if (dispatcher?.isDownloaded) {
+    if (dispatcher?.isDownloaded && !isUnifiedBrainMode()) {
       const {dispatcherService} = require('../services/DispatcherService');
       dispatcherService
         .initialize()
@@ -237,5 +329,11 @@ export async function initializeBrainHubWithPocketPal() {
           console.error('[BrainHub] Dispatcher auto-init failed:', e),
         );
     }
+    
+    // 6. Pre-warm Embedding Model in background (Phase 2 optimization)
+    const {ragService} = require('../services/RagService');
+    ragService.getEmbeddingContext().catch((e: any) => 
+      console.warn('[BrainHub] Embedding pre-warm failed:', e)
+    );
   });
 }

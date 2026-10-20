@@ -247,6 +247,9 @@ export const ChatView = observer(
 
     // Pagination state
     const [isNextPageLoading, setNextPageLoading] = React.useState(false);
+    
+    // RAG state
+    const [ragProgress, setRagProgress] = React.useState<{text: string, percent?: number} | null>(null);
 
     // ============ COMPONENT SIZE TRACKING ============
     const {onLayout, size} = useComponentSize();
@@ -587,64 +590,62 @@ export const ChatView = observer(
         try {
           const {ragService} = require('../../kusmus/services/RagService');
           const sessionId = chatSessionStore.activeSessionId || undefined;
+          const totalStartTime = Date.now();
           const ingestedNames: string[] = [];
           
           for (const file of files) {
-            const msgId = require('uuid').v4();
+            const fileStartTime = Date.now();
             
-            // Create the progress message first
-            const systemMsg = {
-              id: msgId,
-              author: {id: 'system', name: 'AgentKus System'},
-              text: `[AgentKus RAG] Starting ingestion for: ${file.name}...`,
-              type: 'text' as const,
-              createdAt: Date.now(),
-            };
-            await chatSessionStore.addMessageToCurrentSession(systemMsg);
+            // Set the progress message first
+            setRagProgress({text: `Starting ingestion for: ${file.name}...`, percent: 0});
 
-            const onProgress = (status: string) => {
-              if (sessionId) {
-                chatSessionStore.updateMessage(msgId, sessionId, { text: `[AgentKus RAG] ${status}` });
-              }
+            const onProgress = (status: string, percent?: number) => {
+              setRagProgress({text: status, percent});
             };
 
             let res;
             const chunkSize = chatSessionStore.newChatRagChunkSize;
             const overlap = chatSessionStore.newChatRagOverlap;
             
-            if (file.name.startsWith('Folder:')) {
-              // Folder bulk ingestion
-              res = await ragService.ingestAndQueryPdf("general", file.uri, undefined, sessionId, onProgress, chunkSize, overlap);
-            } else {
-              // Single file ingestion — pass the file object (not file.uri string) so name is preserved
-              res = await ragService.ingestAndQueryPdf("general", undefined, file, sessionId, onProgress, chunkSize, overlap);
-            }
-            
-            if (res.success) {
-              // Register as active document in the session store so chips persist
-              chatSessionStore.addActiveDocumentToCurrentSession({name: file.name, uri: file.uri});
-              ingestedNames.push(file.name);
-
-              if (sessionId) {
-                chatSessionStore.updateMessage(msgId, sessionId, {
-                  text: `[AgentKus RAG] Ingested: ${file.name}. Document is now available for all queries in this session.`
-                });
+            try {
+              if (file.name.startsWith('Folder:')) {
+                // Folder bulk ingestion
+                res = await ragService.ingestAndQueryPdf("general", file.uri, undefined, sessionId, onProgress, chunkSize, overlap);
+              } else {
+                // Direct file ingestion without redundant dummy search
+                res = await ragService.ingestFiles([{name: file.name, path: file.uri}], sessionId, onProgress, chunkSize, overlap);
               }
-            } else {
-              if (sessionId) {
-                chatSessionStore.updateMessage(msgId, sessionId, {
-                  text: `[AgentKus RAG Error] Failed to ingest ${file.name}: ${res.message}`
-                });
+              
+              if (res.success) {
+                const fileTimeTaken = ((Date.now() - fileStartTime) / 1000).toFixed(1);
+                console.log(`[ChatView] Ingested ${file.name} in ${fileTimeTaken}s`);
+                // Register as active document in the session store so chips persist
+                chatSessionStore.addActiveDocumentToCurrentSession({name: file.name, uri: file.uri});
+                ingestedNames.push(file.name);
+              } else {
+                if (sessionId) {
+                  const errorMsgId = require('uuid').v4();
+                  await chatSessionStore.addMessageToCurrentSession({
+                    id: errorMsgId,
+                    author: {id: 'system', name: 'AgentKus System'},
+                    type: 'text',
+                    createdAt: Date.now(),
+                    text: `[AgentKus RAG Error] Failed to ingest ${file.name}: ${res.message}`
+                  } as any);
+                }
               }
+            } finally {
+              setRagProgress(null);
             }
           }
 
           // Pre-fill input text with a summary prompt for the ingested documents
           if (ingestedNames.length > 0) {
+            const totalTimeTaken = ((Date.now() - totalStartTime) / 1000).toFixed(1);
             const docList = ingestedNames.length === 1
               ? `"${ingestedNames[0]}"`
               : ingestedNames.map(n => `"${n}"`).join(', ');
-            setInputText(`Please review and summarize the attached document ${docList}.`);
+            setInputText(`[Ingestion completed in ${totalTimeTaken}s] Please review and summarize the attached document ${docList}.`);
           }
         } catch (error: any) {
           console.error('[ChatView] Bulk ingestion failed:', error);
@@ -945,11 +946,12 @@ export const ChatView = observer(
     const renderListHeaderComponent = React.useCallback(
       () => (
         <>
-          {isThinking && <LoadingBubble />}
+          {ragProgress && <LoadingBubble text={ragProgress.text} progress={ragProgress.percent} />}
+          {isThinking && !ragProgress && <LoadingBubble />}
           {chatMessages.length > 0 && <Reanimated.View style={headerStyle} />}
         </>
       ),
-      [isThinking, chatMessages.length, headerStyle],
+      [isThinking, chatMessages.length, headerStyle, ragProgress],
     );
 
     // Render complete chat list with scroll-to-bottom button

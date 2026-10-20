@@ -44,8 +44,8 @@ export const createContextInitParams = (
     n_batch: params.n_batch ?? 1024, // v2.3: 512→1024 for faster prompt pre-fill (TTFT)
     n_ubatch: params.n_ubatch ?? 512,
     n_threads: params.n_threads ?? 6, // v2.3: 4→6 to utilize mobile performance cores
-    cache_type_k: params.cache_type_k ?? 'q8_0', // v2.3: q4_0→q8_0 for better quality
-    cache_type_v: params.cache_type_v ?? 'q8_0', // v2.3: q4_0→q8_0 for better quality
+    cache_type_k: params.cache_type_k ?? 'q4_0', // q4_0 for faster generation & halved KV memory
+    cache_type_v: params.cache_type_v ?? 'q4_0', // q4_0 for faster generation & halved KV memory
     n_gpu_layers: params.n_gpu_layers ?? 99, // Changed default from 0 to 99
     use_mlock: params.use_mlock ?? false,
 
@@ -265,8 +265,8 @@ export function createDefaultContextInitParams(): ContextInitParams {
     n_batch: 1024, // Large batch for fast prompt pre-fill
     n_ubatch: 512,
     n_threads: 6, // Optimized for mobile performance cores
-    cache_type_k: 'q8_0', // High-quality KV cache
-    cache_type_v: 'q8_0', // High-quality KV cache
+    cache_type_k: 'q4_0', // Optimized for mobile CPU speed & low memory footprint
+    cache_type_v: 'q4_0', // Optimized for mobile CPU speed & low memory footprint
     n_gpu_layers: 99, // All layers
     use_mlock: false,
     use_mmap: Platform.OS === 'android' ? 'false' : 'true',

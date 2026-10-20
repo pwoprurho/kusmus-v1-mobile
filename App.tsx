@@ -48,6 +48,7 @@ import {DashboardScreen} from './src/kusmus/screens/DashboardScreen/DashboardScr
 import {BrainHubScreen} from './src/kusmus/screens/BrainHubScreen/BrainHubScreen';
 import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
 import {PythonIdeScreen} from './src/kusmus/screens/PythonIdeScreen/PythonIdeScreen';
+import {NewsScreen} from './src/kusmus/screens/NewsScreen/NewsScreen';
 import {BiometricGateWrapper, OnboardingWrapper} from './src/kusmus/components';
 import {TourGuideProvider} from 'rn-tourguide';
 import LinearGradient from 'react-native-linear-gradient';
@@ -221,6 +222,14 @@ const App = observer(() => {
                       options={{
                         headerStyle: styles.headerWithoutDivider,
                         title: 'Python IDE',
+                      }}
+                    />
+                    <Drawer.Screen
+                      name={ROUTES.KUSMUS_NEWS}
+                      component={gestureHandlerRootHOC(NewsScreen)}
+                      options={{
+                        headerStyle: styles.headerWithoutDivider,
+                        title: 'Global News',
                       }}
                     />
 

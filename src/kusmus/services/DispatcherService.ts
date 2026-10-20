@@ -11,6 +11,9 @@ import {brainHubStore} from '../store/BrainHubStore';
 import {modelStore} from '../../store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {personaStore} from '../store/PersonaStore';
+import {isUnifiedBrainMode} from './unifiedBrain';
+
+const VALID_PERSONAS = ['rurho', 'onos', 'ogoro', 'oke', 'omo', 'emu', 'ejiro'];
 
 export interface DispatchResponse {
   route: string;
@@ -33,6 +36,13 @@ class DispatcherService {
   async initialize(): Promise<void> {
     if (this.context || this.isInitializing) return;
 
+    // Unified Brain: Gemma 4 handles routing itself — never load a 2nd model.
+    if (isUnifiedBrainMode()) {
+      console.log('[Dispatcher] Unified Brain active (Gemma 4). Skipping separate dispatcher model.');
+      brainHubStore.setDispatcherStatus('idle');
+      return;
+    }
+
     try {
       this.isInitializing = true;
       brainHubStore.setDispatcherStatus('loading');
@@ -54,8 +64,8 @@ class DispatcherService {
         n_ctx: 1024,
         n_threads: 4,
         n_batch: 512,
-        cache_type_k: 'q8_0',
-        cache_type_v: 'q8_0',
+        cache_type_k: 'q4_0',
+        cache_type_v: 'q4_0',
         n_gpu_layers: 0, // Dispatcher runs on CPU to save VRAM for Elite 7
       });
 
@@ -107,6 +117,15 @@ class DispatcherService {
    * Classify user intent using the Dispatcher model.
    */
   async classifyIntent(userInput: string): Promise<DispatchResponse | null> {
+    // Unified Brain: zero-cost keyword routing (prompt swap only, same model)
+    if (isUnifiedBrainMode()) {
+      const route = await personaStore.dispatchToPersona(userInput);
+      if (VALID_PERSONAS.includes(route) && route !== personaStore.activePersonaId) {
+        await personaStore.setPersona(route);
+      }
+      return {route, confidence: 0.6, reason: 'unified-brain heuristic'};
+    }
+
     if (!this.context) {
       await this.initialize();
     }
@@ -135,8 +154,7 @@ class DispatcherService {
       if (jsonMatch) {
         const response = JSON.parse(jsonMatch[0]) as DispatchResponse;
         // Hand off to the appropriate Persona
-        const validPersonas = ['rurho', 'onos', 'ogoro', 'oke', 'omo', 'emu', 'ejiro'];
-        if (validPersonas.includes(response.route)) {
+        if (VALID_PERSONAS.includes(response.route)) {
           const ReactNativeHapticFeedback = require('react-native-haptic-feedback').default;
           ReactNativeHapticFeedback.trigger('selection', {
             enableVibrateFallback: true,

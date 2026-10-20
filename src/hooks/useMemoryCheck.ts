@@ -44,27 +44,27 @@ export const hasEnoughMemory = async (
   // Get calibration data from ModelStore
   const {largestSuccessfulLoad, availableMemoryCeiling} = modelStore;
 
-  // Calculate ceiling from calibration data
-  let ceiling: number;
+  // Physical device RAM baseline heuristic
+  let ramHeuristicCeiling = 1.5 * 1e9;
+  try {
+    const totalMemory = await DeviceInfo.getTotalMemory();
+    ramHeuristicCeiling = Math.max(
+      Math.min(totalMemory * 0.6, totalMemory - 1.2 * 1e9),
+      1.5 * 1e9,
+    );
+  } catch {}
+
+  // Calibration can expand the ceiling if larger loads succeeded
+  let ceiling = ramHeuristicCeiling;
   if (
     largestSuccessfulLoad !== undefined ||
     availableMemoryCeiling !== undefined
   ) {
-    // Use the maximum of both calibration signals
-    ceiling = Math.max(largestSuccessfulLoad ?? 0, availableMemoryCeiling ?? 0);
-  } else {
-    // Cold start: no calibration data yet, use conservative fallback
-    const totalMemory = await DeviceInfo.getTotalMemory();
-    // Use heuristic: min(60% of RAM, RAM - 1.2GB)
     ceiling = Math.max(
-      Math.min(totalMemory * 0.6, totalMemory - 1.2 * 1e9),
-      0, // Ensure non-negative
+      ramHeuristicCeiling,
+      largestSuccessfulLoad ?? 0,
+      availableMemoryCeiling ?? 0,
     );
-  }
-
-  // Enforce a sensible minimum available memory ceiling if the metrics resolved to 0 or invalid
-  if (ceiling <= 0) {
-    ceiling = 1.5 * 1e9; // 1.5 GB fallback
   }
 
   const memoryRequirement = getModelMemoryRequirement(

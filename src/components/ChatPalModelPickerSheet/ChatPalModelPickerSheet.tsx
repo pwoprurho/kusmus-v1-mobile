@@ -163,13 +163,30 @@ export const ChatPalModelPickerSheet = observer(
             m => m.id === pal.defaultModel?.id,
           );
           if (palDefaultModel) {
-            modelStore.selectModel(palDefaultModel);
+            Alert.alert(
+              l10n.components.chatPalModelPickerSheet.confirmationTitle,
+              t(l10n.components.chatPalModelPickerSheet.modelSwitchMessage, {
+                modelName: palDefaultModel.name,
+              }),
+              [
+                {
+                  text: l10n.components.chatPalModelPickerSheet.keepButton,
+                  style: 'cancel',
+                },
+                {
+                  text: l10n.components.chatPalModelPickerSheet.switchButton,
+                  onPress: () => {
+                    modelStore.selectModel(palDefaultModel);
+                  },
+                },
+              ],
+            );
           }
         }
         onPalSelect?.(pal?.id);
         onClose();
       },
-      [onPalSelect, onClose],
+      [onPalSelect, onClose, l10n.components.chatPalModelPickerSheet],
     );
 
     const renderDisablePalItem = React.useCallback(() => {
@@ -311,12 +328,36 @@ export const ChatPalModelPickerSheet = observer(
           <BottomSheetScrollView
             contentContainerStyle={{paddingBottom: chatInputHeight + 66}}>
             {item.id === 'models'
-              ? modelStore.availableModels.map(renderModelItem)
+              ? modelStore.availableModels.length > 0
+                ? modelStore.availableModels.map(renderModelItem)
+                : (
+                  <View style={styles.emptyContainer}>
+                    <Text style={styles.emptyTitle}>No Models Available</Text>
+                    <Text style={styles.emptySubtitle}>
+                      No downloaded models found in storage. Download models from Brain Hub to chat fully offline.
+                    </Text>
+                    <Pressable
+                      style={styles.refreshButton}
+                      onPress={() => modelStore.refreshDownloadStatuses()}>
+                      <Text style={styles.refreshButtonText}>Rescan Storage</Text>
+                    </Pressable>
+                  </View>
+                )
               : [renderDisablePalItem(), ...palStore.pals.map(renderPalItem)]}
           </BottomSheetScrollView>
         </View>
       ),
-      [chatInputHeight, renderDisablePalItem, renderModelItem, renderPalItem],
+      [
+        chatInputHeight,
+        renderDisablePalItem,
+        renderModelItem,
+        renderPalItem,
+        styles.emptyContainer,
+        styles.emptyTitle,
+        styles.emptySubtitle,
+        styles.refreshButton,
+        styles.refreshButtonText,
+      ],
     );
 
     const onViewableItemsChanged = React.useCallback(

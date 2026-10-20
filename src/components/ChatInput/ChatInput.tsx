@@ -31,8 +31,9 @@ import {useTheme} from '../../hooks';
 
 import {createStyles} from './styles';
 
-import {chatSessionStore, modelStore, palStore, uiStore} from '../../store';
+import {chatSessionStore, modelStore, palStore, uiStore, ttsStore} from '../../store';
 import {personaStore} from '../../kusmus/store/PersonaStore';
+import {ragService} from '../../kusmus/services/RagService';
 
 import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
@@ -435,8 +436,8 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
           const newDocs = res
             .filter(f => {
               if (!f.uri) return false;
-              if (f.size && f.size > 5 * 1024 * 1024) {
-                Alert.alert("File Too Large", `The file ${f.name} exceeds the 5MB size limit and will not be processed.`);
+              if (f.size && f.size > 50 * 1024 * 1024) {
+                Alert.alert("File Too Large", `The file ${f.name} exceeds the 50MB size limit and will not be processed.`);
                 return false;
               }
               return true;
@@ -551,6 +552,22 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
     const plusColor = isPlusButtonEnabled
       ? onSurfaceColor
       : onSurfaceColorVariant;
+
+    const handleReadAloud = async (doc: {name: string; uri: string}) => {
+      try {
+        const text = await ragService.readTextFromFile(doc.uri, doc.name);
+        if (text) {
+          // Play using the global TTS store. Using 'supertonic' default voice.
+          // The messageId is a unique identifier to handle stop/play collisions.
+          ttsStore.play(`read-aloud-${doc.uri}`, text, {hadReasoning: false});
+        } else {
+          Alert.alert('Read Aloud Failed', 'Could not extract text from document.');
+        }
+      } catch (e) {
+        console.error('Read Aloud Error:', e);
+        Alert.alert('Read Aloud Failed', 'An error occurred while reading the document.');
+      }
+    };
 
     return (
       <View style={styles.container}>
@@ -711,6 +728,14 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       }}>
                       {doc.name}
                     </Text>
+                    <IconButton
+                      icon="volume-high"
+                      size={16}
+                      iconColor={theme.colors.primary}
+                      style={{margin: 0, padding: 0}}
+                      onPress={() => handleReadAloud(doc)}
+                      accessibilityLabel={`Read aloud ${doc.name}`}
+                    />
                     <IconButton
                       icon="close-circle"
                       size={16}

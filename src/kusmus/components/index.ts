@@ -8,3 +8,4 @@ export {BiometricGateWrapper} from './BiometricGate/BiometricGateWrapper';
 export {SkillExecutionCard} from './SkillExecution/SkillExecutionCard';
 export {OnboardingWrapper} from './OnboardingWrapper';
 export {HUD} from './HUD';
+export {PythonTerminal} from './PythonTerminal/PythonTerminal';

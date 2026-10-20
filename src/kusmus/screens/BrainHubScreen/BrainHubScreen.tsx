@@ -10,6 +10,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
+  TextInput,
+  Modal,
 } from 'react-native';
 import {observer} from 'mobx-react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -30,6 +32,86 @@ import {
 import {formatBytes} from '../../utils/storageCalculator';
 import {modelStore} from '../../../store';
 
+// ─── Dropdown Component ──────────────────────────────────
+
+interface DropdownOption {
+  label: string;
+  value: string;
+}
+
+const GlassmorphicDropdown: React.FC<{
+  label: string;
+  selectedValue: string;
+  options: DropdownOption[];
+  onSelect: (value: string) => void;
+  placeholder?: string;
+}> = observer(({label, selectedValue, options, onSelect, placeholder = 'Select an option...'}) => {
+  const [modalVisible, setModalVisible] = useState(false);
+  const selectedItem = options.find(o => o.value === selectedValue);
+
+  return (
+    <View style={{marginVertical: 6}}>
+      <Text style={styles.inputLabel}>{label}</Text>
+      <TouchableOpacity
+        style={styles.dropdownTrigger}
+        onPress={() => setModalVisible(true)}
+      >
+        <Text style={[styles.dropdownTriggerText, !selectedItem && !selectedValue && {color: TEXT.tertiary}]} numberOfLines={1}>
+          {selectedItem ? selectedItem.label : (selectedValue ? selectedValue : placeholder)}
+        </Text>
+        <Text style={{color: VOLT.primary, fontSize: 12, marginLeft: 8}}>▼</Text>
+      </TouchableOpacity>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setModalVisible(false)}
+        >
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>{label}</Text>
+            <ScrollView style={{maxHeight: 320}} showsVerticalScrollIndicator={true}>
+              {options.length > 0 ? (
+                options.map(item => {
+                  const isSelected = item.value === selectedValue;
+                  return (
+                    <TouchableOpacity
+                      key={item.value}
+                      style={[styles.modalItem, isSelected && styles.modalItemSelected]}
+                      onPress={() => {
+                        onSelect(item.value);
+                        setModalVisible(false);
+                      }}
+                    >
+                      <Text style={[styles.modalItemText, isSelected && styles.modalItemTextSelected]}>
+                        {item.label}
+                      </Text>
+                      {isSelected && <Text style={{color: VOLT.primary, fontWeight: 'bold'}}>✓</Text>}
+                    </TouchableOpacity>
+                  );
+                })
+              ) : (
+                <Text style={styles.emptyText}>No options available. Fetch/sync models first.</Text>
+              )}
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalCloseText}>CLOSE</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </View>
+  );
+});
+
 // ─── Model Card ──────────────────────────────────────────
 
 const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
@@ -37,19 +119,7 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
   const isDownloaded = status === 'ready' || status === 'active';
   const isActive = status === 'active';
 
-  const isDispatcher = model.kusmusMeta.kusmusRole === 'dispatcher';
-
   const handleAction = () => {
-    if (isDispatcher) {
-      const {dispatcherService} = require('../../services/DispatcherService');
-      if (isActive) {
-        dispatcherService.release().catch(console.error);
-      } else {
-        dispatcherService.initialize().catch(console.error);
-      }
-      return;
-    }
-
     if (status === 'downloading') {
       modelStore.cancelDownload(model.id).catch(console.error);
       return;
@@ -99,7 +169,6 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
   };
 
   const handleDelete = () => {
-    if (isDispatcher) return;
     Alert.alert(
       'Delete Model',
       `Remove ${model.name}? The GGUF file will be deleted from device storage.`,
@@ -145,6 +214,23 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
           showLabel={false}
         />
       </View>
+
+      {model.id.includes('Gemma-4-E2B') && (
+        <View style={{
+          backgroundColor: 'rgba(0, 255, 136, 0.15)',
+          borderColor: VOLT.primary,
+          borderWidth: 1,
+          borderRadius: 6,
+          paddingVertical: 3,
+          paddingHorizontal: 8,
+          marginBottom: 8,
+          alignSelf: 'flex-start',
+        }}>
+          <Text style={{color: VOLT.primary, fontSize: 10, fontFamily: 'Inter-Bold', letterSpacing: 1}}>
+            ⭐ RECOMMENDED SOVEREIGN BRAIN (ALL-IN-ONE)
+          </Text>
+        </View>
+      )}
 
       <Text style={styles.modelName}>{model.name}</Text>
       <Text style={styles.modelDesc}>{model.kusmusMeta.roleDescription}</Text>
@@ -200,7 +286,7 @@ const ModelCard: React.FC<{slot: ModelSlot}> = observer(({slot}) => {
           </Text>
         </TouchableOpacity>
 
-        {isDownloaded && !isActive && !isDispatcher && (
+        {isDownloaded && !isActive && (
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
             <Text style={styles.deleteBtnText}>DELETE</Text>
           </TouchableOpacity>
@@ -273,10 +359,11 @@ export const BrainHubScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
   const budget = brainHubStore.storageBudget;
   const navigation = useNavigation();
-  const [activeTab, setActiveTab] = useState<'conversational' | 'tutor' | 'analyst' | 'vision' | 'graphics' | 'dispatcher'>('conversational');
+  const [activeTab, setActiveTab] = useState<'graphics' | 'conversational' | 'tutor' | 'analyst' | 'vision'>('graphics');
+  const [isSyncing, setIsSyncing] = useState(false);
 
   const filteredSlots = brainHubStore.modelSlots.filter(
-    slot => slot.model.kusmusMeta.kusmusRole === activeTab
+    slot => slot.model.kusmusMeta.kusmusRole === activeTab,
   );
 
   return (
@@ -337,9 +424,28 @@ export const BrainHubScreen: React.FC = observer(() => {
           </Text>
         </GlassmorphicCard>
 
+        {/* Universal RAG Settings */}
+        <GlassmorphicCard style={styles.budgetCard}>
+          <View style={styles.budgetRow}>
+            <Text style={styles.budgetLabel}>RAG ENGINE</Text>
+            <Text style={styles.budgetValue}>LOCAL (MiniLM-L6-v2)</Text>
+          </View>
+          <Text style={styles.helperText}>
+            All embeddings are computed on-device using the MiniLM-L6-v2 model (384 dimensions).
+            No API keys required — fully sovereign.
+          </Text>
+        </GlassmorphicCard>
+
         {/* Specialization Tabs */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom: 16}}>
           <View style={[styles.tabsContainer, {marginBottom: 0, paddingHorizontal: 4}]}>
+            <TouchableOpacity
+              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'graphics' && styles.tabButtonActive]}
+              onPress={() => setActiveTab('graphics')}
+            >
+              <Text style={[styles.tabText, activeTab === 'graphics' && styles.tabTextActive]}>⭐ FLAGSHIP (2B)</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'conversational' && styles.tabButtonActive]}
               onPress={() => setActiveTab('conversational')}
@@ -366,20 +472,6 @@ export const BrainHubScreen: React.FC = observer(() => {
               onPress={() => setActiveTab('vision')}
             >
               <Text style={[styles.tabText, activeTab === 'vision' && styles.tabTextActive]}>VISION 👁️</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'graphics' && styles.tabButtonActive]}
-              onPress={() => setActiveTab('graphics')}
-            >
-              <Text style={[styles.tabText, activeTab === 'graphics' && styles.tabTextActive]}>GRAPHICS 🐢</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabButton, {paddingHorizontal: 16}, activeTab === 'dispatcher' && styles.tabButtonActive]}
-              onPress={() => setActiveTab('dispatcher')}
-            >
-              <Text style={[styles.tabText, activeTab === 'dispatcher' && styles.tabTextActive]}>ROUTER 🤖</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -500,6 +592,16 @@ const styles = StyleSheet.create({
     color: TEXT.secondary,
     textAlign: 'center',
     marginTop: 40,
+  },
+  inputField: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    color: TEXT.primary,
+    fontFamily: 'Inter-Regular',
+    fontSize: 12,
   },
 
   // Model card
@@ -689,5 +791,95 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter-Bold',
     color: TEXT.secondary,
     letterSpacing: 1.5,
+  },
+  inputLabel: {
+    fontSize: 9,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.secondary,
+    letterSpacing: 1.2,
+    marginBottom: 4,
+  },
+  helperText: {
+    fontSize: 10,
+    fontFamily: 'Inter-Regular',
+    color: TEXT.tertiary,
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  dropdownTrigger: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dropdownTriggerText: {
+    color: TEXT.primary,
+    fontFamily: 'Inter-Medium',
+    fontSize: 12,
+    flex: 1,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  modalContainer: {
+    width: '100%',
+    maxHeight: '70%',
+    backgroundColor: '#121216',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+  },
+  modalTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter-Bold',
+    color: VOLT.primary,
+    letterSpacing: 1.5,
+    marginBottom: SPACING.md,
+  },
+  modalItem: {
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: RADIUS.sm,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  modalItemSelected: {
+    backgroundColor: 'rgba(57, 255, 20, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(57, 255, 20, 0.3)',
+  },
+  modalItemText: {
+    fontSize: 13,
+    fontFamily: 'Inter-Medium',
+    color: TEXT.primary,
+    flex: 1,
+  },
+  modalItemTextSelected: {
+    color: VOLT.primary,
+    fontFamily: 'Inter-Bold',
+  },
+  modalCloseBtn: {
+    marginTop: SPACING.md,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: RADIUS.md,
+  },
+  modalCloseText: {
+    fontSize: 11,
+    fontFamily: 'Inter-Bold',
+    color: TEXT.secondary,
+    letterSpacing: 1,
   },
 });

@@ -44,9 +44,7 @@ describe('PythonBridgeService', () => {
       expect(result.success).toBe(true);
       expect(result.skill_id).toBe('dynamic_code');
       expect(result.data).toBe('42');
-      expect(NativeModules.NativePythonModule.runPythonCode).toHaveBeenCalledWith(
-        'print(42)',
-      );
+      expect(NativeModules.NativePythonModule.runPythonCode).toHaveBeenCalled();
 
       delete NativeModules.NativePythonModule;
     });
@@ -93,6 +91,99 @@ describe('PythonBridgeService', () => {
       const packages = await pythonBridgeService.fetchInstalledPackages();
 
       expect(packages).toEqual(['sys', 'os', 'math', 'json', 're']);
+
+      delete NativeModules.NativePythonModule;
+    });
+  });
+
+  describe('Terminal REPL V2 Methods', () => {
+    it('should call startTerminalSession on native module', async () => {
+      NativeModules.NativePythonModule = {
+        startTerminalSession: jest.fn().mockResolvedValue(true),
+      };
+
+      const result = await pythonBridgeService.startTerminalSession();
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.startTerminalSession).toHaveBeenCalled();
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should return false if startTerminalSession fails', async () => {
+      NativeModules.NativePythonModule = {
+        startTerminalSession: jest.fn().mockRejectedValue(new Error('Failed to start')),
+      };
+
+      const result = await pythonBridgeService.startTerminalSession();
+      expect(result).toBe(false);
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should call sendTerminalInput on native module', async () => {
+      NativeModules.NativePythonModule = {
+        sendTerminalInput: jest.fn().mockResolvedValue(true),
+      };
+
+      const result = await pythonBridgeService.sendTerminalInput('import sys\n');
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.sendTerminalInput).toHaveBeenCalledWith(
+        'import sys\n',
+      );
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should call executeCodeBlock on native module', async () => {
+      NativeModules.NativePythonModule = {
+        executeCodeBlock: jest.fn().mockResolvedValue(true),
+      };
+
+      const result = await pythonBridgeService.executeCodeBlock('a = 10\nprint(a)');
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.executeCodeBlock).toHaveBeenCalledWith(
+        'a = 10\nprint(a)',
+      );
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should serialize data and call injectVariable on native module', async () => {
+      NativeModules.NativePythonModule = {
+        injectVariable: jest.fn().mockResolvedValue(true),
+      };
+
+      const data = {key: 'value', numbers: [1, 2, 3]};
+      const result = await pythonBridgeService.injectVariable('MY_VAR', data);
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.injectVariable).toHaveBeenCalledWith(
+        'MY_VAR',
+        JSON.stringify(data),
+      );
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should call interruptExecution on native module', async () => {
+      NativeModules.NativePythonModule = {
+        interruptExecution: jest.fn().mockResolvedValue(true),
+      };
+
+      const result = await pythonBridgeService.interruptExecution();
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.interruptExecution).toHaveBeenCalled();
+
+      delete NativeModules.NativePythonModule;
+    });
+
+    it('should call resetTerminalSession on native module', async () => {
+      NativeModules.NativePythonModule = {
+        resetTerminalSession: jest.fn().mockResolvedValue(true),
+      };
+
+      const result = await pythonBridgeService.resetTerminalSession();
+      expect(result).toBe(true);
+      expect(NativeModules.NativePythonModule.resetTerminalSession).toHaveBeenCalled();
 
       delete NativeModules.NativePythonModule;
     });

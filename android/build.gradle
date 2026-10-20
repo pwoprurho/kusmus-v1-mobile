@@ -1,4 +1,4 @@
-// SOVEREIGN OVERRIDE: Force all modules and libraries to use SDK 35
+// SOVEREIGN OVERRIDE: Force all modules and libraries to use compileSdk 36
 subprojects {
     configurations.all {
         resolutionStrategy {
@@ -9,8 +9,8 @@ subprojects {
     afterEvaluate { project ->
         if (project.hasProperty('android')) {
             project.android {
-                compileSdkVersion = 35
-                buildToolsVersion = "35.0.0"
+                compileSdkVersion = 36
+                buildToolsVersion = "36.0.0"
                 defaultConfig {
                     targetSdkVersion = 35
                 }
@@ -21,9 +21,9 @@ subprojects {
 
 buildscript {
     ext {
-        buildToolsVersion = "35.0.0"
-        minSdkVersion = 24
-        compileSdkVersion = 35
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 26
+        compileSdkVersion = 36
         targetSdkVersion = 35
         ndkVersion = "27.3.13750724"
         kotlinVersion = "2.1.20"
@@ -32,7 +32,7 @@ buildscript {
     // FORCE the toolchain version globally
     configurations.all {
         resolutionStrategy {
-            force 'com.android.tools.build:gradle:8.7.3'
+            force 'com.android.tools.build:gradle:8.9.2'
         }
     }
 
@@ -45,7 +45,7 @@ buildscript {
         maven { url "https://chaquo.com/maven" }
     }
     dependencies {
-        classpath("com.android.tools.build:gradle:8.7.3")
+        classpath("com.android.tools.build:gradle:8.9.2")
         classpath("com.facebook.react:react-native-gradle-plugin:0.76.6")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")
         classpath 'com.google.gms:google-services:4.4.4'

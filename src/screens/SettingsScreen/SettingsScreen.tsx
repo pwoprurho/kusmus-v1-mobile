@@ -24,6 +24,8 @@ import {
   Icon,
   List,
   SegmentedButtons,
+  Portal,
+  Dialog,
 } from 'react-native-paper';
 
 import {
@@ -55,6 +57,8 @@ import {
   hfStore,
   ttsStore,
 } from '../../store';
+import {kusmusStore} from '../../kusmus/store/KusmusStore';
+import {biometricGate} from '../../kusmus/services/BiometricGate';
 import {searchProviderStore} from '../../store/SearchProviderStore';
 import type {SearchProviderId} from '../../services/search/types';
 
@@ -120,6 +124,9 @@ export const SettingsScreen: React.FC = observer(() => {
       modelStore.setNContext(value);
     }, 500),
   ).current;
+
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
 
   useEffect(() => {
     setContextSize(modelStore.contextInitParams.n_ctx.toString());
@@ -1185,6 +1192,48 @@ export const SettingsScreen: React.FC = observer(() => {
             </Card.Content>
           </Card>
 
+          {/* Security Settings */}
+          <Card elevation={0} style={styles.card} testID="security-card">
+            <Card.Title title="App Security" />
+            <Card.Content>
+              <View style={styles.settingItemContainer}>
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      Biometrics (Fingerprint / FaceID)
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      Use native biometrics to unlock KUSMUS on launch.
+                    </Text>
+                  </View>
+                  <Switch
+                    value={kusmusStore.useBiometrics}
+                    onValueChange={val => kusmusStore.setUseBiometrics(val)}
+                  />
+                </View>
+
+                <Divider style={styles.divider} />
+
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      App Lock Passcode
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      Require a numeric passcode to open the app.
+                    </Text>
+                  </View>
+                  <Button
+                    mode="outlined"
+                    onPress={() => setShowPasswordDialog(true)}
+                    style={styles.menuButton}>
+                    {kusmusStore.appPasscode ? 'Update Passcode' : 'Set Passcode'}
+                  </Button>
+                </View>
+              </View>
+            </Card.Content>
+          </Card>
+
           {/* API Settings */}
           <Card elevation={0} style={styles.card}>
             <Card.Title title={l10n.settings.apiSettingsTitle} />
@@ -1386,6 +1435,37 @@ export const SettingsScreen: React.FC = observer(() => {
         providerLabel={activeSearchProvider?.label ?? activeSearchProviderId}
         onDismiss={() => setShowSearchKeySheet(false)}
       />
+      <Portal>
+        <Dialog
+          visible={showPasswordDialog}
+          onDismiss={() => setShowPasswordDialog(false)}>
+          <Dialog.Title>Set Password</Dialog.Title>
+          <Dialog.Content>
+            <TextInput
+              label="Secure Password"
+              value={passwordInput}
+              onChangeText={setPasswordInput}
+              secureTextEntry
+            />
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setShowPasswordDialog(false)}>Cancel</Button>
+            <Button
+              onPress={async () => {
+                kusmusStore.setAppPasscode(passwordInput); const success = true;
+                if (success) {
+                  Alert.alert('Success', 'App Lock password updated securely.');
+                } else {
+                  Alert.alert('Error', 'Failed to save password.');
+                }
+                setShowPasswordDialog(false);
+                setPasswordInput('');
+              }}>
+              Save
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </SafeAreaView>
   );
 });

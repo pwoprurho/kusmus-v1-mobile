@@ -1,6 +1,6 @@
 /** Provider-agnostic search types — no provider-specific field crosses this boundary. */
 
-export type SearchProviderId = 'tavily' | 'brave' | 'exa' | 'parallel' | 'duckduckgo';
+export type SearchProviderId = 'duckduckgo' | 'reddit' | 'twitter' | 'youtube';
 
 export interface SearchHit {
   title: string;

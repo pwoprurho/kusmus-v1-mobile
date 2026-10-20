@@ -1,4 +1,5 @@
 import {ragService} from '../RagService';
+import {pythonBridgeService} from '../PythonBridgeService';
 
 // ─── In-memory document_chunks store ─────────────────────────────────────────
 // Variables prefixed with `mock` are allowed inside jest.mock() factories.
@@ -28,16 +29,60 @@ jest.mock('../../../database', () => {
           query: (...conditions: any[]) => ({
             fetch: async () => {
               if (conditions.length > 0) {
-                // We know RagService passes Q.where('document_name', Q.like('session-id:%'))
-                // For the purpose of these tests, we can just extract the session id from the mock chunks
-                // Or simply return chunks that have a session prefix if a condition is passed.
-                return mockChunkStore.filter((c: MockChunkRecord) =>
-                  c.documentName.includes(':')
+                // Check if searching for session chunks with like
+                const sessionCond = conditions.find(
+                  (c: any) =>
+                    c?.value?.operator === 'like' ||
+                    (typeof c?.value === 'string' && c.value.includes(':')) ||
+                    c?.comparison?.operator === 'like',
                 );
+                if (sessionCond) {
+                  return mockChunkStore.filter((c: MockChunkRecord) =>
+                    c.documentName.includes(':'),
+                  );
+                }
+
+                // Check if searching for exact document name
+                const docCond = conditions.find(
+                  (c: any) =>
+                    c?.field === 'document_name' ||
+                    c?.left === 'document_name',
+                );
+                if (docCond) {
+                  const targetName =
+                    typeof docCond.value === 'string'
+                      ? docCond.value
+                      : docCond.value?.value || docCond.comparison?.right?.value;
+                  if (targetName) {
+                    return mockChunkStore.filter(
+                      (c: MockChunkRecord) => c.documentName === targetName,
+                    );
+                  }
+                }
               }
               return [...mockChunkStore];
             },
           }),
+          prepareCreate: (cb: (record: any) => void) => {
+            const record: any = {};
+            cb(record);
+            const chunk: MockChunkRecord = {
+              documentName: record.documentName ?? '',
+              chunkIndex: record.chunkIndex ?? 0,
+              contentText: record.contentText ?? '',
+              embeddingVector: record.embeddingVector ?? '[]',
+              createdAt: record.createdAt ?? Date.now(),
+              destroyPermanently: jest.fn(),
+            };
+            (chunk as any).prepareDestroyPermanently = () => ({
+              _isPreparedDestroy: true,
+              chunk,
+            });
+            return {
+              _isPreparedCreate: true,
+              chunk,
+            };
+          },
           create: async (cb: (record: any) => void) => {
             const record: any = {};
             cb(record);
@@ -49,12 +94,26 @@ jest.mock('../../../database', () => {
               createdAt: record.createdAt ?? Date.now(),
               destroyPermanently: jest.fn(),
             };
+            (chunk as any).prepareDestroyPermanently = () => ({
+              _isPreparedDestroy: true,
+              chunk,
+            });
             mockChunkStore.push(chunk);
             return chunk;
           },
         }),
       },
       write: async (cb: () => Promise<any>) => cb(),
+      batch: async (...operations: any[]) => {
+        for (const op of operations) {
+          if (op?._isPreparedCreate) {
+            mockChunkStore.push(op.chunk);
+          } else if (op?._isPreparedDestroy) {
+            const idx = mockChunkStore.indexOf(op.chunk);
+            if (idx >= 0) mockChunkStore.splice(idx, 1);
+          }
+        }
+      },
     },
     DocumentChunk: class {},
   };
@@ -373,13 +432,21 @@ describe('RagService', () => {
     });
 
     it('handles image files via OCR path', async () => {
+      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValueOnce({
+        success: true,
+        data: JSON.stringify({
+          text: 'Extracted invoice content and calculations.',
+          meta: {format: 'PNG', size: [800, 600]},
+        }),
+      });
+
       const text = await ragService.readTextFromFile(
         '/data/scan.png',
         'scan.png',
       );
 
-      // OCR is stubbed with a hardcoded result in RagService
-      expect(text).toContain('OCR Result');
+      expect(text).toContain('OCR Result from scan.png');
+      expect(text).toContain('Extracted invoice content and calculations.');
     });
   });
 

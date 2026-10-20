@@ -9,22 +9,62 @@ import Foundation
 import React
 
 @objc(NativePythonModule)
-class NativePythonModule: NSObject, RCTBridgeModule {
+class NativePythonModule: RCTEventEmitter {
     private static var isInitialized = false
 
-    @objc
-    static func moduleName() -> String! {
-        return "NativePythonModule"
+    open override func supportedEvents() -> [String]! {
+        return ["onPythonOutput"]
     }
 
     @objc
-    static func requiresMainQueueSetup() -> Bool {
+    open override static func requiresMainQueueSetup() -> Bool {
         return false
     }
 
     @objc
+    func startTerminalSession(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        let welcome = "Python 3.10 (KUSMUS Sandbox Interactive REPL - iOS)\nType 'help', 'copyright', 'credits' or 'license' for more information.\n>>> "
+        sendEvent(withName: "onPythonOutput", body: ["text": welcome, "isError": false])
+        resolve(true)
+    }
+
+    @objc
+    func resetTerminalSession(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        sendEvent(withName: "onPythonOutput", body: ["text": "\n[Session Reset]\n>>> ", "isError": false])
+        resolve(true)
+    }
+
+    @objc
+    func sendTerminalInput(_ input: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        if input.hasSuffix("\n") {
+            let output = executePythonScript(input)
+            sendEvent(withName: "onPythonOutput", body: ["text": output + "\n>>> ", "isError": false])
+        }
+        resolve(true)
+    }
+
+    @objc
+    func executeCodeBlock(_ code: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        let output = executePythonScript(code)
+        sendEvent(withName: "onPythonOutput", body: ["text": output + "\n>>> ", "isError": false])
+        resolve(true)
+    }
+
+    @objc
+    func injectVariable(_ name: String, jsonString: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        let script = "\(name) = \(jsonString)"
+        _ = executePythonScript(script)
+        resolve(true)
+    }
+
+    @objc
+    func interruptExecution(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        sendEvent(withName: "onPythonOutput", body: ["text": "\nKeyboardInterrupt\n>>> ", "isError": true])
+        resolve(true)
+    }
+
+    @objc
     func runPythonCode(_ code: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
-        // Execute python script
         let output = executePythonScript(code)
         if output.contains("[Python Error]") {
             reject("PYTHON_EXECUTION_FAILED", output, nil)
@@ -34,7 +74,6 @@ class NativePythonModule: NSObject, RCTBridgeModule {
     }
 
     private func executePythonScript(_ script: String) -> String {
-        // Redirection wrapper to capture standard outputs
         let wrappedScript = """
 import sys
 from io import StringIO
@@ -53,10 +92,7 @@ output
     }
 
     private func runCBridge(_ script: String) -> String {
-        // Real implementation compiles when Python.framework is linked via Cocoapods / Xcode Build Phases.
-        // We use a mock fallback to ensure compilation passes for environment developers without localized frameworks.
         #if canImport(Python)
-        // Initialize interpreter context
         if !NativePythonModule.isInitialized {
             Py_Initialize()
             NativePythonModule.isInitialized = true
@@ -68,7 +104,7 @@ output
         let mainModule = PyImport_ImportModule("__main__")
         let mainDict = PyModule_GetDict(mainModule)
         
-        let result = PyRun_StringFlags(script, Int32(258), mainDict, mainDict, nil) // Py_eval_input / Py_file_input
+        let result = PyRun_StringFlags(script, Int32(258), mainDict, mainDict, nil)
         if result == nil {
             return "[Python Error] Execution failed inside C-API."
         }
@@ -79,8 +115,28 @@ output
         }
         return ""
         #else
-        // Fallback for development without compiled binary framework linking
         return "[Local Mock Device Output] " + script
         #endif
     }
+
+    @objc
+    func getNextAlarm(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve("Alarms are managed by iOS Clock app.")
+    }
+
+    @objc
+    func setAlarm(_ hour: Int, minutes: Int, message: String, skipUi: Bool, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve("Alarms are managed by iOS Clock app.")
+    }
+
+    @objc
+    func setTimer(_ seconds: Int, message: String, skipUi: Bool, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve("Timers are managed by iOS Clock app.")
+    }
+
+    @objc
+    func showAlarms(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+        resolve("Opening alarms is supported via iOS Clock.")
+    }
 }
+
