@@ -13,7 +13,6 @@ import {GlassmorphicCard} from '../../components/GlassmorphicCard/GlassmorphicCa
 import {StatusIndicator} from '../../components/StatusIndicator/StatusIndicator';
 import {PulseRing} from '../../components/PulseRing/PulseRing';
 import {HUD} from '../../components/HUD';
-import {VisionStreamWidget} from '../../components/VisionStreamWidget/VisionStreamWidget';
 import {brainHubStore} from '../../store/BrainHubStore';
 import {kusmusStore} from '../../store/KusmusStore';
 import {personaStore} from '../../store/PersonaStore';
@@ -466,9 +465,6 @@ export const DashboardScreen: React.FC = observer(() => {
             percent={health.batteryLevel}
           />
         </View>
-
-        {/* Live Vision Stream & OCR (The Eye) */}
-        <VisionStreamWidget />
 
         {/* Sovereign Calendar (Agenda Sentinel) */}
         <AgendaSentinelWidget />
