@@ -47,9 +47,6 @@ jest.mock('../../skills/registry', () => ({
     if (id === 'image_ocr_extract') {
       return {id: 'image_ocr_extract', source: 'kusmus/ocr', schema: {}};
     }
-    if (id === 'voice_cloning_profile') {
-      return {id: 'voice_cloning_profile', source: 'kusmus/cloner', schema: {}};
-    }
     if (id === 'website_cloner') {
       return {id: 'website_cloner', source: 'native/python', schema: {}};
     }
@@ -58,9 +55,6 @@ jest.mock('../../skills/registry', () => ({
     }
     if (id === 'remote_py_skill') {
       return {id: 'remote_py_skill', source: 'skills/remote.py', schema: {}};
-    }
-    if (id === 'kusmus_omni') {
-      return {id: 'kusmus_omni', source: 'native/system', schema: {}};
     }
     if (id === 'knowledge_ingestion') {
       return {id: 'knowledge_ingestion', source: 'kusmus/ingestion', schema: {}};
@@ -286,27 +280,6 @@ describe('SkillRunner', () => {
       expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalled();
     });
 
-    it('should execute kusmus_omni for python and native intents', async () => {
-      (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({
-        success: true,
-        data: 'omni python output',
-      });
-      (nativeIntentService.execute as jest.Mock).mockResolvedValue(true);
-
-      const pyRes = await skillRunner.runSkill('kusmus_omni', {
-        protocol: 'python',
-        command: 'print(42)',
-      });
-      expect(pyRes.success).toBe(true);
-      expect(pythonBridgeService.executeDynamicPython).toHaveBeenCalledWith('print(42)');
-
-      const btRes = await skillRunner.runSkill('kusmus_omni', {
-        protocol: 'bluetooth',
-        command: 'scan',
-      });
-      expect(btRes.success).toBe(true);
-      expect(nativeIntentService.execute).toHaveBeenCalled();
-    });
 
     it('should execute knowledge_ingestion via PythonBridgeService', async () => {
       (pythonBridgeService.executeDynamicPython as jest.Mock).mockResolvedValue({

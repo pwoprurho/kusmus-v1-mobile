@@ -67,11 +67,11 @@ export const VisionStreamWidget: React.FC = observer(() => {
         return;
       }
 
-      const prompt = `System: You are JARVIS. You have just looked at a scene and extracted the following text via OCR. Briefly summarize what you see and what it means in 1-2 sentences.
+      const prompt = `System: You are KUSMUS Vision Assistant. You have just looked at a scene and extracted the following text via on-device OCR. Briefly summarize what you see and what it means in 1-2 concise sentences.
 Extracted Text:
 "${extractedText}"
 
-JARVIS Summary:`;
+KUSMUS Summary:`;
 
       let responseText = '';
       await modelStore.engine.completion({
@@ -115,6 +115,12 @@ JARVIS Summary:`;
           <TouchableOpacity style={styles.analyzeBtn} onPress={handleAnalyze} disabled={isAnalyzing}>
             <Text style={styles.analyzeBtnText}>ANALYZE SCENE</Text>
           </TouchableOpacity>
+        </View>
+      )}
+
+      {isActive && hasPermission && !device && (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>No camera device detected on this hardware.</Text>
         </View>
       )}
 

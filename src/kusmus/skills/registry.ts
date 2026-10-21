@@ -133,53 +133,6 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     },
   },
   {
-    id: 'kusmus_omni',
-    name: 'KUSMUS Omni-Tool',
-    category: 'System',
-    description:
-      'Proprietary AI capability layer. Integrates multi-modal tools including Python, Batch, MCP, and hardware communication (Bluetooth, WiFi, Satellite).',
-    icon: '🔋',
-    version: '2.0.0 (Concept)',
-    source: 'proprietary/omni',
-    isInstalled: true,
-    schema: {
-      name: 'kusmus_omni_execute',
-      description: 'Execute a command using one of the Omni-Tool protocols',
-      parameters: {
-        type: 'object',
-        properties: {
-          protocol: {
-            type: 'string',
-            enum: [
-              'python',
-              'batch',
-              'mcp',
-              'api',
-              'websockets',
-              'bluetooth',
-              'wifi',
-              'satellite',
-            ],
-            description: 'The communication or execution protocol to use',
-          },
-          command: {
-            type: 'string',
-            description: 'The specific command or data package to transmit',
-          },
-          params: {
-            type: 'object',
-            description: 'Additional parameters for the specific protocol',
-          },
-        },
-        required: ['protocol', 'command'],
-      },
-      returns: {
-        type: 'object',
-        description: 'Result of the omni-tool execution',
-      },
-    },
-  },
-  {
     id: 'web_search',
     name: 'Web Search API',
     category: 'Research',
@@ -472,39 +425,6 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
       returns: {
         type: 'object',
         description: 'Extracted raw text content',
-      },
-    },
-  },
-  {
-    id: 'voice_cloning_profile',
-    name: 'Sovereign Voice Cloner',
-    category: 'Intelligence',
-    description:
-      'Clone reference voice style vectors from short audio clips to customize the TTS engine voice profile.',
-    icon: '🗣️',
-    version: '1.0.0',
-    source: 'kusmus/cloner',
-    isInstalled: true,
-    schema: {
-      name: 'clone_user_voice',
-      description: 'Load an audio reference file and generate a voice cloning profile',
-      parameters: {
-        type: 'object',
-        properties: {
-          audio_uri: {
-            type: 'string',
-            description: 'Path to user recorded audio file (WAV format)',
-          },
-          voice_name: {
-            type: 'string',
-            description: 'Desired display name for the cloned voice',
-          },
-        },
-        required: ['audio_uri', 'voice_name'],
-      },
-      returns: {
-        type: 'object',
-        description: 'Status of cloning profile output',
       },
     },
   },

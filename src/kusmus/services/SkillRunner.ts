@@ -292,8 +292,6 @@ class SkillRunner {
         return this.runPdfRag(params);
       case 'image_ocr_extract':
         return this.runImageOcr(params);
-      case 'voice_cloning_profile':
-        return this.runVoiceCloning(params);
       case 'web_search':
         return this.runWebSearch(params);
       case 'web_scraper':
@@ -308,13 +306,6 @@ class SkillRunner {
         return this.runAnalyzeHealthData(params);
       case 'generate_presentation':
         return this.runGeneratePresentation(params);
-      case 'read_calendar_events':
-        return this.runReadCalendarEvents(params);
-      case 'fetch_stock_ticker':
-        return this.runFetchStockTicker(params);
-      case 'kusmus_omni':
-      case 'kusmus_omni_execute':
-        return this.runKusmusOmni(params);
       case 'knowledge_ingestion':
       case 'ingest_knowledge_folder':
         return this.runKnowledgeIngestion(params);
@@ -846,14 +837,6 @@ print(json.dumps(result))
     };
   }
 
-  private async runVoiceCloning(params: any): Promise<SkillResult> {
-    const res = await ragService.cloneVoice(params.audio_uri, params.voice_name);
-    return {
-      success: res.success,
-      data: { voiceId: res.voiceId, message: res.message },
-      error: res.success ? undefined : res.message,
-    };
-  }
 
 
 
