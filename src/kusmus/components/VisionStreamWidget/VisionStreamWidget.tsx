@@ -9,12 +9,24 @@ import {modelStore} from '../../../store';
 import {skillRunner} from '../../services/SkillRunner';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-export const VisionStreamWidget: React.FC = observer(() => {
+export interface VisionStreamWidgetProps {
+  onPhotoCaptured?: (uri: string) => void;
+  onExtractedText?: (text: string) => void;
+  onClose?: () => void;
+  initialActive?: boolean;
+}
+
+export const VisionStreamWidget: React.FC<VisionStreamWidgetProps> = observer(({
+  onPhotoCaptured,
+  onExtractedText,
+  onClose,
+  initialActive = false,
+}) => {
   const device = useCameraDevice('back');
   const cameraRef = useRef<Camera>(null);
   
   const [hasPermission, setHasPermission] = useState(false);
-  const [isActive, setIsActive] = useState(false);
+  const [isActive, setIsActive] = useState(initialActive);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
   const [lastPhotoUri, setLastPhotoUri] = useState<string | null>(null);
@@ -45,6 +57,7 @@ export const VisionStreamWidget: React.FC = observer(() => {
       });
       const uri = `file://${photo.path}`;
       setLastPhotoUri(uri);
+      onPhotoCaptured?.(uri);
       
       // Stop live preview while analyzing to save resources
       setIsActive(false);
@@ -55,6 +68,7 @@ export const VisionStreamWidget: React.FC = observer(() => {
       if (!ocrResult.success || !ocrResult.data || ocrResult.data.trim() === '') {
         setAnalysisResult('No readable text detected in the image.');
         setIsAnalyzing(false);
+        onExtractedText?.('No readable text detected in the image.');
         return;
       }
 
@@ -83,6 +97,7 @@ KUSMUS Summary:`;
       });
 
       setAnalysisResult(responseText.trim());
+      onExtractedText?.(responseText.trim());
     } catch (e: any) {
       setAnalysisResult(`Error: ${e.message}`);
     } finally {
@@ -100,7 +115,14 @@ KUSMUS Summary:`;
             <Text style={styles.toggleText}>{isActive ? 'LIVE' : 'STANDBY'}</Text>
           </TouchableOpacity>
         </View>
-        <StatusIndicator status={isActive ? 'active' : isAnalyzing ? 'loading' : 'idle'} size={6} showLabel={false} />
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+          <StatusIndicator status={isActive ? 'active' : isAnalyzing ? 'loading' : 'idle'} size={6} showLabel={false} />
+          {onClose && (
+            <TouchableOpacity onPress={onClose} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+              <Text style={{color: TEXT.secondary, fontSize: 16, fontWeight: 'bold', paddingHorizontal: 4}}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {isActive && hasPermission && device && (

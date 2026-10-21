@@ -8,6 +8,7 @@ import {
   Alert,
   ScrollView,
   Image,
+  Modal,
 } from 'react-native';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {useCameraPermission} from 'react-native-vision-camera';
@@ -18,6 +19,7 @@ import {observer} from 'mobx-react';
 import {IconButton, Text} from 'react-native-paper';
 
 import {hasVideoCapability} from '../../utils/pal-capabilities';
+import {VisionStreamWidget} from '../../kusmus/components/VisionStreamWidget/VisionStreamWidget';
 import {ModelCapabilities} from '../../utils/modelCapabilities';
 
 import {
@@ -177,6 +179,7 @@ export const ChatInput = observer(
     const [isRecording, setIsRecording] = React.useState(false);
     const [isLiveMoodActive, setIsLiveMoodActive] = React.useState(false);
     const [liveMoodType, setLiveMoodType] = React.useState<'screen' | 'camera' | null>(null);
+    const [isVisionModalVisible, setIsVisionModalVisible] = React.useState(false);
     // State for selected document attachments (name + uri chips) — per-message, cleared on send
     const [selectedDocuments, setSelectedDocuments] = React.useState<
       Array<{name: string; uri: string}>
@@ -824,20 +827,30 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                       <PlusIcon width={20} height={20} stroke={plusColor} />
                     </TouchableOpacity>
                   }>
-                  {effectiveHasVision && (
-                    <>
-                      <Menu.Item
-                        label={l10n.camera?.takePhoto || 'Camera (Take Photo)'}
-                        icon="camera"
-                        onPress={handleTakePhoto}
-                      />
-                      <Menu.Item
-                        label={l10n.common?.gallery || 'Gallery (Select Images)'}
-                        icon="image"
-                        onPress={handleSelectImages}
-                      />
-                    </>
-                  )}
+                  <Menu.Item
+                    label={l10n.camera?.takePhoto || 'Camera (Take Photo)'}
+                    icon="camera"
+                    onPress={() => {
+                      setShowImageUploadMenu(false);
+                      handleTakePhoto();
+                    }}
+                  />
+                  <Menu.Item
+                    label="Live Vision & OCR Scanner"
+                    icon="camera-iris"
+                    onPress={() => {
+                      setShowImageUploadMenu(false);
+                      setIsVisionModalVisible(true);
+                    }}
+                  />
+                  <Menu.Item
+                    label={l10n.common?.gallery || 'Gallery (Select Images)'}
+                    icon="image"
+                    onPress={() => {
+                      setShowImageUploadMenu(false);
+                      handleSelectImages();
+                    }}
+                  />
                   {effectiveHasAudio && (
                     <Menu.Item
                       label="Attach Audio File(s)"
@@ -858,17 +871,6 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
                     onPress={() => {
                       setShowImageUploadMenu(false);
                       handleUploadDocument();
-                    }}
-                  />
-
-                  <Menu.Item
-                    label="Live Camera Feed"
-                    icon="camera-gopro"
-                    onPress={() => {
-                      setShowImageUploadMenu(false);
-                      setIsLiveMoodActive(true);
-                      setLiveMoodType('camera');
-                      onLiveVisionPress?.();
                     }}
                   />
                 </Menu>
@@ -1045,6 +1047,33 @@ print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
           isVisible={isArtifactDrawerVisible}
           onClose={() => setIsArtifactDrawerVisible(false)}
         />
+
+        {/* Live Vision Stream & OCR Modal */}
+        {isVisionModalVisible && (
+          <Modal
+            visible={isVisionModalVisible}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setIsVisionModalVisible(false)}>
+            <View style={styles.visionModalOverlay}>
+              <View style={styles.visionModalContent}>
+                <VisionStreamWidget
+                  initialActive={true}
+                  onClose={() => setIsVisionModalVisible(false)}
+                  onPhotoCaptured={uri => {
+                    setSelectedImages([...selectedImages, uri]);
+                  }}
+                  onExtractedText={extracted => {
+                    if (extracted && !extracted.startsWith('No readable text')) {
+                      setText(prev => (prev ? `${prev}\n\n[OCR Text]: ${extracted}` : `[OCR Text]: ${extracted}`));
+                      setIsVisionModalVisible(false);
+                    }
+                  }}
+                />
+              </View>
+            </View>
+          </Modal>
+        )}
       </View>
     );
   },

@@ -273,4 +273,15 @@ export const createStyles = ({
       fontSize: 11,
       lineHeight: 14,
     },
+    visionModalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.85)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 16,
+    },
+    visionModalContent: {
+      width: '100%',
+      maxWidth: 420,
+    },
   });
