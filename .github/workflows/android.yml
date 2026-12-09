@@ -39,6 +39,12 @@ jobs:
         run: |
           yarn install --frozen-lockfile
 
+      - name: TypeScript validation
+        run: yarn typecheck
+
+      - name: Automated Jest tests
+        run: yarn test --runInBand --coverage=false --passWithNoTests
+
       - name: Setup Gradle Cache
         uses: gradle/actions/setup-gradle@v3
         with:
