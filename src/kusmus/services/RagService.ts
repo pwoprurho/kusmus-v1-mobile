@@ -123,6 +123,7 @@ class RagService {
   private documentGenerations = new Map<string, number>();
   private nativeIndexSyncPromise: Promise<void> | null = null;
   private embeddingCache = new Map<string, number[]>();
+  private storedVectorCache = new Map<string, number[]>();
   private chunkTextCache = new Map<string, {text: string; count: number; tokens: string[]; frequencies: Record<string, number>}>();
 
   private getChunkTextStats(chunkKey: string, rawText: string) {
@@ -1043,13 +1044,13 @@ print(result)
         // Try embedding cosine similarity first
         if (queryVector.length > 0 && chunk.embeddingVector && chunk.embeddingVector !== '[]') {
           try {
-            let chunkVector = this.embeddingCache.get(chunkKey);
+            let chunkVector = this.storedVectorCache.get(chunkKey);
             if (!chunkVector) {
               chunkVector = JSON.parse(chunk.embeddingVector);
-              this.embeddingCache.set(chunkKey, chunkVector as number[]);
-              if (this.embeddingCache.size > 500) {
-                const firstKey = this.embeddingCache.keys().next().value;
-                if (firstKey) this.embeddingCache.delete(firstKey);
+              this.storedVectorCache.set(chunkKey, chunkVector as number[]);
+              if (this.storedVectorCache.size > 500) {
+                const firstKey = this.storedVectorCache.keys().next().value;
+                if (firstKey) this.storedVectorCache.delete(firstKey);
               }
             }
             simScore = this.cosineSimilarity(queryVector, chunkVector as number[]);
