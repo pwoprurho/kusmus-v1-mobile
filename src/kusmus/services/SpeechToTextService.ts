@@ -1,5 +1,10 @@
 import {PermissionsAndroid, Platform} from 'react-native';
-import AudioRecord from '@fugood/react-native-audio-pcm-stream';
+const AudioRecord = require('@fugood/react-native-audio-pcm-stream').default as {
+  init: (options: { sampleRate: number; channels: number; bitsPerSample: number; audioSource?: number; bufferSize?: number }) => void;
+  start: () => void;
+  stop: () => Promise<string>;
+  on: (event: 'data', callback: (data: string) => void) => unknown;
+};
 import {Buffer} from 'safe-buffer';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {initWhisper, WhisperContext} from 'whisper.rn';
@@ -13,6 +18,7 @@ let whisperContextPromise: Promise<WhisperContext> | null = null;
 let recordingChunks: string[] = [];
 let recordingBytes = 0;
 let recordingActive = false;
+let recordingLimitReached = false;
 
 async function requestMicrophonePermission(): Promise<void> {
   if (Platform.OS !== 'android') {
@@ -79,6 +85,7 @@ export const speechToTextService = {
     await requestMicrophonePermission();
     recordingChunks = [];
     recordingBytes = 0;
+    recordingLimitReached = false;
 
     AudioRecord.init({
       sampleRate: SAMPLE_RATE,
@@ -89,9 +96,10 @@ export const speechToTextService = {
     });
     AudioRecord.on('data', (chunk: string) => {
       if (!recordingActive || recordingBytes >= MAX_AUDIO_BYTES) return;
-      const bytes = Math.floor((chunk.length * 3) / 4);
+      const bytes = Buffer.from(chunk, 'base64').length;
       if (recordingBytes + bytes > MAX_AUDIO_BYTES) {
-        throw new Error('Recording reached the 60-second limit.');
+        recordingLimitReached = true;
+        return;
       }
       recordingChunks.push(chunk);
       recordingBytes += bytes;
@@ -108,8 +116,13 @@ export const speechToTextService = {
     await AudioRecord.stop();
 
     const chunks = recordingChunks;
+    const limitReached = recordingLimitReached;
     recordingChunks = [];
     recordingBytes = 0;
+    recordingLimitReached = false;
+    if (limitReached) {
+      throw new Error('Recording reached the 60-second limit. Please try a shorter voice prompt.');
+    }
     if (chunks.length === 0) {
       throw new Error('No audio was captured. Please try again.');
     }
