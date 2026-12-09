@@ -11,7 +11,7 @@ interface InputSliderProps {
   label?: string;
   labelVariant?: VariantProp<string>;
   description?: string;
-  value: number;
+  value?: number;
   onValueChange: (value: number) => void;
   min?: number;
   max?: number;
@@ -33,7 +33,7 @@ export const InputSlider: React.FC<InputSliderProps> = ({
   label,
   labelVariant = 'titleMedium',
   description,
-  value,
+  value = 0,
   onValueChange,
   min = 0,
   max = 1,
