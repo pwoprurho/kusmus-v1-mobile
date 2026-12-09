@@ -438,13 +438,17 @@ export const ChatInput = observer(
           // file paths for offline RAG ingestion after the picker session ends.
           let newDocs: Array<{name: string; uri: string}> = [];
           if (pickedFiles.length > 0) {
-            const filesToCopy = pickedFiles.map((file, index) => ({
-              uri: file.uri,
-              fileName: file.name || `document-${Date.now()}-${index}.bin`,
-              ...(file.isVirtual && file.convertibleToMimeTypes?.[0]?.mimeType
-                ? {convertVirtualFileToType: file.convertibleToMimeTypes[0].mimeType}
-                : {}),
-            })) as [{uri: string; fileName: string; convertVirtualFileToType?: string}, ...{uri: string; fileName: string; convertVirtualFileToType?: string}[]];
+            const filesToCopy = pickedFiles.map((file, index) => {
+              const originalName = file.name || `document-${index}.bin`;
+              const safeName = originalName.split(/[\\/]/).pop()?.replace(/[^a-zA-Z0-9._-]/g, '_') || `document-${index}.bin`;
+              return {
+                uri: file.uri,
+                fileName: `${Date.now()}-${index}-${safeName}`,
+                ...(file.isVirtual && file.convertibleToMimeTypes?.[0]?.mimeType
+                  ? {convertVirtualFileToType: file.convertibleToMimeTypes[0].mimeType}
+                  : {}),
+              };
+            }) as [{uri: string; fileName: string; convertVirtualFileToType?: string}, ...{uri: string; fileName: string; convertVirtualFileToType?: string}[]];
 
             const copyResults = await keepLocalCopy({
               files: filesToCopy,
