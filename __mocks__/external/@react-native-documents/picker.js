@@ -11,7 +11,7 @@ export const keepLocalCopy = jest.fn(async ({files, destination}) =>
   files.map(file => ({
     status: 'success',
     sourceUri: file.uri,
-    localUri: `/mock/${destination}/${file.fileName}`,
+    localUri: `${destination === 'documentDirectory' ? '/path/to/documents' : '/path/to/cache'}/${file.fileName}`,
   })),
 );
 
