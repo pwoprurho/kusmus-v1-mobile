@@ -11,6 +11,9 @@ jobs:
   build:
     name: Build Android Debug and Release APK
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout repository
@@ -28,12 +31,15 @@ jobs:
           node-version: '22'
           cache: 'yarn'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "ndk;27.3.13750724"
+          # Use the Android SDK already provisioned on GitHub's Ubuntu runner.
+          # android-actions/setup-android currently attempts to install the removed
+          # legacy 'tools' package, which fails before the build can start.
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then echo "sdkmanager not found under $ANDROID_HOME"; exit 1; fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "ndk;27.3.13750724"
 
       - name: Install dependencies
         run: |
