@@ -32,9 +32,19 @@ jest.mock('../../../hooks', () => ({
 jest.mock('../../../store', () => ({
   chatSessionStore: {
     activePalId: null,
+    activeSessionId: null,
+    sessions: [],
+    newChatPalId: null,
+    isEditMode: false,
+    isGenerating: false,
+    getActiveDocumentsForCurrentSession: jest.fn().mockReturnValue([]),
+    removeActiveDocumentFromCurrentSession: jest.fn(),
   },
   modelStore: {
     activeModel: null,
+    activeModelId: undefined,
+    models: [],
+    isContextLoading: false,
   },
   palStore: {
     pals: [],
