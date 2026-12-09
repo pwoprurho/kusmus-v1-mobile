@@ -198,7 +198,7 @@ describe('benchmarkMigration', () => {
 
       expect(migratedResult.initSettings?.n_ctx).toBe(N_CONTEXT);
       expect(migratedResult.initSettings).not.toHaveProperty('n_context');
-      expect(migratedResult.initSettings?.version).toBe('2.2');
+      expect(migratedResult.initSettings?.version).toBe('2.3');
     });
   });
 
@@ -297,7 +297,7 @@ describe('benchmarkMigration', () => {
 
       expect(migratedResult.initSettings?.n_ctx).toBe(N_CONTEXT);
       expect(migratedResult.initSettings).not.toHaveProperty('n_context');
-      expect(migratedResult.initSettings?.version).toBe('2.2');
+      expect(migratedResult.initSettings?.version).toBe('2.3');
     });
   });
 });
