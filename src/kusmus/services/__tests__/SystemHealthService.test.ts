@@ -11,6 +11,10 @@ jest.mock('react-native-device-info', () => ({
   getTotalDiskCapacity: jest.fn(),
 }));
 
+jest.mock('../../../utils/network', () => ({
+  checkConnectivity: jest.fn().mockResolvedValue(true),
+}));
+
 jest.mock('../../store/KusmusStore', () => ({
   kusmusStore: {
     updateSystemHealth: jest.fn(),
@@ -50,11 +54,15 @@ describe('SystemHealthService', () => {
   });
 
   describe('Timer functionality', () => {
+    let pollMetricsSpy: jest.SpyInstance;
+
     beforeEach(() => {
       jest.useFakeTimers();
+      pollMetricsSpy = jest.spyOn(systemHealthService as any, 'pollMetrics').mockResolvedValue(undefined);
     });
 
     afterEach(() => {
+      pollMetricsSpy.mockRestore();
       jest.useRealTimers();
     });
 
