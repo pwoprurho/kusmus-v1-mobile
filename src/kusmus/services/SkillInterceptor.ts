@@ -96,7 +96,7 @@ class SkillInterceptor {
    * Process a message text to check for embedded tool calls.
    * Looks for JSON patterns like {"call": "...", "params": {...}}
    */
-  async intercept(text: string): Promise<InterceptionResult> {
+  async intercept(text: string, allowedSkillIds?: string[]): Promise<InterceptionResult> {
     // Convert explicit Python fences into the registered Python tool call.
     const pythonBlockRegex = /```python\s*\n([\s\S]*?)\n```/i;
     const pythonBlockMatch = text.match(pythonBlockRegex);
@@ -118,7 +118,9 @@ class SkillInterceptor {
       const skill = getSkillById(skillName);
       let result: SkillResult;
 
-      if (!skill || !skill.isInstalled) {
+      if (allowedSkillIds && !allowedSkillIds.includes(skillName)) {
+        result = {success: false, error: `Tool '${skillName}' is not available to this specialist or the tool execution budget has been used. Provide a final answer or ask the user to continue.`};
+      } else if (!skill || !skill.isInstalled) {
         result = {success: false, error: `Tool '${skillName}' is not registered or is not installed.`};
       } else {
         const validationError = validateToolArguments(skill, params);
