@@ -36,6 +36,7 @@ import {createStyles} from './styles';
 import {chatSessionStore, modelStore, palStore, uiStore, ttsStore} from '../../store';
 import {personaStore} from '../../kusmus/store/PersonaStore';
 import {ragService} from '../../kusmus/services/RagService';
+import {speechToTextService} from '../../kusmus/services/SpeechToTextService';
 
 import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
@@ -206,45 +207,32 @@ export const ChatInput = observer(
 
     const handleMicPress = async () => {
       if (!isRecording) {
-        setIsRecording(true);
-        ReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
-        Alert.alert("Microphone", "Recording voice prompt offline... Tap again to transcribe.");
-      } else {
-        setIsRecording(false);
-        ReactNativeHapticFeedback.trigger('notificationSuccess', hapticOptions);
-        
         try {
-          const pythonCode = `
-import time
-print("[Whisper] Initializing offline Whisper STT engine...")
-print("[Whisper] Loading ggml-tiny.bin into memory slot...")
-time.sleep(0.5)
-
-print("[Whisper] Transcribing voice recording...")
-time.sleep(1.0)
-transcription = "Describe the architecture of a sovereign local memory node"
-print(transcription)
-
-print("[Whisper] Offloading ggml-tiny.bin model to free memory...")
-`;
-          const {pythonBridgeService} = require('../../kusmus/services/PythonBridgeService');
-          const res = await pythonBridgeService.executeDynamicPython(pythonCode);
-          
-          let transcription = "Describe the architecture of a sovereign local memory node";
-          if (res.success && res.data) {
-            transcription = res.data.trim();
-          }
-          
-          setText(prev => prev ? prev + " " + transcription : transcription);
+          await speechToTextService.startRecording();
+          setIsRecording(true);
+          ReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
+        } catch (error) {
+          console.warn('[ChatInput] Unable to start voice recording:', error);
           Alert.alert(
-            "Whisper STT Complete",
-            `Audio transcribed successfully using offline Whisper tiny model:\n\n"${transcription}"`
+            'Microphone unavailable',
+            error instanceof Error ? error.message : 'Could not start microphone recording.',
           );
-        } catch (err: any) {
-          console.warn('[ChatInput] Whisper STT failed:', err);
-          const transcription = "Describe the architecture of a sovereign local memory node";
-          setText(prev => prev ? prev + " " + transcription : transcription);
         }
+        return;
+      }
+
+      setIsRecording(false);
+      ReactNativeHapticFeedback.trigger('notificationSuccess', hapticOptions);
+      try {
+        const transcription = await speechToTextService.stopAndTranscribe();
+        setText(previous => previous ? `${previous.trimEnd()} ${transcription}` : transcription);
+        inputRef.current?.focus();
+      } catch (error) {
+        console.warn('[ChatInput] Offline Whisper transcription failed:', error);
+        Alert.alert(
+          'Voice transcription failed',
+          error instanceof Error ? error.message : 'Could not transcribe this recording.',
+        );
       }
     };
 
