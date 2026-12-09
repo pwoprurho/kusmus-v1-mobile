@@ -840,19 +840,6 @@ print(result)
         return {success: false, context: '', sourceFiles: [], message: 'Query is empty.'};
       }
       const safeTopK = Math.max(1, Math.min(20, Math.floor(topK) || 5));
-      provider = await this.getActiveEmbeddingProvider();
-      let queryVector: number[] = [];
-
-      if (provider) {
-        try {
-          const vectors = await provider.embed([query]);
-          if (vectors && vectors.length > 0 && vectors[0].length === 384) {
-            queryVector = vectors[0];
-          }
-        } catch (e) {
-          console.warn('[RagService] Failed to generate query embedding:', e);
-        }
-      }
 
       // Load the source-of-truth records before native retrieval. The native
       // index is only safe as a fast path when every eligible chunk has a
@@ -874,6 +861,21 @@ print(result)
           message: 'No documents indexed in the RAG database. Please select and index some documents first.',
         };
       }
+
+      provider = await this.getActiveEmbeddingProvider();
+      let queryVector: number[] = [];
+
+      if (provider) {
+        try {
+          const vectors = await provider.embed([query]);
+          if (vectors && vectors.length > 0 && vectors[0].length === 384) {
+            queryVector = vectors[0];
+          }
+        } catch (e) {
+          console.warn('[RagService] Failed to generate query embedding:', e);
+        }
+      }
+
 
       const expectedByDocument = new Map<string, number>();
       for (const chunk of allChunks) {
