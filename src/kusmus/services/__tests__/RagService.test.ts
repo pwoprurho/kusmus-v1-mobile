@@ -595,7 +595,7 @@ describe('RagService', () => {
         isDownloaded: true,
         kusmusMeta: {kusmusRole: 'embedding'},
       }];
-      modelStore.getModelFullPath.mockResolvedValue('/models/minilm.gguf');
+      const getModelPathSpy = jest.spyOn(modelStore, 'getModelFullPath').mockResolvedValue('/models/minilm.gguf');
       llama.initLlama.mockResolvedValue(context);
 
       try {
@@ -617,7 +617,7 @@ describe('RagService', () => {
         expect(context.release).toHaveBeenCalledTimes(1);
       } finally {
         modelStore.models = [];
-        modelStore.getModelFullPath.mockReset();
+        getModelPathSpy.mockRestore();
         llama.initLlama.mockReset();
       }
     });
