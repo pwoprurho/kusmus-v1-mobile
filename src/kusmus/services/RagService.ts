@@ -115,7 +115,23 @@ class RagService {
   private embeddingQueue: Promise<void> = Promise.resolve();
   private documentGenerations = new Map<string, number>();
   private embeddingCache = new Map<string, number[]>();
-  private chunkTextCache = new Map<string, {text: string; count: number}>();
+  private chunkTextCache = new Map<string, {text: string; count: number; tokens: string[]; frequencies: Record<string, number>}>();
+
+  private getChunkTextStats(chunkKey: string, rawText: string) {
+    let stats = this.chunkTextCache.get(chunkKey);
+    if (stats) return stats;
+    const text = rawText.toLowerCase();
+    const tokens = text.match(/[a-z0-9_]+/g) || [];
+    const frequencies: Record<string, number> = {};
+    for (const token of tokens) frequencies[token] = (frequencies[token] || 0) + 1;
+    stats = {text, count: Math.max(1, tokens.length), tokens, frequencies};
+    this.chunkTextCache.set(chunkKey, stats);
+    if (this.chunkTextCache.size > 500) {
+      const firstKey = this.chunkTextCache.keys().next().value;
+      if (firstKey) this.chunkTextCache.delete(firstKey);
+    }
+    return stats;
+  }
 
   private isValidEmbedding(vector: number[]): boolean {
     return Array.isArray(vector) && vector.length === 384 && vector.every(Number.isFinite);
@@ -911,24 +927,9 @@ print(result)
         }
         for (const chunk of allChunks) {
           const chunkKey = chunk.id || `${chunk.documentName}:${chunk.chunkIndex}`;
-          let stats = this.chunkTextCache.get(chunkKey);
-          if (!stats) {
-            const text = chunk.contentText.toLowerCase();
-            let count = 1;
-            for (let i = 0; i < text.length; i++) {
-              if (text[i] === ' ') count++;
-            }
-            stats = { text, count };
-            this.chunkTextCache.set(chunkKey, stats);
-            if (this.chunkTextCache.size > 500) {
-              const firstKey = this.chunkTextCache.keys().next().value;
-              if (firstKey) this.chunkTextCache.delete(firstKey);
-            }
-          }
+          const stats = this.getChunkTextStats(chunkKey, chunk.contentText);
           for (const token of queryTokens) {
-            if (stats.text.includes(token)) {
-              df[token]++;
-            }
+            if ((stats.frequencies[token] || 0) > 0) df[token]++;
           }
         }
       }
@@ -980,28 +981,11 @@ print(result)
         // Fallback to TF-IDF if embedding failed or not present
         if (!usedEmbeddings) {
           if (queryTokens.length > 0) {
-            let stats = this.chunkTextCache.get(chunkKey);
-            if (!stats) {
-              const text = chunk.contentText.toLowerCase();
-              let count = 1;
-              for (let i = 0; i < text.length; i++) {
-                if (text[i] === ' ') count++;
-              }
-              stats = { text, count };
-              this.chunkTextCache.set(chunkKey, stats);
-            }
-            
+            const stats = this.getChunkTextStats(chunkKey, chunk.contentText);
             const docLength = stats.count;
-
             for (const token of queryTokens) {
-              let count = 0;
-              let pos = stats.text.indexOf(token);
-              while (pos !== -1) {
-                count++;
-                pos = stats.text.indexOf(token, pos + token.length);
-              }
-              const tf = count / docLength;
-              simScore += tf * (idf[token] || 0.0);
+              const termFrequency = stats.frequencies[token] || 0;
+              simScore += (termFrequency / docLength) * (idf[token] || 0.0);
             }
           } else {
             const qLower = query.toLowerCase();
