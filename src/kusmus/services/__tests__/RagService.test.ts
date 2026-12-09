@@ -458,6 +458,26 @@ describe('RagService', () => {
       expect(text).toBe('# Hello World\nThis is a test.');
     });
 
+    it('copies Android content URIs before reading plain text', async () => {
+      const picker = require('@react-native-documents/picker');
+      const localPath = '/mock/cachesDirectory/notes.txt';
+      mockFileContents[localPath] = 'Text copied from the Android document provider.';
+
+      const text = await ragService.readTextFromFile(
+        'content://com.android.providers.downloads.documents/document/123',
+        'notes.txt',
+      );
+
+      expect(text).toBe('Text copied from the Android document provider.');
+      expect(picker.keepLocalCopy).toHaveBeenCalledWith({
+        files: [{
+          uri: 'content://com.android.providers.downloads.documents/document/123',
+          fileName: 'notes.txt',
+        }],
+        destination: 'cachesDirectory',
+      });
+    });
+
     it('returns empty string on file read error', async () => {
       const text = await ragService.readTextFromFile('/nonexistent/path.txt');
 
