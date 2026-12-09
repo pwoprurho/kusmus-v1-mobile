@@ -1,4 +1,4 @@
-import { open, DB } from '@op-engineering/op-sqlite';
+import {open, DB} from '@op-engineering/op-sqlite';
 
 export interface VectorChunk {
   id: string;
@@ -9,245 +9,292 @@ export interface VectorChunk {
 
 export interface SearchResult {
   chunk: VectorChunk;
+  /** Cosine distance from sqlite-vec. Valid range is 0 (identical) to 2 (opposite). */
   distance: number;
 }
 
+type VectorBatchItem = {
+  id: string;
+  documentName: string;
+  contentText: string;
+  chunkIndex: number;
+  embedding: number[];
+};
+
+const VECTOR_DIMENSION = 384;
+const VECTOR_TABLE = 'vss_chunks_cosine_v2';
+
 class NativeVectorDB {
-  private db: DB;
+  private db: DB | null = null;
+  private ready = false;
 
   constructor() {
-    this.db = open({ name: 'rag_index.sqlite' });
-    this.initDB();
-  }
-
-  private initDB() {
     try {
-      // Create standard table for storing text metadata
-      this.db.executeSync(`
-        CREATE TABLE IF NOT EXISTS chunks (
-          id TEXT PRIMARY KEY,
-          document_name TEXT,
-          content_text TEXT,
-          chunk_index INTEGER
-        );
-      `);
-
-      // Create the sqlite-vec virtual table, strictly locked to 384 dimensions for Local models
-      this.db.executeSync(`
-        CREATE VIRTUAL TABLE IF NOT EXISTS vss_chunks USING vec0(
-          embedding float[384]
-        );
-      `);
-      
-      console.log('[NativeVectorDB] Initialized successfully.');
-    } catch (e) {
-      console.warn('[NativeVectorDB] Initialization failed (is sqlite-vss linked?):', e);
+      this.db = open({name: 'rag_index.sqlite'});
+      this.initDB();
+    } catch (error) {
+      // RAG must remain usable through WatermelonDB + JS retrieval if the
+      // optional native SQLite vector extension cannot be opened.
+      console.warn('[NativeVectorDB] Native index unavailable; JS fallback remains active:', error);
     }
   }
 
-  /**
-   * Clears all stored chunks. Useful if switching embedding models.
-   */
-  public clearAll() {
-    this.db.executeSync('DELETE FROM chunks;');
-    this.db.executeSync('DELETE FROM vss_chunks;');
+  private initDB(): void {
+    if (!this.db) return;
+    try {
+      this.db.executeSync(`
+        CREATE TABLE IF NOT EXISTS chunks (
+          id TEXT PRIMARY KEY,
+          document_name TEXT NOT NULL,
+          content_text TEXT NOT NULL,
+          chunk_index INTEGER NOT NULL
+        );
+      `);
+
+      // v2 is deliberately separate from the old default-L2 table. RAG
+      // thresholds and ranking use cosine similarity, so L2 distances must
+      // never be interpreted as cosine distances.
+      this.db.executeSync(`
+        CREATE VIRTUAL TABLE IF NOT EXISTS ${VECTOR_TABLE} USING vec0(
+          embedding float[${VECTOR_DIMENSION}] distance_metric=cosine
+        );
+      `);
+
+      // Migrate vectors already stored in the old L2 table. The vector values
+      // themselves are metric-independent; only the index's distance metric
+      // changes. Missing legacy table is expected on a fresh install.
+      try {
+        this.db.executeSync(`
+          INSERT INTO ${VECTOR_TABLE}(rowid, embedding)
+          SELECT old.rowid, old.embedding
+          FROM vss_chunks old
+          WHERE NOT EXISTS (
+            SELECT 1 FROM ${VECTOR_TABLE} current WHERE current.rowid = old.rowid
+          );
+        `);
+      } catch (migrationError) {
+        console.info('[NativeVectorDB] No legacy vector index to migrate:', migrationError);
+      }
+
+      this.ready = true;
+      console.log('[NativeVectorDB] Cosine vector index initialized.');
+    } catch (error) {
+      this.ready = false;
+      console.warn('[NativeVectorDB] Native vector index initialization failed; JS fallback remains active:', error);
+    }
   }
 
-  /**
-   * Inserts a single text chunk and its vector into the database.
-   */
+  private isValidVector(vector: number[]): boolean {
+    return Array.isArray(vector) &&
+      vector.length === VECTOR_DIMENSION &&
+      vector.every(value => Number.isFinite(value));
+  }
+
+  public clearAll(): void {
+    if (!this.db) return;
+    try {
+      this.db.executeSync('DELETE FROM chunks;');
+      if (this.ready) {
+        this.db.executeSync(`DELETE FROM ${VECTOR_TABLE};`);
+      }
+      try {
+        this.db.executeSync('DELETE FROM vss_chunks;');
+      } catch {
+        // Legacy index may not exist on a fresh installation.
+      }
+    } catch (error) {
+      console.warn('[NativeVectorDB] Failed to clear native index:', error);
+    }
+  }
+
+  /** Remove both metadata and vector rows for a document before it is re-indexed. */
+  public async deleteDocument(documentName: string): Promise<void> {
+    if (!this.db) return;
+    try {
+      const existing = await this.db.execute(
+        'SELECT rowid FROM chunks WHERE document_name = ?',
+        [documentName],
+      );
+      for (const row of existing.rows || []) {
+        const rowId = row.rowid;
+        if (this.ready && rowId !== undefined && rowId !== null) {
+          await this.db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
+        }
+        // Clean up the deprecated L2 table as well when it exists.
+        try {
+          if (rowId !== undefined && rowId !== null) {
+            await this.db.execute('DELETE FROM vss_chunks WHERE rowid = ?', [rowId]);
+          }
+        } catch {
+          // Legacy index may not exist.
+        }
+      }
+      await this.db.execute('DELETE FROM chunks WHERE document_name = ?', [documentName]);
+    } catch (error) {
+      console.warn('[NativeVectorDB] Failed to delete document from native index:', error);
+      // Do not throw: WatermelonDB remains the source of truth.
+    }
+  }
+
   public async insertChunk(
     id: string,
     documentName: string,
     contentText: string,
     chunkIndex: number,
-    embedding: number[]
-  ) {
-    if (embedding.length !== 384) {
-      throw new Error(`[VectorDB] Expected 384 dimensions, got ${embedding.length}. Local model required.`);
-    }
-
-    // Insert metadata
-    await this.db.execute(
-      `INSERT OR REPLACE INTO chunks (id, document_name, content_text, chunk_index) VALUES (?, ?, ?, ?)`,
-      [id, documentName, contentText, chunkIndex]
-    );
-
-    // Retrieve the sqlite autoincrement rowid to link with the vss table
-    const result = await this.db.execute(`SELECT rowid FROM chunks WHERE id = ?`, [id]);
-    if (result.rows && result.rows.length > 0) {
-      const rowid = result.rows[0].rowid;
-
-      // Insert vector into sqlite-vss virtual table
-      await this.db.execute(
-        `INSERT OR REPLACE INTO vss_chunks (rowid, embedding) VALUES (?, ?)`,
-        [rowid, JSON.stringify(embedding)]
-      );
-    }
+    embedding: number[],
+  ): Promise<void> {
+    await this.insertChunksBatch([{
+      id,
+      documentName,
+      contentText,
+      chunkIndex,
+      embedding,
+    }]);
   }
 
   /**
-   * Inserts a batch of text chunks and vectors inside a single transaction.
-   * Greatly reduces disk I/O overhead on large documents.
+   * Upsert vector rows transactionally. Invalid vectors are rejected as a
+   * batch rather than silently creating an incomplete or misleading index.
    */
-  public async insertChunksBatch(
-    items: Array<{
-      id: string;
-      documentName: string;
-      contentText: string;
-      chunkIndex: number;
-      embedding: number[];
-    }>
-  ): Promise<void> {
-    if (!items || items.length === 0) return;
+  public async insertChunksBatch(items: VectorBatchItem[]): Promise<void> {
+    if (!items || items.length === 0 || !this.db || !this.ready) return;
+
+    const invalid = items.find(item => !this.isValidVector(item.embedding));
+    if (invalid) {
+      throw new Error(
+        `[VectorDB] Every embedding must contain ${VECTOR_DIMENSION} finite numbers.`,
+      );
+    }
 
     try {
       await this.db.execute('BEGIN TRANSACTION;');
-
       for (const item of items) {
-        if (item.embedding.length !== 384) continue;
-
         await this.db.execute(
-          `INSERT OR REPLACE INTO chunks (id, document_name, content_text, chunk_index) VALUES (?, ?, ?, ?)`,
-          [item.id, item.documentName, item.contentText, item.chunkIndex]
+          `INSERT INTO chunks (id, document_name, content_text, chunk_index)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             document_name = excluded.document_name,
+             content_text = excluded.content_text,
+             chunk_index = excluded.chunk_index`,
+          [item.id, item.documentName, item.contentText, item.chunkIndex],
         );
 
-        const result = await this.db.execute(`SELECT rowid FROM chunks WHERE id = ?`, [item.id]);
-        if (result.rows && result.rows.length > 0) {
-          const rowid = result.rows[0].rowid;
-          await this.db.execute(
-            `INSERT OR REPLACE INTO vss_chunks (rowid, embedding) VALUES (?, ?)`,
-            [rowid, JSON.stringify(item.embedding)]
-          );
+        const result = await this.db.execute(
+          'SELECT rowid FROM chunks WHERE id = ?',
+          [item.id],
+        );
+        const rowId = result.rows?.[0]?.rowid;
+        if (rowId === undefined || rowId === null) {
+          throw new Error(`[VectorDB] Could not resolve row ID for chunk ${item.id}.`);
         }
-      }
 
+        // Replace the vector row explicitly; vec0 virtual tables do not
+        // provide the same conflict semantics as ordinary SQLite tables.
+        await this.db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
+        await this.db.execute(
+          `INSERT INTO ${VECTOR_TABLE}(rowid, embedding) VALUES (?, ?)`,
+          [rowId, JSON.stringify(item.embedding)],
+        );
+      }
       await this.db.execute('COMMIT;');
-    } catch (e) {
+    } catch (error) {
       try {
         await this.db.execute('ROLLBACK;');
-      } catch {}
-      console.warn('[NativeVectorDB] insertChunksBatch failed, rolled back:', e);
-      throw e;
+      } catch {
+        // Preserve the original transaction error.
+      }
+      console.warn('[NativeVectorDB] Vector batch failed and was rolled back:', error);
+      throw error;
     }
   }
 
-  /**
-   * Searches the database for the most similar chunks natively via C++.
-   * Optionally filters by document name / sessionId.
-   */
   public async searchSimilar(
     queryVector: number[],
-    topK: number = 5,
-    sessionId?: string
+    topK = 5,
+    sessionId?: string,
   ): Promise<SearchResult[]> {
-    if (queryVector.length !== 384) {
-      throw new Error(`[VectorDB] Expected 384 dimensions for search, got ${queryVector.length}.`);
-    }
+    if (!this.db || !this.ready || !this.isValidVector(queryVector)) return [];
 
-    // Native cosine similarity search via sqlite-vec
-    // vec0 calculates distance natively using MATCH
-    let sql: string;
-    let params: any[];
+    const safeTopK = Math.max(1, Math.min(50, Math.floor(topK) || 5));
+    const sql = sessionId
+      ? `
+        SELECT c.id, c.document_name, c.content_text, c.chunk_index, v.distance
+        FROM ${VECTOR_TABLE} v
+        JOIN chunks c ON c.rowid = v.rowid
+        WHERE v.embedding MATCH ? AND k = ? AND c.document_name LIKE ? ESCAPE '\\'
+        ORDER BY v.distance
+      `
+      : `
+        SELECT c.id, c.document_name, c.content_text, c.chunk_index, v.distance
+        FROM ${VECTOR_TABLE} v
+        JOIN chunks c ON c.rowid = v.rowid
+        WHERE v.embedding MATCH ? AND k = ?
+        ORDER BY v.distance
+      `;
 
-    if (sessionId) {
-      sql = `
-        SELECT c.id, c.document_name, c.content_text, c.chunk_index, v.distance
-        FROM vss_chunks v
-        JOIN chunks c ON c.rowid = v.rowid
-        WHERE v.embedding MATCH ? AND c.document_name LIKE ?
-        ORDER BY v.distance
-        LIMIT ?
-      `;
-      params = [JSON.stringify(queryVector), `${sessionId}:%`, topK];
-    } else {
-      sql = `
-        SELECT c.id, c.document_name, c.content_text, c.chunk_index, v.distance
-        FROM vss_chunks v
-        JOIN chunks c ON c.rowid = v.rowid
-        WHERE v.embedding MATCH ?
-        ORDER BY v.distance
-        LIMIT ?
-      `;
-      params = [JSON.stringify(queryVector), topK];
-    }
+    // Escape SQL LIKE metacharacters in session IDs to avoid accidental
+    // cross-session matches when an ID contains '%' or '_'.
+    const escapedSessionId = sessionId
+      ? sessionId.replace(/[\\%_]/g, '\\$&')
+      : undefined;
+    const params = sessionId
+      ? [JSON.stringify(queryVector), safeTopK, `${escapedSessionId}:%`]
+      : [JSON.stringify(queryVector), safeTopK];
 
     try {
       const result = await this.db.execute(sql, params);
       const matches: SearchResult[] = [];
-      
-      if (result.rows) {
-        for (let i = 0; i < result.rows.length; i++) {
-          const row = result.rows[i];
-          matches.push({
-            chunk: {
-              id: row.id as string,
-              document_name: row.document_name as string,
-              content_text: row.content_text as string,
-              chunk_index: row.chunk_index as number,
-            },
-            // SQLite-vss returns 'distance'. Cosine similarity is roughly 1 - distance.
-            distance: row.distance as number
-          });
-        }
+      for (const row of result.rows || []) {
+        const distance = Number(row.distance);
+        if (!Number.isFinite(distance) || distance < 0 || distance > 2) continue;
+        matches.push({
+          chunk: {
+            id: String(row.id),
+            document_name: String(row.document_name),
+            content_text: String(row.content_text),
+            chunk_index: Number(row.chunk_index),
+          },
+          distance,
+        });
       }
       return matches;
-    } catch (e) {
-      console.error('[NativeVectorDB] Search failed (Native extension missing?):', e);
+    } catch (error) {
+      console.warn('[NativeVectorDB] Cosine search failed; caller should use JS fallback:', error);
       return [];
     }
   }
 
-  /**
-   * Retrieves real metrics for storage and vector count.
-   */
-  public async getMetrics(): Promise<{ vectorCount: number; dbSizeBytes: number }> {
+  public async getMetrics(): Promise<{vectorCount: number; dbSizeBytes: number}> {
+    if (!this.db) return {vectorCount: 0, dbSizeBytes: 0};
     try {
-      const countResult = await this.db.execute('SELECT COUNT(*) as count FROM chunks;');
-      const count = (countResult.rows && countResult.rows.length > 0)
-        ? (countResult.rows[0].count as number) || 0
-        : 0;
-
-      // Approximate DB footprint: metadata text + 384 float32 vector (~1.5KB per embedding)
-      const sizeResult = await this.db.execute('SELECT SUM(LENGTH(content_text)) as total_text FROM chunks;');
-      const totalTextBytes = (sizeResult.rows && sizeResult.rows.length > 0)
-        ? (sizeResult.rows[0].total_text as number) || 0
-        : 0;
-
-      const vectorSizeBytes = count * 384 * 4; // 384 floats * 4 bytes
-      const dbSizeBytes = totalTextBytes + vectorSizeBytes;
-
+      const countResult = await this.db.execute(`SELECT COUNT(*) as count FROM ${VECTOR_TABLE};`);
+      const vectorCount = Number(countResult.rows?.[0]?.count) || 0;
+      const sizeResult = await this.db.execute(
+        'SELECT SUM(LENGTH(content_text)) as total_text FROM chunks;',
+      );
+      const totalTextBytes = Number(sizeResult.rows?.[0]?.total_text) || 0;
       return {
-        vectorCount: count,
-        dbSizeBytes,
+        vectorCount,
+        dbSizeBytes: totalTextBytes + vectorCount * VECTOR_DIMENSION * 4,
       };
-    } catch (e) {
-      console.warn('[NativeVectorDB] getMetrics failed:', e);
-      return { vectorCount: 0, dbSizeBytes: 0 };
+    } catch (error) {
+      console.warn('[NativeVectorDB] Metrics unavailable:', error);
+      return {vectorCount: 0, dbSizeBytes: 0};
     }
   }
 
-  /**
-   * Retrieves list of distinct indexed document names and their chunk counts.
-   */
-  public async getIndexedDocuments(): Promise<Array<{ name: string; chunkCount: number }>> {
+  public async getIndexedDocuments(): Promise<Array<{name: string; chunkCount: number}>> {
+    if (!this.db) return [];
     try {
       const result = await this.db.execute(
-        'SELECT document_name, COUNT(*) as chunk_count FROM chunks GROUP BY document_name;'
+        'SELECT document_name, COUNT(*) as chunk_count FROM chunks GROUP BY document_name;',
       );
-      const docs: Array<{ name: string; chunkCount: number }> = [];
-      if (result.rows) {
-        for (let i = 0; i < result.rows.length; i++) {
-          const row = result.rows[i];
-          docs.push({
-            name: row.document_name as string,
-            chunkCount: (row.chunk_count as number) || 0,
-          });
-        }
-      }
-      return docs;
-    } catch (e) {
-      console.warn('[NativeVectorDB] getIndexedDocuments failed:', e);
+      return (result.rows || []).map(row => ({
+        name: String(row.document_name),
+        chunkCount: Number(row.chunk_count) || 0,
+      }));
+    } catch (error) {
+      console.warn('[NativeVectorDB] Indexed document metrics unavailable:', error);
       return [];
     }
   }
