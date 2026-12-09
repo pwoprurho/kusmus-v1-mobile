@@ -221,7 +221,7 @@ class NativeVectorDB {
         SELECT c.id, c.document_name, c.content_text, c.chunk_index, v.distance
         FROM ${VECTOR_TABLE} v
         JOIN chunks c ON c.rowid = v.rowid
-        WHERE v.embedding MATCH ? AND k = ? AND c.document_name LIKE ? ESCAPE '\\'
+        WHERE v.embedding MATCH ? AND k = ? AND c.document_name LIKE ? ESCAPE '!'
         ORDER BY v.distance
       `
       : `
@@ -235,7 +235,7 @@ class NativeVectorDB {
     // Escape SQL LIKE metacharacters in session IDs to avoid accidental
     // cross-session matches when an ID contains '%' or '_'.
     const escapedSessionId = sessionId
-      ? sessionId.replace(/[\\%_]/g, '\\$&')
+      ? sessionId.replace(/[!%_]/g, '!sessionId.replace(/[\\%_]/g, '\\$&')')
       : undefined;
     const params = sessionId
       ? [JSON.stringify(queryVector), safeTopK, `${escapedSessionId}:%`]
