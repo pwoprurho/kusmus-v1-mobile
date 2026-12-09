@@ -412,6 +412,37 @@ describe('RagService', () => {
       expect(result.context).toBe('');
     });
 
+    it('falls back to lexical ranking when valid embeddings produce no positive cosine match', async () => {
+      const queryVector = Array(384).fill(0);
+      queryVector[0] = 1;
+      const opposingVector = Array(384).fill(0);
+      opposingVector[0] = -1;
+
+      mockChunkStore = [
+        {
+          documentName: 'lexical-fallback.txt',
+          chunkIndex: 0,
+          contentText: 'A rare retrievalneedle appears in this technical document.',
+          embeddingVector: JSON.stringify(opposingVector),
+          createdAt: Date.now(),
+          destroyPermanently: jest.fn(),
+        },
+      ];
+
+      const provider = {
+        vectorDimension: 384,
+        embed: jest.fn().mockResolvedValue([queryVector]),
+        release: jest.fn().mockResolvedValue(undefined),
+      };
+      jest.spyOn(ragService as any, 'getActiveEmbeddingProvider').mockResolvedValue(provider);
+
+      const result = await ragService.queryContext('retrievalneedle');
+
+      expect(result.success).toBe(true);
+      expect(result.context).toContain('retrievalneedle');
+      expect(provider.release).toHaveBeenCalled();
+    });
+
     it('uses cosine similarity when embedding vectors are present', async () => {
       const vecA = [0.5, 0.3, 0.1, 0.8];
       const vecB = [0.1, 0.9, 0.2, 0.1];
