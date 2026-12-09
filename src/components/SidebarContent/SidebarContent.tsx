@@ -545,18 +545,6 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               KUSMUS SOVEREIGN AI
             </Text>
             <Drawer.Item
-              label="Dashboard"
-              icon={() => (
-                <SettingsIcon
-                  width={24}
-                  height={24}
-                  stroke={theme.colors.primary}
-                />
-              )}
-              onPress={() => props.navigation.navigate(ROUTES.KUSMUS_DASHBOARD)}
-              style={styles.menuDrawerItem}
-            />
-            <Drawer.Item
               label="Kuspod Brains"
               icon={() => <PalIcon stroke={theme.colors.primary} />}
               onPress={() => props.navigation.navigate(ROUTES.KUSMUS_BRAIN_HUB)}
