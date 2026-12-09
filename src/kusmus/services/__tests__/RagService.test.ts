@@ -597,6 +597,7 @@ describe('RagService', () => {
         isDownloaded: true,
         kusmusMeta: {kusmusRole: 'embedding'},
       } as any];
+      modelStore.getModelFullPath.mockResolvedValue('/models/minilm.gguf');
       llama.initLlama.mockResolvedValue(context);
 
       try {
@@ -618,6 +619,7 @@ describe('RagService', () => {
         expect(context.release).toHaveBeenCalledTimes(1);
       } finally {
         modelStore.models = [];
+        modelStore.getModelFullPath.mockReset();
         llama.initLlama.mockReset();
       }
     });
