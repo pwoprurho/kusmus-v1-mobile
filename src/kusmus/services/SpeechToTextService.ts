@@ -1,6 +1,6 @@
 import {PermissionsAndroid, Platform} from 'react-native';
 const AudioRecord = require('@fugood/react-native-audio-pcm-stream').default as {
-  init: (options: { sampleRate: number; channels: number; bitsPerSample: number; audioSource?: number; bufferSize?: number; wavFile: string }) => void;
+  init: (options: { sampleRate: number; channels: number; bitsPerSample: number; audioSource?: number; bufferSize?: number; wavFile: string }) => Promise<void>;
   start: () => void;
   stop: () => Promise<string>;
   on: (event: 'data', callback: (data: string) => void) => unknown;
@@ -87,7 +87,7 @@ export const speechToTextService = {
     recordingBytes = 0;
     recordingLimitReached = false;
 
-    AudioRecord.init({
+    await AudioRecord.init({
       sampleRate: SAMPLE_RATE,
       channels: 1,
       bitsPerSample: 16,
@@ -145,6 +145,11 @@ export const speechToTextService = {
       }
       return transcription;
     } finally {
+      const context = await whisperContextPromise?.catch(() => null);
+      if (context) {
+        await context.release().catch(() => undefined);
+        whisperContextPromise = null;
+      }
       await RNFS.unlink(wavPath).catch(() => undefined);
     }
   },
