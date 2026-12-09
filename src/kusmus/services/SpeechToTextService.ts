@@ -1,6 +1,6 @@
 import {PermissionsAndroid, Platform} from 'react-native';
 const AudioRecord = require('@fugood/react-native-audio-pcm-stream').default as {
-  init: (options: { sampleRate: number; channels: number; bitsPerSample: number; audioSource?: number; bufferSize?: number }) => void;
+  init: (options: { sampleRate: number; channels: number; bitsPerSample: number; audioSource?: number; bufferSize?: number; wavFile: string }) => void;
   start: () => void;
   stop: () => Promise<string>;
   on: (event: 'data', callback: (data: string) => void) => unknown;
@@ -93,6 +93,7 @@ export const speechToTextService = {
       bitsPerSample: 16,
       audioSource: 6,
       bufferSize: 4096,
+      wavFile: `${RNFS.CachesDirectoryPath}/kusmus-live-capture.wav`,
     });
     AudioRecord.on('data', (chunk: string) => {
       if (!recordingActive || recordingBytes >= MAX_AUDIO_BYTES) return;
