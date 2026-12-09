@@ -441,11 +441,13 @@ export const ChatInput = observer(
             const filesToCopy = pickedFiles.map((file, index) => {
               const originalName = file.name || `document-${index}.bin`;
               const safeName = originalName.split(/[\\/]/).pop()?.replace(/[^a-zA-Z0-9._-]/g, '_') || `document-${index}.bin`;
+              const convertible = (file as any).convertibleToMimeTypes?.[0];
+              const convertType = typeof convertible === 'string' ? convertible : convertible?.mimeType;
               return {
                 uri: file.uri,
                 fileName: `${Date.now()}-${index}-${safeName}`,
-                ...(file.isVirtual && file.convertibleToMimeTypes?.[0]?.mimeType
-                  ? {convertVirtualFileToType: file.convertibleToMimeTypes[0].mimeType}
+                ...(file.isVirtual && convertType
+                  ? {convertVirtualFileToType: convertType}
                   : {}),
               };
             }) as [{uri: string; fileName: string; convertVirtualFileToType?: string}, ...{uri: string; fileName: string; convertVirtualFileToType?: string}[]];
