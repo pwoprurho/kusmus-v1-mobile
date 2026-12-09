@@ -28,7 +28,7 @@ function extractToolCall(text: string): {raw: string; parsed: any} | null {
       const ch = text[i];
       if (inString) {
         if (escaped) escaped = false;
-        else if (ch === '\\\\') escaped = true;
+        else if (ch === '\\') escaped = true;
         else if (ch === '"') inString = false;
         continue;
       }
@@ -96,7 +96,6 @@ class SkillInterceptor {
     if (!toolCall) {
       return {hasAction: false, originalText: text, cleanedText: text};
     }
-    const jsonContent = extracted?.raw || '';
     let cleanedText = text;
 
     try {
