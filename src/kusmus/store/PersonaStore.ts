@@ -230,11 +230,11 @@ class PersonaStore {
   constructor() {
     makeAutoObservable(this);
 
-    makePersistable(this, {
+    Promise.resolve(makePersistable(this, {
       name: 'KusmusPersonaStore',
       properties: ['activePersonaId', 'currentLocation'],
       storage: AsyncStorage,
-    }).then(() => {
+    })).then(() => {
       // Migrate stale persisted IDs (e.g. the former "kusmus" default) to Omo.
       if (!KUSMUS_PERSONAS.some(persona => persona.id === this.activePersonaId)) {
         runInAction(() => {
