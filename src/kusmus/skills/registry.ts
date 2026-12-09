@@ -549,7 +549,7 @@ export function getToolPromptCatalog(): string {
         .join(', ');
       return `- ${skill.id}: ${skill.description} Args: {${properties}}`;
     })
-    .join('\\n');
+    .join('\n');
 }
 
 /**
