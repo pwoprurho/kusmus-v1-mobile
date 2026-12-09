@@ -151,7 +151,7 @@ export const ChatInput = observer(
     const inputRef = React.useRef<TextInput>(null);
     const editBarHeight = React.useRef(new Animated.Value(0)).current;
     const iconRotation = React.useRef(new Animated.Value(0)).current;
-    const activeSession = chatSessionStore.sessions.find(
+    const activeSession = chatSessionStore.sessions?.find(
       s => s.id === chatSessionStore.activeSessionId,
     );
     const activePalId = activeSession?.activePalId || chatSessionStore.newChatPalId || personaStore.activePersonaId;
@@ -186,7 +186,7 @@ export const ChatInput = observer(
       Array<{name: string; uri: string}>
     >([]);
     // Merge session-level active documents with per-message local docs for display
-    const sessionActiveDocs = chatSessionStore.getActiveDocumentsForCurrentSession();
+    const sessionActiveDocs = chatSessionStore.getActiveDocumentsForCurrentSession?.() ?? [];
     const allDisplayDocuments = React.useMemo(() => {
       const merged = [...sessionActiveDocs];
       for (const doc of selectedDocuments) {
