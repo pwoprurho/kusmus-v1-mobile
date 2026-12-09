@@ -5,6 +5,7 @@ import {toJS, runInAction} from 'mobx';
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
 import {personaStore} from '../kusmus/store/PersonaStore';
 import {skillRunner} from '../kusmus/services/SkillRunner';
+import {getToolIdsForPersona} from '../kusmus/skills/registry';
 
 import {randId} from '../utils';
 import {L10nContext} from '../utils';
@@ -788,16 +789,19 @@ Available offline & hardware commands:
       // we just inject Python tools immediately if the active persona supports them.
       // This completely removes the double-inference lag for every user message.
       const activePersonaId = pal?.name?.toLowerCase() || personaStore.activePersonaId;
-      const needsPython = engine && ['agentkus', 'agentkusmus', 'rurho', 'emu', 'kusmus'].includes(activePersonaId);
+      const allowedToolIds = getToolIdsForPersona(activePersonaId);
+      const needsPython = allowedToolIds.includes('python_interpreter');
 
       const systemMessages = resolveSystemMessages({
         pal,
         model: modelStore.activeModel,
-        needsPython,
+        personaId: activePersonaId,
       });
 
       let loopCount = 0;
-      const maxLoops = 4;
+      // One tool execution followed by one synthesis pass. This avoids repeated
+      // slow SLM inference cycles on low-memory phones; users can continue if needed.
+      const maxLoops = 2;
       let currentInputText = enrichedText;
       let currentImageUris = imageUris || [];
 
@@ -949,7 +953,10 @@ Available offline & hardware commands:
             });
           }
 
-          const interception = await skillInterceptor.intercept(result.text);
+          const interception = await skillInterceptor.intercept(
+            result.text,
+            loopCount === 0 ? allowedToolIds : [],
+          );
 
           if (isPythonAction) {
             // Trigger success/error feedback depending on the execution outcome
