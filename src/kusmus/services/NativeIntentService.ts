@@ -227,6 +227,11 @@ class NativeIntentService {
   ): Promise<boolean> {
     const {agendaStore} = require('../store/AgendaStore');
 
+    // A create intent without a meaningful title is malformed; do not turn
+    // it into a generic "Event" calendar template and report success.
+    if (action === 'create' && !title?.trim()) return false;
+    if (action === 'delete' && !eventId) return false;
+
     if (action === 'delete' && eventId) {
       try {
         await agendaStore.deleteEvent(eventId);

@@ -268,6 +268,7 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
             onSendPress={() => {}}
             onStopPress={() => modelStore.context?.stopCompletion()}
             onPalSettingsSelect={handleOpenPalSheet}
+            activePal={activePal}
             user={user}
             isStopVisible={modelStore.inferencing}
             isThinking={modelStore.inferencing && !modelStore.isStreaming}

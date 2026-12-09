@@ -139,13 +139,16 @@ class RagService {
   private documentGenerations = new Map<string, number>();
   private nativeIndexSyncPromise: Promise<void> | null = null;
   private embeddingCache = new Map<string, number[]>();
-  private storedVectorCache = new Map<string, number[]>();
+  private storedVectorCache = new Map<string, {raw: string; vector: number[]}>();
   private chunkTextCache = new Map<string, {text: string; count: number; tokens: string[]; frequencies: Record<string, number>}>();
 
   private getChunkTextStats(chunkKey: string, rawText: string) {
-    let stats = this.chunkTextCache.get(chunkKey);
-    if (stats) return stats;
     const text = rawText.toLowerCase();
+    let stats = this.chunkTextCache.get(chunkKey);
+    // Chunk ids/keys can be reused by providers and test adapters. Never let
+    // cached lexical statistics survive a content change.
+    if (stats && stats.text === text) return stats;
+    if (stats) this.chunkTextCache.delete(chunkKey);
     const tokens = text.match(/[a-z0-9_]+/g) || [];
     const frequencies: Record<string, number> = {};
     for (const token of tokens) frequencies[token] = (frequencies[token] || 0) + 1;
@@ -343,7 +346,7 @@ class RagService {
     );
 
     if (filePath.startsWith('content://') || (filePath.startsWith('file://') && !isAppOwned)) {
-      const safeFileName = (fileName.split(/[\\/]/).pop() || `rag-document-${Date.now()}.bin`).replace(/[\\"'\\r\\n]/g, '_');
+      const safeFileName = (fileName.split(/[\\/]/).pop() || `rag-document-${Date.now()}.bin`).replace(/[\\/"'\r\n]/g, '_');
       const copies = await keepLocalCopy({
         files: [{uri: filePath, fileName: safeFileName}],
         destination: 'cachesDirectory',
@@ -1099,16 +1102,19 @@ print(result)
         // Try embedding cosine similarity first
         if (queryVector.length > 0 && chunk.embeddingVector && chunk.embeddingVector !== '[]') {
           try {
-            let chunkVector = this.storedVectorCache.get(chunkKey);
-            if (!chunkVector) {
-              chunkVector = JSON.parse(chunk.embeddingVector);
-              this.storedVectorCache.set(chunkKey, chunkVector as number[]);
+            let cachedVector = this.storedVectorCache.get(chunkKey);
+            if (!cachedVector || cachedVector.raw !== chunk.embeddingVector) {
+              cachedVector = {
+                raw: chunk.embeddingVector,
+                vector: JSON.parse(chunk.embeddingVector) as number[],
+              };
+              this.storedVectorCache.set(chunkKey, cachedVector);
               if (this.storedVectorCache.size > 500) {
                 const firstKey = this.storedVectorCache.keys().next().value;
                 if (firstKey) this.storedVectorCache.delete(firstKey);
               }
             }
-            simScore = this.cosineSimilarity(queryVector, chunkVector as number[]);
+            simScore = this.cosineSimilarity(queryVector, cachedVector.vector);
             // Treat low-confidence semantic matches as a signal to use lexical
             // ranking instead. Otherwise a weak positive cosine score blocks
             // exact keyword matching, then fails the 0.45 relevance threshold.
@@ -1125,9 +1131,17 @@ print(result)
           if (queryTokens.length > 0) {
             const stats = this.getChunkTextStats(chunkKey, chunk.contentText);
             const docLength = stats.count;
+            let exactMatches = 0;
             for (const token of queryTokens) {
               const termFrequency = stats.frequencies[token] || 0;
+              if (termFrequency > 0) exactMatches += 1;
               simScore += (termFrequency / docLength) * (idf[token] || 0.0);
+            }
+            // Keep exact token matches retrievable even when corpus-wide IDF
+            // weights become tiny. Tokenization is boundary-aware, so this
+            // does not reintroduce substring matches such as "art"/"partial".
+            if (exactMatches > 0) {
+              simScore = Math.max(simScore, exactMatches / queryTokens.length);
             }
           } else {
             // Avoid substring-only matches (e.g. "art" inside "partial").

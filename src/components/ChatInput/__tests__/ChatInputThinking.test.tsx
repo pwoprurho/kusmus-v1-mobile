@@ -12,6 +12,7 @@ jest.mock('../../../hooks', () => ({
   useTheme: () => ({
     colors: {
       primary: '#007AFF',
+      text: '#000000',
       onPrimary: '#FFFFFF',
       surface: '#FFFFFF',
       onSurface: '#000000',
@@ -68,6 +69,7 @@ jest.mock('../../../assets/icons', () => ({
   VideoRecorderIcon: 'VideoRecorderIcon',
   PlusIcon: 'PlusIcon',
   AtomIcon: 'AtomIcon',
+  StopIcon: 'StopIcon',
 }));
 
 // Mock the components
