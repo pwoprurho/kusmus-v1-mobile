@@ -371,12 +371,28 @@ describe('RagService', () => {
         },
       ];
 
-      // "AI" is only 2 chars → queryTokens filter removes it
-      // Falls back to substring match
+      // Two-character technical terms such as "AI" are retained as exact tokens.
       const result = await ragService.queryContext('AI');
 
       expect(result.success).toBe(true);
       expect(result.context).toContain('AI is revolutionizing');
+    });
+
+    it('does not match a query token inside a larger word', async () => {
+      mockChunkStore = [
+        {
+          documentName: 'false-positive.txt',
+          chunkIndex: 0,
+          contentText: 'The partial report contains no artistic references.',
+          embeddingVector: '[]',
+          createdAt: Date.now(),
+          destroyPermanently: jest.fn(),
+        },
+      ];
+
+      const result = await ragService.queryContext('art');
+      expect(result.success).toBe(false);
+      expect(result.context).toBe('');
     });
 
     it('uses cosine similarity when embedding vectors are present', async () => {
