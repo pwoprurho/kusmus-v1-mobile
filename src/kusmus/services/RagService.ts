@@ -30,6 +30,12 @@ function cleanExtractedText(text: string): string {
 }
 
 function chunkText(text: string, maxChunkSize = 600, overlap = 50): string[] {
+  const safeChunkSize = Number.isFinite(maxChunkSize) && maxChunkSize >= 128
+    ? Math.floor(maxChunkSize)
+    : 600;
+  const safeOverlap = Number.isFinite(overlap)
+    ? Math.max(0, Math.min(Math.floor(overlap), Math.floor(safeChunkSize / 3)))
+    : 0;
   const cleanedText = cleanExtractedText(text);
   
   // Split at paragraph breaks (double newlines or more)
@@ -41,17 +47,17 @@ function chunkText(text: string, maxChunkSize = 600, overlap = 50): string[] {
     if (!p) continue;
     
     // If a single paragraph is larger than maxChunkSize, we have to split it by words
-    if (p.length > maxChunkSize) {
+    if (p.length > safeChunkSize) {
       const words = p.split(/\s+/);
       let currentChunk: string[] = [];
       let currentLength = 0;
       
-      const overlapWords = Math.max(1, Math.floor(overlap / 5));
+      const overlapWords = Math.floor(safeOverlap / 5);
       
       for (const word of words) {
-        if (currentLength + word.length + 1 > maxChunkSize && currentChunk.length > 0) {
+        if (currentLength + word.length + 1 > safeChunkSize && currentChunk.length > 0) {
           chunks.push(currentChunk.join(' '));
-          currentChunk = currentChunk.slice(-overlapWords);
+          currentChunk = overlapWords > 0 ? currentChunk.slice(-overlapWords) : [];
           currentLength = currentChunk.join(' ').length;
         }
         currentChunk.push(word);
@@ -67,7 +73,7 @@ function chunkText(text: string, maxChunkSize = 600, overlap = 50): string[] {
       // Let's implement a simple merger: if last chunk + this paragraph < maxChunkSize, merge them.
       if (chunks.length > 0) {
         const lastChunk = chunks[chunks.length - 1];
-        if (lastChunk.length + p.length + 2 <= maxChunkSize) {
+        if (lastChunk.length + p.length + 2 <= safeChunkSize) {
           chunks[chunks.length - 1] = lastChunk + '\n\n' + p;
           continue;
         }
@@ -446,6 +452,10 @@ except Exception as e:
 
           onProgress?.(`Chunking ${fileName}...`, 15 + (fileIdx / files.length) * 10);
           const chunks = chunkText(text, chunkSize, overlap);
+          if (chunks.length === 0) {
+            failedFilesCount++;
+            continue;
+          }
 
           // Invalidate any older background embedding job before replacing data.
           const generation = this.nextDocumentGeneration(dbDocumentName);
@@ -539,6 +549,9 @@ except Exception as e:
 
       const dbDocumentName = sessionId ? `${sessionId}:${docName}` : docName;
       const chunks = chunkText(text, chunkSize, overlap);
+      if (chunks.length === 0) {
+        return {success: false, count: 0, message: 'No readable text remained after document cleanup.'};
+      }
 
       const generation = this.nextDocumentGeneration(dbDocumentName);
       await nativeVectorDB.deleteDocument(dbDocumentName);
