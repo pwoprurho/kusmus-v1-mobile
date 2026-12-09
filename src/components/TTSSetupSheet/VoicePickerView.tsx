@@ -53,12 +53,10 @@ import {l10n as locales, t} from '../../locales';
 type L10n = (typeof locales)['en'];
 type DownloadState = 'not_installed' | 'downloading' | 'ready' | 'error';
 
-// System TTS hidden until language/accent/search filtering is built —
-// 180+ iOS / 470+ Android unfiltered voices is hostile UX.
-export let ENGINE_ORDER: EngineId[] =
-  process.env.NODE_ENV === 'test'
-    ? ['kitten', 'kokoro', 'supertonic']
-    : ['supertonic'];
+// Keep Supertonic as the default/recommended neural voice while allowing
+// users to install and compare the other local engines. System voices remain
+// hidden until language/accent/search filtering is available.
+export const ENGINE_ORDER: EngineId[] = ['supertonic', 'kokoro', 'kitten'];
 
 type NeuralEngineId = Exclude<EngineId, 'system'>;
 
