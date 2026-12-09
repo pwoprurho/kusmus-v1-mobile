@@ -349,8 +349,11 @@ class RagService {
         destination: 'cachesDirectory',
       });
       const copy = copies[0];
-      if (!copy || copy.status !== 'success') {
-        throw new Error(copy?.copyError || 'The selected file could not be copied into app storage.');
+      if (!copy) {
+        throw new Error('The document picker did not return a local copy result.');
+      }
+      if (copy.status === 'error') {
+        throw new Error(copy.copyError || 'The selected file could not be copied into app storage.');
       }
       const localPath = copy.localUri.startsWith('file://')
         ? copy.localUri.substring(7)
