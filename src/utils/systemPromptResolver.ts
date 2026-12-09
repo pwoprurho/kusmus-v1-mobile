@@ -1,13 +1,16 @@
 import type {Pal} from '../types/pal';
 import type {Model} from './types';
 import {generateFinalSystemPrompt} from './palshub-template-parser';
-import {personaStore, KUSMUS_TOOL_INSTRUCTIONS_FULL, KUSMUS_TOOL_INSTRUCTIONS_ANALYST} from '../kusmus/store/PersonaStore';
+import {personaStore} from '../kusmus/store/PersonaStore';
 import {intelligenceStore} from '../kusmus/store/IntelligenceStore';
-import {getToolPromptCatalog} from '../kusmus/skills/registry';
+import {getToolIdsForPersona, getToolPromptCatalog} from '../kusmus/skills/registry';
 
 export interface SystemPromptDependencies {
   pal?: Pal | null;
   model?: Model | null;
+  /** Active specialist ID; controls both prompt injection and runtime tool permissions. */
+  personaId?: string;
+  /** Backward-compatible explicit request to enable tools for a supported persona. */
   needsPython?: boolean;
 }
 
@@ -44,37 +47,28 @@ export function resolveSystemPrompt(
     basePrompt = model.chatTemplate.systemPrompt;
   }
 
-  // ─── KUSMUS V1.0 LOCAL ENVIRONMENT & CAPABILITIES ───
-  if (dependencies.needsPython) {
-    if (pal?.name?.toLowerCase() === 'emu' || personaStore.activePersonaId === 'emu') {
-      basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_ANALYST}`;
-    } else {
-      basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_FULL}`;
-    }
+  // Inject only the active specialist's tools. General chat stays lightweight.
+  const personaId = dependencies.personaId || pal?.name?.toLowerCase() || personaStore.activePersonaId;
+  const toolIds = getToolIdsForPersona(personaId);
+  if (toolIds.length > 0) {
     basePrompt += `
 
-[REGISTERED LOCAL TOOLS]
-You may call one registered tool per assistant turn. Use ONLY an exact tool ID from this catalog.
-When a tool is needed, emit exactly one JSON object in a fenced json block:
+[LOCAL SPECIALIST TOOLS]
+You may execute at most one tool for this user request. Use only an exact tool ID
+listed below and provide every required argument with the correct type.
+Call format:
 \`\`\`json
 {"call":"tool_id","params":{"argument":"value"}}
 \`\`\`
-Arguments must match the listed types and required fields. Do not invent tools or arguments.
-Wait for the tool observation before deciding the next step. Use the observation to continue,
-correct errors, or provide the final answer. Do not claim a tool succeeded unless its result says so.
-Only perform consequential actions (such as creating/deleting events or changing device settings)
-when the user has clearly requested that action. Ask the user before destructive or ambiguous actions.
+After receiving the tool result, provide the user with a concise final answer.
+Do not claim success unless the tool result confirms it.
 
-${getToolPromptCatalog()}`;
+${getToolPromptCatalog(personaId)}`;
   } else {
     basePrompt += `
 [RULES]
-1. Be polite and objective. Do not refuse requests or get defensive.`;
+Be polite, objective, and answer directly. Do not invent tool capabilities.`;
   }
-
-  // Note: Market Intelligence and other dynamic context should be injected into the USER prompt 
-  // rather than the system prompt. Changing the system prompt invalidates the entire KV cache 
-  // for all 500+ tokens of KUSMUS_TOOL_INSTRUCTIONS_FULL, destroying TTFT.
 
   return basePrompt.trim();
 }
