@@ -10095,3 +10095,15 @@ zod@^4.1.12:
   version "4.1.12"
   resolved "https://registry.npmjs.org/zod/-/zod-4.1.12.tgz"
   integrity sha512-JInaHOamG8pt5+Ey8kGmdcAcg3OL9reK8ltczgHTAwNhMys/6ThXHityHxVV2p3fkw/c+MAvBHFVYHFZDmjMCQ==
+
+
+"@fugood/react-native-audio-pcm-stream@1.1.4":
+  version "1.1.4"
+  resolved "https://registry.npmjs.org/@fugood/react-native-audio-pcm-stream/-/react-native-audio-pcm-stream-1.1.4.tgz"
+
+
+"whisper.rn@0.7.4":
+  version "0.7.4"
+  resolved "https://registry.npmjs.org/whisper.rn/-/whisper.rn-0.7.4.tgz"
+  dependencies:
+    safe-buffer "^5.2.1"
