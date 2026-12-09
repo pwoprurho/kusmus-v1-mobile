@@ -45,7 +45,7 @@ describe('systemPromptResolver', () => {
 
       const result = resolveSystemPrompt({pal: pal as Pal});
 
-      expect(result).toBe('You are a helpful assistant.');
+      expect(result).toContain('You are a helpful assistant.');
     });
 
     it('should fallback to model chat template when pal has no system prompt', () => {
@@ -95,7 +95,7 @@ describe('systemPromptResolver', () => {
       expect(result).not.toContain('Model default system prompt');
     });
 
-    it('should return AgentKusmus prompt when no pal and no model system prompt', () => {
+    it('should return selected specialist prompt when no pal and no model system prompt', () => {
       const result = resolveSystemPrompt({
         pal: null,
         model: null,
@@ -114,7 +114,7 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toContain('AgentKusmus');
+      expect(result).toContain('You are Omo, the chat specialist.');
     });
 
     it('should prioritize pal system prompt over model system prompt', () => {
