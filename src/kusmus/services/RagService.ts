@@ -190,10 +190,13 @@ class RagService {
 
   private nextDocumentGeneration(documentName: string): number {
     const next = (this.documentGenerations.get(documentName) || 0) + 1;
+    // Refresh insertion order so a frequently re-ingested document does not
+    // become permanently pinned at the oldest end of this bounded map.
+    this.documentGenerations.delete(documentName);
     this.documentGenerations.set(documentName, next);
     if (this.documentGenerations.size > 500) {
       const oldest = this.documentGenerations.keys().next().value;
-      if (oldest && oldest !== documentName) this.documentGenerations.delete(oldest);
+      if (oldest) this.documentGenerations.delete(oldest);
     }
     return next;
   }
