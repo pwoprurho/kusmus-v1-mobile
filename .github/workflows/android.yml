@@ -28,11 +28,12 @@ jobs:
           node-version: '22'
           cache: 'yarn'
 
-      - name: Set up Android NDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          api-level: 35
-          ndk: '27.3.13750724'
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "ndk;27.3.13750724"
 
       - name: Install dependencies
         run: |
