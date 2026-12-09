@@ -1,10 +1,18 @@
 export const pick = jest.fn(() =>
-  Promise.resolve({
+  Promise.resolve([{
     uri: 'dummy-uri',
     type: 'dummy-type',
-    name: 'dummy-name',
+    name: 'dummy-name.txt',
     size: 1234,
-  }),
+  }]),
+);
+
+export const keepLocalCopy = jest.fn(async ({files, destination}) =>
+  files.map(file => ({
+    status: 'success',
+    sourceUri: file.uri,
+    localUri: `/mock/${destination}/${file.fileName}`,
+  })),
 );
 
 export const pickMultiple = jest.fn(() =>
@@ -51,6 +59,7 @@ export const types = {
 
 const DocumentPicker = {
   pick,
+  keepLocalCopy,
   pickMultiple,
   pickDirectory,
   pickSingle,
