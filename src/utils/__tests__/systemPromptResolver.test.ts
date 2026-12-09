@@ -187,7 +187,7 @@ describe('systemPromptResolver', () => {
 
       expect(result.length).toBe(1);
       expect(result[0].role).toBe('system');
-      expect(result[0].content).toContain('AgentKusmus');
+      expect(result[0].content).toContain('You are Omo, the chat specialist.');
     });
 
     it('should return system message array for parametrized pal', () => {
