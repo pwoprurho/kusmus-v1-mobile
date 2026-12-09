@@ -4,7 +4,7 @@ import {
 } from '../benchmarkMigration';
 import {BenchmarkResult, CacheType} from '../types';
 
-const N_CONTEXT = 2048;
+const N_CONTEXT = 4096;
 
 describe('benchmarkMigration', () => {
   describe('migrateBenchmarkResult', () => {
@@ -38,7 +38,7 @@ describe('benchmarkMigration', () => {
 
       expect(migratedResult.initSettings).toHaveProperty('n_ctx', N_CONTEXT);
       expect(migratedResult.initSettings).not.toHaveProperty('n_context');
-      expect(migratedResult.initSettings?.n_batch).toBe(512);
+      expect(migratedResult.initSettings?.n_batch).toBe(1024);
       expect(migratedResult.initSettings?.n_ubatch).toBe(256);
     });
 
@@ -57,6 +57,7 @@ describe('benchmarkMigration', () => {
         modelName: 'Test Model',
         uuid: 'test-uuid',
         initSettings: {
+          version: '2.3',
           n_ctx: 2048, // Modern property name
           n_batch: 512,
           n_ubatch: 256,
@@ -125,7 +126,7 @@ describe('benchmarkMigration', () => {
       const migratedResult = migrateBenchmarkResult(originalResult);
 
       expect(originalResult).toEqual(originalCopy);
-      expect(migratedResult.initSettings?.version).toBe('2.2');
+      expect(migratedResult.initSettings?.version).toBe('2.3');
     });
 
     it('should not migrate if already at current version', () => {
@@ -143,9 +144,9 @@ describe('benchmarkMigration', () => {
         modelName: 'Test Model',
         uuid: 'test-uuid',
         initSettings: {
-          version: '2.2',
+          version: '2.3',
           n_ctx: N_CONTEXT,
-          n_batch: 512,
+          n_batch: 1024,
           n_ubatch: 256,
           n_threads: 8,
           flash_attn: false,
@@ -242,6 +243,7 @@ describe('benchmarkMigration', () => {
           modelName: 'Test Model 2',
           uuid: 'test-uuid-2',
           initSettings: {
+            version: '2.3',
             n_ctx: 2048, // Already modern
             n_batch: 1024,
             n_ubatch: 512,
