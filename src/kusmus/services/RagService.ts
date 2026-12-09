@@ -98,6 +98,8 @@ function magnitude(a: number[]): number {
 }
 
 function cosineSimilarity(a: number[], b: number[]): number {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length === 0 || a.length !== b.length) return 0;
+  if (!a.every(Number.isFinite) || !b.every(Number.isFinite)) return 0;
   const magA = magnitude(a);
   const magB = magnitude(b);
   if (magA === 0 || magB === 0) return 0;
@@ -753,7 +755,8 @@ print(result)
   }
 
   private cosineSimilarity(vecA: number[], vecB: number[]): number {
-    if (!vecA || !vecB || vecA.length === 0 || vecA.length !== vecB.length) return 0;
+    if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) return 0;
+    if (!vecA.every(Number.isFinite) || !vecB.every(Number.isFinite)) return 0;
     let dotProduct = 0;
     let normA = 0;
     let normB = 0;
