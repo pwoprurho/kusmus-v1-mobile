@@ -531,6 +531,27 @@ export function getSkillById(id: string): KushubSkill | undefined {
   return KUSHUB_SKILLS.find(s => s.id === id);
 }
 
+
+/**
+ * Compact tool catalog injected into the local model's system prompt.
+ * Keep the model's emitted calls aligned with the registry schemas enforced at runtime.
+ */
+export function getToolPromptCatalog(): string {
+  return KUSHUB_SKILLS
+    .filter(skill => skill.isInstalled)
+    .map(skill => {
+      const properties = Object.entries(skill.schema.parameters.properties)
+        .map(([name, property]) => {
+          const required = skill.schema.parameters.required.includes(name);
+          const choices = property.enum?.length ? `; choices: ${property.enum.join('|')}` : '';
+          return `${name} (${property.type}${required ? ', required' : ''})${choices}`;
+        })
+        .join(', ');
+      return `- ${skill.id}: ${skill.description} Args: {${properties}}`;
+    })
+    .join('\\n');
+}
+
 /**
  * Get skills by category.
  */
