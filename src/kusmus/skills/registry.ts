@@ -533,12 +533,33 @@ export function getSkillById(id: string): KushubSkill | undefined {
 
 
 /**
- * Compact tool catalog injected into the local model's system prompt.
- * Keep the model's emitted calls aligned with the registry schemas enforced at runtime.
+ * Specialist-scoped tool permissions. Keep local-model prompts small.
+ * Autonomous web search/research is disabled; use explicit URL extraction or
+ * local document RAG ingestion for grounded knowledge workflows.
  */
-export function getToolPromptCatalog(): string {
+const PERSONA_TOOL_IDS: Record<string, string[]> = {
+  rurho: ['python_interpreter', 'web_scraper', 'web_crawler', 'website_cloner', 'website_extractor', 'knowledge_ingestion', 'tool_factory'],
+  agentkus: ['agenda_calendar', 'device_alarm'],
+  oke: ['pdf_rag_ingest', 'knowledge_ingestion'],
+  ejiro: ['moslab'],
+  ogoro: [],
+  omo: [],
+  emu: ['python_interpreter'],
+  mudi: ['lookie_vision', 'image_ocr_extract'],
+};
+
+export function getToolIdsForPersona(personaId?: string): string[] {
+  if (!personaId) return [];
+  return (PERSONA_TOOL_IDS[personaId.toLowerCase()] || []).filter(id =>
+    Boolean(KUSHUB_SKILLS.find(skill => skill.id === id && skill.isInstalled)),
+  );
+}
+
+/** Compact catalogue aligned with runtime permissions and registry schemas. */
+export function getToolPromptCatalog(personaId?: string): string {
+  const allowed = new Set(getToolIdsForPersona(personaId));
   return KUSHUB_SKILLS
-    .filter(skill => skill.isInstalled)
+    .filter(skill => skill.isInstalled && allowed.has(skill.id))
     .map(skill => {
       const properties = Object.entries(skill.schema.parameters.properties)
         .map(([name, property]) => {
@@ -549,7 +570,7 @@ export function getToolPromptCatalog(): string {
         .join(', ');
       return `- ${skill.id}: ${skill.description} Args: {${properties}}`;
     })
-    .join('\n');
+    .join('\\n');
 }
 
 /**
