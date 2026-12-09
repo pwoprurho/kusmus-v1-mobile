@@ -336,18 +336,8 @@ export async function initializeBrainHubWithPocketPal() {
       }
     }
 
-    // 5. Legacy dispatcher only when NOT running the Unified Brain (saves ~0.5–0.9 GB RAM)
-    const dispatcher = modelStore.models.find(
-      m => m.id === DISPATCHER_MODEL.id,
-    );
-    if (dispatcher?.isDownloaded && !isUnifiedBrainMode()) {
-      const {dispatcherService} = require('../services/DispatcherService');
-      dispatcherService
-        .initialize()
-        .catch((e: any) =>
-          console.error('[BrainHub] Dispatcher auto-init failed:', e),
-        );
-    }
+    // Dispatcher models are no longer initialized as resident routing models.
+    // Specialist choice is user-directed; the selected chat model handles reasoning.
     
     // 6. Pre-warm Embedding Model in background (Phase 2 optimization)
     const {ragService} = require('../services/RagService');
