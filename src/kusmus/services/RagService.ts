@@ -108,36 +108,67 @@ class RagService {
   private graphBuilt = false;
   
   private embeddingContext: LlamaContext | null = null;
+  private embeddingContextPromise: Promise<LlamaContext | null> | null = null;
+  private embeddingLeases = 0;
+  private embeddingQueue: Promise<void> = Promise.resolve();
+  private documentGenerations = new Map<string, number>();
   private embeddingCache = new Map<string, number[]>();
   private chunkTextCache = new Map<string, {text: string; count: number}>();
 
-  async getEmbeddingContext() {
-    if (this.embeddingContext) return this.embeddingContext;
-    const miniLm = modelStore.models.find(
-      (m: any) =>
-        m.id === 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
-        m.id === 'nomic-ai/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
-        m.kusmusMeta?.kusmusRole === 'embedding',
-    );
-    
-    if (!miniLm || !miniLm.isDownloaded) {
-      console.warn('[RagService] all-MiniLM-L6-v2 embedding model not available/downloaded.');
-      return null;
+  private isValidEmbedding(vector: number[]): boolean {
+    return Array.isArray(vector) && vector.length === 384 && vector.every(Number.isFinite);
+  }
+
+  private nextDocumentGeneration(documentName: string): number {
+    const next = (this.documentGenerations.get(documentName) || 0) + 1;
+    this.documentGenerations.set(documentName, next);
+    if (this.documentGenerations.size > 500) {
+      const oldest = this.documentGenerations.keys().next().value;
+      if (oldest && oldest !== documentName) this.documentGenerations.delete(oldest);
     }
-    
+    return next;
+  }
+
+  private isCurrentDocumentGeneration(documentName: string, generation: number): boolean {
+    return this.documentGenerations.get(documentName) === generation;
+  }
+
+  async getEmbeddingContext(): Promise<LlamaContext | null> {
+    if (this.embeddingContext) return this.embeddingContext;
+    if (this.embeddingContextPromise) return this.embeddingContextPromise;
+
+    const pending = (async (): Promise<LlamaContext | null> => {
+      const miniLm = modelStore.models.find(
+        (m: any) =>
+          m.id === 'leliuga/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
+          m.id === 'nomic-ai/all-MiniLM-L6-v2-GGUF/all-MiniLM-L6-v2.Q8_0.gguf' ||
+          m.kusmusMeta?.kusmusRole === 'embedding',
+      );
+      if (!miniLm || !miniLm.isDownloaded) {
+        console.warn('[RagService] Local MiniLM embedding model is not downloaded; lexical retrieval remains available.');
+        return null;
+      }
+      try {
+        const {initLlama} = require('llama.rn');
+        const modelPath = await modelStore.getModelFullPath(miniLm);
+        this.embeddingContext = await initLlama({
+          model: modelPath,
+          n_ctx: 256,
+          embedding: true,
+          n_threads: 2,
+        });
+        return this.embeddingContext;
+      } catch (error) {
+        console.warn('[RagService] Embedding model initialization failed; lexical retrieval remains available:', error);
+        return null;
+      }
+    })();
+
+    this.embeddingContextPromise = pending;
     try {
-      const {initLlama} = require('llama.rn');
-      const modelPath = await modelStore.getModelFullPath(miniLm);
-      this.embeddingContext = await initLlama({
-        model: modelPath,
-        n_ctx: 256,
-        embedding: true,
-        n_threads: 2, // Embedding model is tiny, cap at 2 threads to save resources
-      });
-      return this.embeddingContext;
-    } catch (e) {
-      console.error('[RagService] Failed to initialize embedding context:', e);
-      return null;
+      return await pending;
+    } finally {
+      if (this.embeddingContextPromise === pending) this.embeddingContextPromise = null;
     }
   }
 
@@ -145,13 +176,15 @@ class RagService {
    * Release the embedding context to free up memory when no longer needed.
    */
   async releaseEmbeddingContext(): Promise<void> {
-    if (this.embeddingContext) {
-      try {
-        await this.embeddingContext.release();
-      } catch (e) {
-        console.warn('[RagService] Failed to release embedding context:', e);
-      }
-      this.embeddingContext = null;
+    // Active providers hold leases so a concurrent query or background ingest
+    // cannot release the context while another operation is still embedding.
+    if (this.embeddingLeases > 0 || !this.embeddingContext) return;
+    const context = this.embeddingContext;
+    this.embeddingContext = null;
+    try {
+      await context.release();
+    } catch (error) {
+      console.warn('[RagService] Failed to release embedding context:', error);
     }
   }
 
@@ -159,32 +192,46 @@ class RagService {
    * Returns the local on-device embedding provider (MiniLM-L6-v2, 384 dimensions).
    * Cloud providers have been removed — KUSMUS is fully sovereign.
    */
+  private async embedWithContext(ctx: LlamaContext, texts: string[]): Promise<number[][]> {
+    const task = this.embeddingQueue.then(async () => {
+      const results: number[][] = [];
+      for (const text of texts) {
+        const cacheKey = text.trim();
+        if (this.embeddingCache.has(cacheKey)) {
+          results.push(this.embeddingCache.get(cacheKey)!);
+          continue;
+        }
+        const response = await ctx.embedding(text);
+        if (!this.isValidEmbedding(response.embedding)) {
+          throw new Error('Embedding model returned an invalid vector; expected 384 finite values.');
+        }
+        this.embeddingCache.set(cacheKey, response.embedding);
+        if (this.embeddingCache.size > 200) {
+          const firstKey = this.embeddingCache.keys().next().value;
+          if (firstKey) this.embeddingCache.delete(firstKey);
+        }
+        results.push(response.embedding);
+      }
+      return results;
+    });
+    this.embeddingQueue = task.then(() => undefined, () => undefined);
+    return task;
+  }
+
   async getActiveEmbeddingProvider(): Promise<IEmbeddingProvider | null> {
     const ctx = await this.getEmbeddingContext();
     if (!ctx) return null;
+    this.embeddingLeases += 1;
+    let released = false;
     return {
       vectorDimension: 384,
-      embed: async (texts: string[]) => {
-        const results = [];
-        for (const text of texts) {
-          if (this.embeddingCache.has(text)) {
-            results.push(this.embeddingCache.get(text)!);
-            continue;
-          }
-          const res = await ctx.embedding(text);
-          this.embeddingCache.set(text, res.embedding);
-          
-          if (this.embeddingCache.size > 200) {
-            const firstKey = this.embeddingCache.keys().next().value;
-            this.embeddingCache.delete(firstKey);
-          }
-          results.push(res.embedding);
-        }
-        return results;
-      },
+      embed: async (texts: string[]) => this.embedWithContext(ctx, texts),
       release: async () => {
-        await this.releaseEmbeddingContext();
-      }
+        if (released) return;
+        released = true;
+        this.embeddingLeases = Math.max(0, this.embeddingLeases - 1);
+        if (this.embeddingLeases === 0) await this.releaseEmbeddingContext();
+      },
     };
   }
 
@@ -376,8 +423,10 @@ except Exception as e:
           onProgress?.(`Chunking ${fileName}...`, 15 + (fileIdx / files.length) * 10);
           const chunks = chunkText(text, chunkSize, overlap);
 
-          // Delete existing chunks for this document name in this scope
+          // Invalidate any older background embedding job before replacing data.
+          const generation = this.nextDocumentGeneration(dbDocumentName);
           onProgress?.(`Cleaning old chunks for ${fileName}...`, 25 + (fileIdx / files.length) * 10);
+          await nativeVectorDB.deleteDocument(dbDocumentName);
           const existingChunks = await database.collections
             .get<DocumentChunk>('document_chunks')
             .query(Q.where('document_name', dbDocumentName))
@@ -421,7 +470,7 @@ except Exception as e:
           const provider = await this.getActiveEmbeddingProvider();
           if (provider) {
             // Fire-and-forget background embedding generation
-            this.computeEmbeddingsInBackground(dbDocumentName, chunks, provider).catch(err => {
+            this.computeEmbeddingsInBackground(dbDocumentName, provider, generation).catch(err => {
               console.warn('[RagService] Background embedding failed (TF-IDF still active):', err);
             });
           }
@@ -467,6 +516,8 @@ except Exception as e:
       const dbDocumentName = sessionId ? `${sessionId}:${docName}` : docName;
       const chunks = chunkText(text, chunkSize, overlap);
 
+      const generation = this.nextDocumentGeneration(dbDocumentName);
+      await nativeVectorDB.deleteDocument(dbDocumentName);
       const collection = database.collections.get<DocumentChunk>('document_chunks');
       const existingChunks = await collection
         .query(Q.where('document_name', dbDocumentName))
@@ -501,7 +552,7 @@ except Exception as e:
 
       const provider = await this.getActiveEmbeddingProvider();
       if (provider) {
-        this.computeEmbeddingsInBackground(dbDocumentName, chunks, provider).catch(err => {
+        this.computeEmbeddingsInBackground(dbDocumentName, provider, generation).catch(err => {
           console.warn('[RagService] Background embedding for text failed:', err);
         });
       }
@@ -534,86 +585,71 @@ except Exception as e:
    */
   private async computeEmbeddingsInBackground(
     dbDocumentName: string,
-    chunks: string[],
-    provider: IEmbeddingProvider
+    provider: IEmbeddingProvider,
+    generation: number,
   ): Promise<void> {
-    // Yield immediately to ensure UI can update (like hiding progress bars) before heavy work starts
-    await new Promise(resolve => setTimeout(resolve, 10));
-    
-    console.log(`[RagService] Starting background embedding for ${dbDocumentName} (${chunks.length} chunks)...`);
-    const startTime = Date.now();
+    try {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      if (!this.isCurrentDocumentGeneration(dbDocumentName, generation)) return;
 
-    // Fetch the saved chunk records
-    const savedChunks = await database.collections
-      .get<DocumentChunk>('document_chunks')
-      .query(Q.where('document_name', dbDocumentName))
-      .fetch();
+      const startTime = Date.now();
+      const savedChunks = await database.collections
+        .get<DocumentChunk>('document_chunks')
+        .query(Q.where('document_name', dbDocumentName))
+        .fetch();
+      savedChunks.sort((a, b) => a.chunkIndex - b.chunkIndex);
+      if (!savedChunks.length) return;
 
-    // Sort by chunkIndex to match the chunks array order
-    savedChunks.sort((a, b) => a.chunkIndex - b.chunkIndex);
+      const EMBED_BATCH_SIZE = 4;
+      for (let batchStart = 0; batchStart < savedChunks.length; batchStart += EMBED_BATCH_SIZE) {
+        if (!this.isCurrentDocumentGeneration(dbDocumentName, generation)) return;
+        const batchRecords = savedChunks.slice(batchStart, batchStart + EMBED_BATCH_SIZE);
+        const texts = batchRecords.map(record => record.contentText);
 
-    // Process embeddings in small batches to avoid overwhelming the device/network
-    const DB_BATCH_SIZE = 100;
-    for (let batchStart = 0; batchStart < savedChunks.length; batchStart += DB_BATCH_SIZE) {
-      const batchEnd = Math.min(batchStart + DB_BATCH_SIZE, savedChunks.length);
-      const updates: any[] = [];
-      const nativeBatch: Array<{
-        id: string;
-        documentName: string;
-        contentText: string;
-        chunkIndex: number;
-        embedding: number[];
-      }> = [];
-
-      const EMBED_BATCH_SIZE = 5;
-      for (let i = batchStart; i < batchEnd; i += EMBED_BATCH_SIZE) {
-        const subBatchEnd = Math.min(i + EMBED_BATCH_SIZE, batchEnd);
-        const subBatchChunks = chunks.slice(i, subBatchEnd);
-        
         try {
-          const vectors = await provider.embed(subBatchChunks);
-          for (let j = 0; j < vectors.length; j++) {
-            const recordIdx = i + j;
-            const record = savedChunks[recordIdx];
-            if (record) {
-              updates.push(
-                record.prepareUpdate((r: DocumentChunk) => {
-                  r.embeddingVector = JSON.stringify(vectors[j]);
-                })
-              );
-              
-              nativeBatch.push({
-                id: record.id,
-                documentName: record.documentName,
-                contentText: record.contentText,
-                chunkIndex: record.chunkIndex,
-                embedding: vectors[j],
-              });
+          const vectors = await provider.embed(texts);
+          if (vectors.length !== batchRecords.length || vectors.some(vector => !this.isValidEmbedding(vector))) {
+            throw new Error('Embedding batch returned an unexpected count or invalid vector dimensions.');
+          }
+          if (!this.isCurrentDocumentGeneration(dbDocumentName, generation)) return;
+
+          const updates = batchRecords.map((record, index) =>
+            record.prepareUpdate((updated: DocumentChunk) => {
+              updated.embeddingVector = JSON.stringify(vectors[index]);
+            }),
+          );
+          await database.write(async () => {
+            await database.batch(...updates);
+          });
+
+          // WatermelonDB remains the source of truth. The native index is an
+          // optional accelerator; its failure must never undo a valid ingest.
+          if (this.isCurrentDocumentGeneration(dbDocumentName, generation)) {
+            const nativeBatch = batchRecords.map((record, index) => ({
+              id: record.id,
+              documentName: record.documentName,
+              contentText: record.contentText,
+              chunkIndex: record.chunkIndex,
+              embedding: vectors[index],
+            }));
+            try {
+              await nativeVectorDB.insertChunksBatch(nativeBatch);
+            } catch (nativeError) {
+              console.warn('[RagService] Native vector indexing failed; WatermelonDB vectors remain available:', nativeError);
             }
           }
-        } catch (embErr) {
-          console.warn(`[RagService] Background embedding failed for chunk batch ${i}:`, embErr);
+        } catch (embeddingError) {
+          console.warn(`[RagService] Embedding batch failed at chunk ${batchStart}; lexical fallback remains active:`, embeddingError);
         }
+        await new Promise(resolve => setTimeout(resolve, 0));
       }
 
-      if (nativeBatch.length > 0) {
-        nativeVectorDB.insertChunksBatch(nativeBatch).catch(e =>
-          console.warn('[RagService] NativeVectorDB batch insert failed:', e)
-        );
-      }
-
-      if (updates.length > 0) {
-        await database.write(async () => {
-          await database.batch(...updates);
-        });
-      }
-
-      // Yield to prevent blocking the UI thread
-      await new Promise(resolve => setTimeout(resolve, 0));
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      console.log(`[RagService] Background embedding complete for ${dbDocumentName} in ${elapsed}s`);
+    } finally {
+      // Release the model lease even if embedding, DB writes, or native indexing fail.
+      await provider.release?.();
     }
-
-    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-    console.log(`[RagService] Background embedding complete for ${dbDocumentName} in ${elapsed}s`);
   }
 
   /**
@@ -760,9 +796,13 @@ print(result)
    * Performs standard query context (RAG)
    */
   async queryContext(query: string, topK = 5, sessionId?: string): Promise<RagContextResult> {
+    let provider: IEmbeddingProvider | null = null;
     try {
-      // 1. FAST PATH: Attempt native vector search via C++ first if embedding provider is ready
-      const provider = await this.getActiveEmbeddingProvider();
+      if (!query || !query.trim()) {
+        return {success: false, context: '', sourceFiles: [], message: 'Query is empty.'};
+      }
+      const safeTopK = Math.max(1, Math.min(20, Math.floor(topK) || 5));
+      provider = await this.getActiveEmbeddingProvider();
       let queryVector: number[] = [];
 
       if (provider) {
@@ -776,10 +816,41 @@ print(result)
         }
       }
 
-      // Fast-path: Execute direct C++ sqlite-vec vector search
-      if (queryVector.length === 384) {
+      // Load the source-of-truth records before native retrieval. The native
+      // index is only safe as a fast path when every eligible chunk has a
+      // corresponding vector; otherwise it could silently omit newly indexed
+      // or partially embedded documents.
+      const conditions: any[] = [];
+      if (sessionId) {
+        conditions.push(Q.where('document_name', Q.like(`${Q.sanitizeLikeString(sessionId)}:%`)));
+      }
+      const allChunks = await database.collections
+        .get<DocumentChunk>('document_chunks')
+        .query(...conditions)
+        .fetch();
+      if (allChunks.length === 0) {
+        return {
+          success: false,
+          context: '',
+          sourceFiles: [],
+          message: 'No documents indexed in the RAG database. Please select and index some documents first.',
+        };
+      }
+
+      const expectedByDocument = new Map<string, number>();
+      for (const chunk of allChunks) {
+        expectedByDocument.set(chunk.documentName, (expectedByDocument.get(chunk.documentName) || 0) + 1);
+      }
+      const nativeDocuments = await nativeVectorDB.getIndexedDocuments();
+      const nativeByDocument = new Map(nativeDocuments.map(document => [document.name, document.chunkCount]));
+      const nativeIndexComplete = Array.from(expectedByDocument.entries()).every(
+        ([documentName, expectedCount]) => nativeByDocument.get(documentName) === expectedCount,
+      );
+
+      // Fast path only when the native cosine index is complete for this scope.
+      if (queryVector.length === 384 && nativeIndexComplete) {
         try {
-          const nativeMatches = await nativeVectorDB.searchSimilar(queryVector, topK, sessionId);
+          const nativeMatches = await nativeVectorDB.searchSimilar(queryVector, safeTopK, sessionId);
           if (nativeMatches.length > 0) {
             // Require at least 0.45 cosine similarity to prevent noisy hallucinations
             const relevantMatches = nativeMatches.filter(m => (1.0 - m.distance) >= 0.45);
@@ -808,25 +879,7 @@ print(result)
         }
       }
 
-      // 2. SLOW / FALLBACK PATH: Fetch chunks from WatermelonDB for hybrid TF-IDF or session starter chunks
-      const conditions: any[] = [];
-      if (sessionId) {
-        conditions.push(Q.where('document_name', Q.like(`${Q.sanitizeLikeString(sessionId)}:%`)));
-      }
-      
-      const allChunks = await database.collections
-        .get<DocumentChunk>('document_chunks')
-        .query(...conditions)
-        .fetch();
-
-      if (allChunks.length === 0) {
-        return {
-          success: false,
-          context: '',
-          sourceFiles: [],
-          message: 'No documents indexed in the RAG database. Please select and index some documents first.',
-        };
-      }
+      // Native index unavailable or incomplete: use the source-of-truth WatermelonDB fallback.
 
       let usedNativeSearch = false;
       let topChunks: any[] = [];
@@ -975,7 +1028,7 @@ print(result)
 
       // Sort and select top chunks
       relevantChunks.sort((a, b) => b.score - a.score);
-      topChunks = relevantChunks.slice(0, topK);
+      topChunks = relevantChunks.slice(0, safeTopK);
       
       } // end of !usedNativeSearch block
 
@@ -1040,6 +1093,8 @@ print(result)
         sourceFiles: [],
         message: error instanceof Error ? error.message : 'Unknown query context error',
       };
+    } finally {
+      await provider?.release?.();
     }
   }
 
