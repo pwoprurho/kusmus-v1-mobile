@@ -44,7 +44,6 @@ import {
 import PalsScreen from './src/screens/PalsScreen';
 
 // KUSMUS V1.0 screens
-import {DashboardScreen} from './src/kusmus/screens/DashboardScreen/DashboardScreen';
 import {BrainHubScreen} from './src/kusmus/screens/BrainHubScreen/BrainHubScreen';
 import {KushubScreen} from './src/kusmus/screens/KushubScreen/KushubScreen';
 import {PythonIdeScreen} from './src/kusmus/screens/PythonIdeScreen/PythonIdeScreen';
@@ -74,7 +73,6 @@ const App = observer(() => {
   if (!BenchmarkScreen) throw new Error('[KUSMUS-CRASH] BenchmarkScreen is undefined');
   if (!AboutScreen) throw new Error('[KUSMUS-CRASH] AboutScreen is undefined');
   if (!DevToolsScreen) throw new Error('[KUSMUS-CRASH] DevToolsScreen is undefined');
-  if (!DashboardScreen) throw new Error('[KUSMUS-CRASH] DashboardScreen is undefined');
   if (!BrainHubScreen) throw new Error('[KUSMUS-CRASH] BrainHubScreen is undefined');
   if (!KushubScreen) throw new Error('[KUSMUS-CRASH] KushubScreen is undefined');
   if (!PythonIdeScreen) throw new Error('[KUSMUS-CRASH] PythonIdeScreen is undefined');
@@ -191,15 +189,7 @@ const App = observer(() => {
                       }}
                     />
 
-                    {/* KUSMUS V1.0 Screens */}
-                    <Drawer.Screen
-                      name={ROUTES.KUSMUS_DASHBOARD}
-                      component={gestureHandlerRootHOC(DashboardScreen)}
-                      options={{
-                        headerStyle: styles.headerWithoutDivider,
-                        title: 'KUSMUS',
-                      }}
-                    />
+                    {/* KUSMUS Screens */}
                     <Drawer.Screen
                       name={ROUTES.KUSMUS_BRAIN_HUB}
                       component={gestureHandlerRootHOC(BrainHubScreen)}
