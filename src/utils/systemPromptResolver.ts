@@ -3,6 +3,7 @@ import type {Model} from './types';
 import {generateFinalSystemPrompt} from './palshub-template-parser';
 import {personaStore, KUSMUS_TOOL_INSTRUCTIONS_FULL, KUSMUS_TOOL_INSTRUCTIONS_ANALYST} from '../kusmus/store/PersonaStore';
 import {intelligenceStore} from '../kusmus/store/IntelligenceStore';
+import {getToolPromptCatalog} from '../kusmus/skills/registry';
 
 export interface SystemPromptDependencies {
   pal?: Pal | null;
@@ -50,6 +51,21 @@ export function resolveSystemPrompt(
     } else {
       basePrompt += `\n\n${KUSMUS_TOOL_INSTRUCTIONS_FULL}`;
     }
+    basePrompt += `
+
+[REGISTERED LOCAL TOOLS]
+You may call one registered tool per assistant turn. Use ONLY an exact tool ID from this catalog.
+When a tool is needed, emit exactly one JSON object in a fenced json block:
+\`\`\`json
+{"call":"tool_id","params":{"argument":"value"}}
+\`\`\`
+Arguments must match the listed types and required fields. Do not invent tools or arguments.
+Wait for the tool observation before deciding the next step. Use the observation to continue,
+correct errors, or provide the final answer. Do not claim a tool succeeded unless its result says so.
+Only perform consequential actions (such as creating/deleting events or changing device settings)
+when the user has clearly requested that action. Ask the user before destructive or ambiguous actions.
+
+${getToolPromptCatalog()}`;
   } else {
     basePrompt += `
 [RULES]
