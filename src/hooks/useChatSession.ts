@@ -1063,18 +1063,18 @@ Available offline & hardware commands:
               }
             }
 
-            // Self-debugging: if the execution failed, instruct the model to correct the code and execute again (max 1 retry).
-            if (interception.result && !interception.result.success && loopCount < 1) {
-              console.warn('[useChatSession] Python script failed. Triggering self-debug retry 1/1...');
-              currentInputText = `The script execution failed with error: ${interception.result.error || 'Unknown error'}. Please analyze, correct the bugs, and execute again.`;
+            // ReAct step: feed the tool observation back to the same local model.
+            // Each completion may execute at most one registered tool; the outer loop caps
+            // the total number of tool/action turns to avoid runaway local inference.
+            if (loopCount < maxLoops - 1) {
+              const observation = interception.result?.success
+                ? `Tool '${interception.skillName}' completed successfully. Observation: ${typeof interception.result.data === 'string' ? interception.result.data : JSON.stringify(interception.result.data ?? null)}. Continue the task using this observation. If the task is complete, respond to the user without another tool call.`
+                : `Tool '${interception.skillName}' failed. Error: ${interception.result?.error || 'Unknown tool error'}. Review the observation, correct your approach, and either retry with valid arguments or explain the limitation to the user.`;
+              currentInputText = observation;
               currentImageUris = [];
               loopCount++;
-            } else if (interception.result && interception.result.success) {
-              // Execution succeeded and formatted console output is already updated in the message.
-              // Finish immediately to eliminate redundant second inference lag (cuts execution latency in half).
-              break;
             } else {
-              // Max retries reached or loop completed
+              console.warn('[useChatSession] ReAct step limit reached.');
               break;
             }
           } else {
