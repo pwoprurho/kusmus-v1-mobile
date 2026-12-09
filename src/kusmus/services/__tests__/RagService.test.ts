@@ -259,6 +259,23 @@ describe('RagService', () => {
       expect(file2Chunks.length).toBeGreaterThan(0);
     });
 
+    it('handles zero overlap without duplicating chunks or looping', async () => {
+      mockFileContents['/data/long.txt'] = 'alpha '.repeat(1000);
+
+      const result = await ragService.ingestFiles(
+        [{name: 'long.txt', path: '/data/long.txt'}],
+        undefined,
+        undefined,
+        200,
+        0,
+      );
+
+      expect(result.success).toBe(true);
+      expect(result.count).toBeGreaterThan(1);
+      expect(result.count).toBeLessThan(100);
+      expect(mockChunkStore.every(chunk => chunk.contentText.length <= 200)).toBe(true);
+    });
+
     it('handles a mix of successful and failing files', async () => {
       mockFileContents['/data/good.txt'] =
         'This file is readable and has content.';
@@ -562,6 +579,42 @@ describe('RagService', () => {
       await expect(
         ragService.releaseEmbeddingContext(),
       ).resolves.not.toThrow();
+    });
+  });
+
+  describe('embedding provider lifecycle', () => {
+    it('shares one context across concurrent providers and releases it after the final lease', async () => {
+      const modelStore = require('../../../store').modelStore;
+      const llama = require('llama.rn');
+      const context = {
+        embedding: jest.fn().mockResolvedValue({embedding: new Array(384).fill(0.25)}),
+        release: jest.fn().mockResolvedValue(undefined),
+      };
+      modelStore.models = [{
+        id: 'test/minilm.gguf',
+        isDownloaded: true,
+        kusmusMeta: {kusmusRole: 'embedding'},
+      }];
+      modelStore.getModelFullPath.mockResolvedValue('/models/minilm.gguf');
+      llama.initLlama.mockResolvedValue(context);
+
+      const [first, second] = await Promise.all([
+        ragService.getActiveEmbeddingProvider(),
+        ragService.getActiveEmbeddingProvider(),
+      ]);
+
+      expect(first).not.toBeNull();
+      expect(second).not.toBeNull();
+      expect(llama.initLlama).toHaveBeenCalledTimes(1);
+      const vectors = await first!.embed(['same text']);
+      expect(vectors[0]).toHaveLength(384);
+
+      await first!.release?.();
+      expect(context.release).not.toHaveBeenCalled();
+      await second!.release?.();
+      await second!.release?.();
+      expect(context.release).toHaveBeenCalledTimes(1);
+      modelStore.models = [];
     });
   });
 
