@@ -84,6 +84,10 @@ class NativeVectorDB {
     }
   }
 
+  public isAvailable(): boolean {
+    return this.ready && this.db !== null;
+  }
+
   private isValidVector(vector: number[]): boolean {
     return Array.isArray(vector) &&
       vector.length === VECTOR_DIMENSION &&
