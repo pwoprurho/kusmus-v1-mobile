@@ -57,10 +57,12 @@ class SovereignKnowledgeService {
       const exists = await RNFS.exists(vaultPath);
       if (!exists) return '';
 
-      // Perform a full RAG query over the vault folder using Semantic embeddings
+      // Documents are indexed when imported, not on every chat turn.
+      // Re-ingesting this folder for every query would repeatedly extract,
+      // chunk, delete, and recreate records while spawning embedding jobs.
       const { ragService } = require('./RagService');
-      const result = await ragService.ingestAndQueryPdf(query, vaultPath);
-      
+      const result = await ragService.queryContext(query, 5);
+
       if (result && result.success && result.context) {
         return `SOVEREIGN VAULT CONTEXT:\n${result.context}`;
       }
