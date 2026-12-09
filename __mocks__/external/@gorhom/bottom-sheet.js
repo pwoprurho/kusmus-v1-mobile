@@ -23,19 +23,22 @@ const BottomSheetBase = React.forwardRef((props, ref) => {
 // Mock FlatList that actually renders items
 const BottomSheetFlatList = React.forwardRef((props, ref) => {
   React.useImperativeHandle(ref, createMockRef, []);
-  const {data, renderItem, keyExtractor, ...restProps} = props;
+  const {data, renderItem, keyExtractor, ListEmptyComponent, ...restProps} = props;
+  const children = data?.length
+    ? data.map((item, index) =>
+        React.createElement(
+          View,
+          {key: keyExtractor ? keyExtractor(item) : index},
+          renderItem ? renderItem({item, index}) : null,
+        ),
+      )
+    : React.isValidElement(ListEmptyComponent)
+      ? ListEmptyComponent
+      : typeof ListEmptyComponent === 'function'
+        ? React.createElement(ListEmptyComponent)
+        : null;
 
-  return React.createElement(
-    View,
-    {...restProps},
-    data?.map((item, index) =>
-      React.createElement(
-        View,
-        {key: keyExtractor ? keyExtractor(item) : index},
-        renderItem ? renderItem({item, index}) : null,
-      ),
-    ),
-  );
+  return React.createElement(View, {...restProps}, children);
 });
 
 // Provide aliases for all components that may be imported
