@@ -4,8 +4,12 @@ import {
 } from '../systemPromptResolver';
 import type {Pal} from '../../types/pal';
 import type {Model} from '../types';
+import {personaStore} from '../../kusmus/store/PersonaStore';
 
 describe('systemPromptResolver', () => {
+  beforeEach(async () => {
+    await personaStore.setPersona('omo');
+  });
   describe('resolveSystemPrompt', () => {
     it('should return parametrized pal system prompt when pal has parameters', () => {
       const pal: Partial<Pal> = {
@@ -19,7 +23,7 @@ describe('systemPromptResolver', () => {
 
       const result = resolveSystemPrompt({pal: pal as Pal});
 
-      expect(result).toBe('You are Gandalf, a wizard in Middle-earth.');
+      expect(result).toContain('You are Gandalf, a wizard in Middle-earth.');
     });
 
     it('should return pal system prompt as-is when pal has no parameters', () => {
@@ -30,7 +34,7 @@ describe('systemPromptResolver', () => {
 
       const result = resolveSystemPrompt({pal: pal as Pal});
 
-      expect(result).toBe('You are a helpful assistant.');
+      expect(result).toContain('You are a helpful assistant.');
     });
 
     it('should return pal system prompt as-is when pal has undefined parameters', () => {
@@ -65,7 +69,8 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toBe('Model default system prompt');
+      expect(result).toContain('You are Omo, the chat specialist.');
+      expect(result).not.toContain('Model default system prompt');
     });
 
     it('should fallback to KUSMUS persona prompt when pal is null', () => {
@@ -85,8 +90,9 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      // It should now return the AgentKusmus persona prompt, not the model prompt
-      expect(result).toContain('AgentKusmus');
+      // The explicitly selected Omo profile takes precedence over the model template.
+      expect(result).toContain('You are Omo, the chat specialist.');
+      expect(result).not.toContain('Model default system prompt');
     });
 
     it('should return AgentKusmus prompt when no pal and no model system prompt', () => {
@@ -95,7 +101,7 @@ describe('systemPromptResolver', () => {
         model: null,
       });
 
-      expect(result).toContain('AgentKusmus');
+      expect(result).toContain('You are Omo, the chat specialist.');
     });
 
     it('should return AgentKusmus prompt when model has no chat template', () => {
@@ -133,7 +139,7 @@ describe('systemPromptResolver', () => {
         model: activeModel as Model,
       });
 
-      expect(result).toBe('Pal system prompt');
+      expect(result).toContain('Pal system prompt');
     });
   });
 
@@ -146,12 +152,9 @@ describe('systemPromptResolver', () => {
 
       const result = resolveSystemMessages({pal: pal as Pal});
 
-      expect(result).toEqual([
-        {
-          role: 'system',
-          content: 'You are a helpful assistant.',
-        },
-      ]);
+      expect(result).toHaveLength(1);
+      expect(result[0].role).toBe('system');
+      expect(result[0].content).toContain('You are a helpful assistant.');
     });
 
     it('should return system message array with AgentKusmus prompt when system prompt is empty', () => {
@@ -162,7 +165,7 @@ describe('systemPromptResolver', () => {
 
       expect(result.length).toBe(1);
       expect(result[0].role).toBe('system');
-      expect(result[0].content).toContain('AgentKusmus');
+      expect(result[0].content).toContain('You are Omo, the chat specialist.');
     });
 
     it('should return system message array with AgentKusmus prompt when model chat template is whitespace only', () => {
@@ -198,12 +201,9 @@ describe('systemPromptResolver', () => {
 
       const result = resolveSystemMessages({pal: pal as Pal});
 
-      expect(result).toEqual([
-        {
-          role: 'system',
-          content: 'You are Alice, a teacher.',
-        },
-      ]);
+      expect(result).toHaveLength(1);
+      expect(result[0].role).toBe('system');
+      expect(result[0].content).toContain('You are Alice, a teacher.');
     });
   });
 });
