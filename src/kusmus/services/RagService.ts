@@ -3,6 +3,7 @@ import * as RNFS from '@dr.pogodin/react-native-fs';
 import {database, DocumentChunk} from '../../database';
 import {modelStore} from '../../store';
 import {Q} from '@nozbe/watermelondb';
+import {keepLocalCopy} from '@react-native-documents/picker';
 import {pythonBridgeService} from './PythonBridgeService';
 import type {LlamaContext} from 'llama.rn';
 
@@ -315,27 +316,64 @@ class RagService {
   /**
    * Helper to extract readable text from various file formats offline.
    */
+  private async getReadableLocalPath(
+    filePath: string,
+    fileName: string,
+    copyPlainFile = false,
+  ): Promise<{path: string; cleanup: boolean}> {
+    const normalizedPath = filePath.startsWith('file://') ? filePath.substring(7) : filePath;
+    const appDirectories = [RNFS.DocumentDirectoryPath, RNFS.CachesDirectoryPath].filter(Boolean);
+    const isAppOwned = appDirectories.some(directory =>
+      normalizedPath === directory || normalizedPath.startsWith(`${directory}/`),
+    );
+
+    if (filePath.startsWith('content://') || (filePath.startsWith('file://') && !isAppOwned)) {
+      const safeFileName = fileName.split(/[\\/]/).pop() || `rag-document-${Date.now()}.bin`;
+      const copies = await keepLocalCopy({
+        files: [{uri: filePath, fileName: safeFileName}],
+        destination: 'cachesDirectory',
+      });
+      const copy = copies[0];
+      if (!copy || copy.status !== 'success') {
+        throw new Error(copy?.copyError || 'The selected file could not be copied into app storage.');
+      }
+      const localPath = copy.localUri.startsWith('file://')
+        ? copy.localUri.substring(7)
+        : copy.localUri;
+      return {path: localPath, cleanup: true};
+    }
+
+    if (copyPlainFile && !isAppOwned) {
+      const extension = fileName.toLowerCase().split('.').pop() || 'bin';
+      const destination = `${RNFS.CachesDirectoryPath}/temp_extract_${Date.now()}.${extension}`;
+      await RNFS.copyFile(normalizedPath, destination);
+      return {path: destination, cleanup: true};
+    }
+
+    return {path: normalizedPath, cleanup: false};
+  }
+
   async readTextFromFile(filePath: string, providedFileName?: string): Promise<string> {
     try {
       const nameToUse = providedFileName || filePath || '';
       const ext = nameToUse.toLowerCase().split('.').pop() || '';
 
       if (['png', 'jpg', 'jpeg'].includes(ext)) {
-        const ocrRes = await this.extractTextFromImage(filePath);
-        return ocrRes.success ? ocrRes.text : '';
+        const local = await this.getReadableLocalPath(filePath, nameToUse, false);
+        try {
+          const ocrRes = await this.extractTextFromImage(local.path);
+          return ocrRes.success ? ocrRes.text : '';
+        } finally {
+          if (local.cleanup) {
+            try { await RNFS.unlink(local.path); } catch {}
+          }
+        }
       }
 
       const usePython = ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls'].includes(ext);
-
-      let localPath = filePath;
-      let isTempFile = false;
-      if (usePython || filePath.startsWith('content://') || filePath.startsWith('file://')) {
-        const destPath = `${RNFS.CachesDirectoryPath}/temp_extract_${Date.now()}.${ext}`;
-        const srcPath = filePath.startsWith('file://') ? filePath.substring(7) : filePath;
-        await RNFS.copyFile(srcPath, destPath);
-        localPath = destPath;
-        isTempFile = true;
-      }
+      const local = await this.getReadableLocalPath(filePath, nameToUse, usePython);
+      const localPath = local.path;
+      const isTempFile = local.cleanup;
 
       if (usePython) {
         const pythonCode = `
@@ -454,13 +492,23 @@ except Exception as e:
           if (isTempFile) {
             try {
               await RNFS.unlink(localPath);
-            } catch (e) {}
+            } catch {}
           }
         }
+        // Extraction failures must not fall through and decode a binary PDF,
+        // Office document, or spreadsheet as UTF-8 text.
+        return '';
       }
 
-      // Fallback: Read plain text files directly (txt, md, csv, etc.)
-      return await RNFS.readFile(filePath, 'utf8');
+      // Read plain text from the normalized local path, not the original
+      // content:// or file:// picker URI.
+      try {
+        return await RNFS.readFile(localPath, 'utf8');
+      } finally {
+        if (isTempFile) {
+          try { await RNFS.unlink(localPath); } catch {}
+        }
+      }
     } catch (error) {
       console.error(`[RagService] Failed to read text from file: ${filePath}`, error);
       return '';
