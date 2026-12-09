@@ -235,7 +235,7 @@ class NativeVectorDB {
     // Escape SQL LIKE metacharacters in session IDs to avoid accidental
     // cross-session matches when an ID contains '%' or '_'.
     const escapedSessionId = sessionId
-      ? sessionId.replace(/[!%_]/g, '!sessionId.replace(/[\\%_]/g, '\\$&')')
+      ? sessionId.replace(/[!%_]/g, '!$&')
       : undefined;
     const params = sessionId
       ? [JSON.stringify(queryVector), safeTopK, `${escapedSessionId}:%`]
