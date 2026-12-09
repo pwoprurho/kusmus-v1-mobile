@@ -176,7 +176,7 @@ class NativeVectorDB {
     try {
       await db.execute('BEGIN TRANSACTION;');
       for (const item of items) {
-        await this.db.execute(
+        await db.execute(
           `INSERT INTO chunks (id, document_name, content_text, chunk_index)
            VALUES (?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
@@ -186,7 +186,7 @@ class NativeVectorDB {
           [item.id, item.documentName, item.contentText, item.chunkIndex],
         );
 
-        const result = await this.db.execute(
+        const result = await db.execute(
           'SELECT rowid FROM chunks WHERE id = ?',
           [item.id],
         );
@@ -197,16 +197,16 @@ class NativeVectorDB {
 
         // Replace the vector row explicitly; vec0 virtual tables do not
         // provide the same conflict semantics as ordinary SQLite tables.
-        await this.db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
-        await this.db.execute(
+        await db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
+        await db.execute(
           `INSERT INTO ${VECTOR_TABLE}(rowid, embedding) VALUES (?, ?)`,
           [rowId, JSON.stringify(item.embedding)],
         );
       }
-      await this.db.execute('COMMIT;');
+      await db.execute('COMMIT;');
     } catch (error) {
       try {
-        await this.db.execute('ROLLBACK;');
+        await db.execute('ROLLBACK;');
       } catch {
         // Preserve the original transaction error.
       }
