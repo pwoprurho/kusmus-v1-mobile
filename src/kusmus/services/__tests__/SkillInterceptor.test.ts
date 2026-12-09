@@ -29,18 +29,18 @@ describe('SkillInterceptor', () => {
       actionTaken: 'browser',
     });
 
-    const text = 'Sure, let me open that for you. {"call": "browser", "params": {"url": "https://example.com"}} Done!';
+    const text = 'Sure, let me calculate that. {"call": "python_interpreter", "params": {"code": "print(1 + 1)"}} Done!';
     const result = await skillInterceptor.intercept(text);
 
     expect(result.hasAction).toBe(true);
-    expect(result.skillName).toBe('browser');
-    expect(result.params).toEqual({url: 'https://example.com'});
-    expect(skillRunner.runSkill).toHaveBeenCalledWith('browser', {
-      url: 'https://example.com',
+    expect(result.skillName).toBe('python_interpreter');
+    expect(result.params).toEqual({code: 'print(1 + 1)'});
+    expect(skillRunner.runSkill).toHaveBeenCalledWith('python_interpreter', {
+      code: 'print(1 + 1)',
     });
     // JSON block should be removed from cleaned text
     expect(result.cleanedText).not.toContain('"call"');
-    expect(result.cleanedText).toContain('Sure, let me open that for you.');
+    expect(result.cleanedText).toContain('Sure, let me calculate that.');
   });
 
   it('should handle tool call execution failure gracefully', async () => {
@@ -49,12 +49,12 @@ describe('SkillInterceptor', () => {
       error: 'Network timeout',
     });
 
-    const text = '{"call": "web_research", "params": {"topic": "AI"}}';
+    const text = '{"call": "python_interpreter", "params": {"code": "print(1)"}}';
     const result = await skillInterceptor.intercept(text);
 
     expect(result.hasAction).toBe(true);
     expect(result.result!.success).toBe(false);
-    expect(result.cleanedText).toContain('[KUSMUS Exec Error]');
+    expect(result.cleanedText).toContain('**Execution Error:**');
     expect(result.cleanedText).toContain('Network timeout');
   });
 
@@ -63,7 +63,7 @@ describe('SkillInterceptor', () => {
       new Error('Service crashed'),
     );
 
-    const text = '{"call": "broken_skill", "params": {}}';
+    const text = '{"call": "python_interpreter", "params": {"code": "raise RuntimeError(\'broken\')"}}';
     const result = await skillInterceptor.intercept(text);
 
     expect(result.hasAction).toBe(true);
@@ -87,14 +87,14 @@ describe('SkillInterceptor', () => {
     });
 
     const text =
-      'First action: {"call": "skill_a", "params": {}} and second action: {"call": "skill_b", "params": {}}';
+      'First action: {"call": "python_interpreter", "params": {"code": "print(1)"}} and second action: {"call": "lookie_vision", "params": {"mode": "describe"}}';
     const result = await skillInterceptor.intercept(text);
 
     // Only the first tool call should be executed
     expect(skillRunner.runSkill).toHaveBeenCalledTimes(1);
-    expect(skillRunner.runSkill).toHaveBeenCalledWith('skill_a', {});
-    // Both JSON blocks should be cleaned from the text
-    expect(result.cleanedText).not.toContain('"call"');
+    expect(skillRunner.runSkill).toHaveBeenCalledWith('python_interpreter', {code: 'print(1)'});
+    // Only the first tool call is intercepted; later JSON is not executed.
+    expect(result.cleanedText).toContain('lookie_vision');
   });
 
   it('should handle text that is only a tool call', async () => {
@@ -108,6 +108,7 @@ describe('SkillInterceptor', () => {
 
     expect(result.hasAction).toBe(true);
     // When text is entirely a JSON block, cleanedText should fallback
-    expect(result.cleanedText).toContain('[KUSMUS] Executed python_interpreter');
+    expect(result.cleanedText).toContain('print(1)');
+    expect(result.cleanedText).toContain('**Console Output:**');
   });
 });
