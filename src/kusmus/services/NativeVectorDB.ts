@@ -287,7 +287,10 @@ class NativeVectorDB {
     if (!this.db) return [];
     try {
       const result = await this.db.execute(
-        'SELECT document_name, COUNT(*) as chunk_count FROM chunks GROUP BY document_name;',
+        `SELECT c.document_name, COUNT(v.rowid) as chunk_count
+         FROM chunks c
+         JOIN ${VECTOR_TABLE} v ON v.rowid = c.rowid
+         GROUP BY c.document_name;`,
       );
       return (result.rows || []).map(row => ({
         name: String(row.document_name),
