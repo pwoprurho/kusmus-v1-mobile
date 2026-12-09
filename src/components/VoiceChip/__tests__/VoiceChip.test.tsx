@@ -26,7 +26,7 @@ describe('VoiceChip', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     runInAction(() => {
-      ttsStore.isTTSAvailable = true;
+      (ttsStore as any).isTTSAvailable = true;
       ttsStore.currentVoice = null;
       ttsStore.autoSpeakEnabled = false;
       ttsStore.playbackState = {mode: 'idle'};
@@ -35,7 +35,7 @@ describe('VoiceChip', () => {
 
   it('renders nothing when TTS is unavailable', () => {
     runInAction(() => {
-      ttsStore.isTTSAvailable = false;
+      (ttsStore as any).isTTSAvailable = false;
     });
     const {queryByTestId} = renderChip();
     expect(queryByTestId('voicechip')).toBeNull();
