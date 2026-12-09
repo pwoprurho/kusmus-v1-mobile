@@ -37,9 +37,9 @@ Key engineering principles:
     id: 'agentkus',
     name: 'AgentKus',
     icon: '🤖',
-    description: 'System Dispatcher & Intent Orchestrator. Routes complex workflows and coordinates system actions.',
+    description: 'Task coordinator for explicit device and calendar actions.',
     preferredEliteRole: 'dispatcher',
-    systemPrompt: `You are AgentKus — the sovereign intelligent orchestrator of Kusmus. You manage system-level intents and route requests to specialized intelligences when needed.`,
+    systemPrompt: `You are AgentKus, Kusmus's task coordination specialist. Help the user plan and execute explicit device and calendar actions using the tools available to you. Never change the user's selected specialist or claim to have delegated work to another persona.`,
   },
   {
     id: 'oke',
@@ -224,7 +224,7 @@ If your task does not require executing code, just answer normally.
 // ─── Store ───────────────────────────────────────────────
 
 class PersonaStore {
-  activePersonaId: string = 'kusmus';
+  activePersonaId: string = 'omo';
   currentLocation: string = 'Udu, Nigeria';
 
   constructor() {
@@ -292,59 +292,9 @@ class PersonaStore {
       this.activePersonaId = personaId;
     });
 
-    // KUSMUS V1.0: Auto-activate corresponding Elite model
-    const { brainHubStore } = require('./BrainHubStore');
-    const { modelStore } = require('../../store');
+    // Persona selection changes the active instruction profile only.
+    // Model selection and lifecycle remain the user's responsibility.
 
-    // Unified Brain: persona = system prompt only. Gemma 4 stays mounted.
-    const { isUnifiedBrainMode, getUnifiedBrainModel } = require('../services/unifiedBrain');
-    if (isUnifiedBrainMode()) {
-      const brain = getUnifiedBrainModel();
-      if (brain?.isDownloaded && !modelStore.contextId && !modelStore.isContextLoading) {
-        try {
-          await modelStore.initContext(brain);
-        } catch (e) {
-          console.error('[PersonaStore] Failed to mount Unified Brain:', e);
-        }
-      }
-      return;
-    }
-
-    // Check if the model for this role is ready
-    const slots = brainHubStore.modelSlots;
-    const preferredSlot = slots.find(
-      (s: any) =>
-        s.model.id === persona.preferredEliteRole ||
-        s.model.kusmusMeta.kusmusRole === persona.preferredEliteRole,
-    );
-
-    if (preferredSlot) {
-      console.log(
-        `[PersonaStore] Suggesting model for ${personaId} (Role: ${preferredSlot.model.kusmusMeta.kusmusRole})`,
-      );
-      
-      const { Platform, ToastAndroid } = require('react-native');
-      if (Platform.OS === 'android') {
-        ToastAndroid.show(`${persona.name} recommends using ${preferredSlot.model.name}`, ToastAndroid.SHORT);
-      }
-
-      // Only auto-load if there is NO model currently loaded in the app
-      if (!modelStore.activeModelId && !modelStore.contextId) {
-        console.log(`[PersonaStore] No model loaded. Auto-loading recommended model for ${personaId}.`);
-        brainHubStore.setActiveElite(preferredSlot.model.kusmusMeta.kusmusRole);
-        
-        try {
-          const activeModel = brainHubStore.activeEliteModel;
-          if (activeModel) {
-            await modelStore.initContext(activeModel);
-            brainHubStore.setEliteActive();
-          }
-        } catch (e) {
-          console.error('[PersonaStore] Failed to auto-load model:', e);
-          brainHubStore.setEliteError();
-        }
-      }
-    }
   }
 
   /**
