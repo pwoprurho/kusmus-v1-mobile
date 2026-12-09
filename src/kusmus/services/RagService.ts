@@ -900,7 +900,7 @@ print(result)
         );
 
       // Fast path only when the native cosine index is complete for this scope.
-      if (queryVector.length === 384 && nativeIndexComplete) {
+      if (queryVector.length === 384 && nativeIndexComplete && !sessionId) {
         try {
           const nativeMatches = await nativeVectorDB.searchSimilar(queryVector, safeTopK, sessionId);
           if (nativeMatches.length > 0) {
