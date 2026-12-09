@@ -3,6 +3,7 @@
  * Detects and intercepts tool calls in AI responses.
  */
 import {skillRunner, SkillResult} from './SkillRunner';
+import {getSkillById} from '../skills/registry';
 
 export interface InterceptionResult {
   hasAction: boolean;
@@ -13,76 +14,124 @@ export interface InterceptionResult {
   cleanedText: string;
 }
 
+
+function extractToolCall(text: string): {raw: string; parsed: any} | null {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidates = fenced ? [fenced[1].trim()] : [];
+  // Also support a raw JSON object emitted without a markdown fence.
+  const start = text.indexOf('{');
+  if (start >= 0) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          candidates.push(text.slice(start, i + 1));
+          break;
+        }
+      }
+    }
+  }
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed.call === 'string') return {raw: candidate, parsed};
+    } catch {}
+  }
+  return null;
+}
+
+function validateToolArguments(skill: any, params: any): string | null {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) {
+    return 'Tool arguments must be a JSON object.';
+  }
+  const schema = skill.schema?.parameters;
+  if (!schema || schema.type !== 'object') return 'This tool has no valid parameter schema.';
+  for (const key of schema.required || []) {
+    if (params[key] === undefined || params[key] === null) {
+      return `Missing required argument: ${key}`;
+    }
+  }
+  for (const [key, value] of Object.entries(params)) {
+    const property = schema.properties?.[key];
+    if (!property) return `Unknown argument: ${key}`;
+    if (property.type === 'string' && typeof value !== 'string') return `Argument '${key}' must be a string.`;
+    if (property.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) return `Argument '${key}' must be a finite number.`;
+    if (property.type === 'integer' && (typeof value !== 'number' || !Number.isInteger(value))) return `Argument '${key}' must be an integer.`;
+    if (property.type === 'boolean' && typeof value !== 'boolean') return `Argument '${key}' must be a boolean.`;
+    if (property.enum && !property.enum.includes(value as string)) return `Argument '${key}' must be one of: ${property.enum.join(', ')}.`;
+    if (typeof value === 'number' && property.minimum !== undefined && value < property.minimum) return `Argument '${key}' must be at least ${property.minimum}.`;
+    if (typeof value === 'number' && property.maximum !== undefined && value > property.maximum) return `Argument '${key}' must be no greater than ${property.maximum}.`;
+  }
+  return null;
+}
+
 class SkillInterceptor {
   /**
    * Process a message text to check for embedded tool calls.
    * Looks for JSON patterns like {"call": "...", "params": {...}}
    */
   async intercept(text: string): Promise<InterceptionResult> {
-    // 1. Check for pure markdown python block first (SLM natural output)
-    const pythonBlockRegex = /```python\s*\n([\s\S]*?)\n```/i;
+    // Convert explicit Python fences into the registered Python tool call.
+    const pythonBlockRegex = /```python\\s*\\n([\\s\\S]*?)\\n```/i;
     const pythonBlockMatch = text.match(pythonBlockRegex);
-
-    // 2. Try to find json block inside markdown fences or free-standing braces
-    let jsonContent = '';
-    const codeBlockRegex = /```(?:json)?\s*(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})\s*```/i;
-    const codeBlockMatch = text.match(codeBlockRegex);
-    const looseRegex = /(\{[\s\S]*?"call"\s*:\s*".*?"[\s\S]*?\})/i;
-    const looseMatch = text.match(looseRegex);
-
+    const extracted = extractToolCall(text);
+    let toolCall: any = null;
     if (pythonBlockMatch) {
-      jsonContent = JSON.stringify({
-        call: 'python_interpreter',
-        params: { code: pythonBlockMatch[1].trim() }
-      });
-    } else if (codeBlockMatch) {
-      jsonContent = codeBlockMatch[1];
-    } else if (looseMatch) {
-      jsonContent = looseMatch[1];
+      toolCall = {call: 'python_interpreter', params: {code: pythonBlockMatch[1].trim()}};
+    } else if (extracted) {
+      toolCall = extracted.parsed;
     }
-
-    if (!jsonContent) {
+    if (!toolCall) {
       return {hasAction: false, originalText: text, cleanedText: text};
     }
-
+    const jsonContent = extracted?.raw || '';
     let cleanedText = text;
 
     try {
-      const toolCall = JSON.parse(jsonContent.trim());
       const skillName = toolCall.call;
       const params = toolCall.params || {};
-
-      const {diagnosticLogger} = require('./DiagnosticLoggerService');
-      diagnosticLogger.logInfo('SkillInterceptor', `Executing tool: ${skillName}`, params);
-
+      const skill = getSkillById(skillName);
       let result: SkillResult;
-      try {
-        result = await skillRunner.runSkill(skillName, params);
-      } catch (runErr: any) {
-        diagnosticLogger.logBreak('SkillInterceptor', `Skill '${skillName}' crashed: ${runErr?.message || String(runErr)}`);
-        result = {
-          success: false,
-          error: runErr?.message || String(runErr),
-        };
+
+      if (!skill || !skill.isInstalled) {
+        result = {success: false, error: `Tool '${skillName}' is not registered or is not installed.`};
+      } else {
+        const validationError = validateToolArguments(skill, params);
+        if (validationError) {
+          result = {success: false, error: validationError};
+        } else {
+          const {diagnosticLogger} = require('./DiagnosticLoggerService');
+          diagnosticLogger.logInfo('SkillInterceptor', `Executing tool: ${skillName}`, params);
+          try {
+            result = await skillRunner.runSkill(skillName, params);
+          } catch (runErr: any) {
+            diagnosticLogger.logBreak('SkillInterceptor', `Skill '${skillName}' crashed: ${runErr?.message || String(runErr)}`);
+            result = {success: false, error: runErr?.message || String(runErr)};
+          }
+        }
       }
 
       // If it was a hidden JSON format, convert it to a visible python block so the user and LLM can see the code
-      if (!pythonBlockMatch) {
+      if (!pythonBlockMatch && extracted) {
         let extractedCode = params.code || '';
         if (extractedCode) {
           const visibleBlock = `\`\`\`python\n${extractedCode}\n\`\`\``;
-          if (codeBlockMatch) {
-            cleanedText = cleanedText.replace(codeBlockMatch[0], visibleBlock);
-          } else if (looseMatch) {
-            cleanedText = cleanedText.replace(looseMatch[0], visibleBlock);
-          }
+          cleanedText = cleanedText.replace(extracted.raw, visibleBlock);
         } else {
           // If no code is present, just remove the JSON
-          if (codeBlockMatch) {
-            cleanedText = cleanedText.replace(codeBlockMatch[0], '');
-          } else if (looseMatch) {
-            cleanedText = cleanedText.replace(looseMatch[0], '');
-          }
+          cleanedText = cleanedText.replace(extracted.raw, '');
         }
       }
       
