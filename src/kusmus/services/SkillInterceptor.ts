@@ -221,7 +221,7 @@ class SkillInterceptor {
         cleanedText: cleanedText.trim() + systemConsoleOutput,
       };
     } catch (e) {
-      console.warn('[SkillInterceptor] Failed to parse tool call:', e, 'Content was:', jsonContent);
+      console.warn('[SkillInterceptor] Failed to parse tool call:', e, 'Content was:', extracted?.raw || text);
       return {hasAction: false, originalText: text, cleanedText: text};
     }
   }
