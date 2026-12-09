@@ -33,7 +33,7 @@ describe('PlayButton', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     runInAction(() => {
-      ttsStore.isTTSAvailable = true;
+      (ttsStore as any).isTTSAvailable = true;
       ttsStore.currentVoice = null;
       ttsStore.playbackState = {mode: 'idle'};
       modelStore.isStreaming = false;
@@ -42,7 +42,7 @@ describe('PlayButton', () => {
 
   it('renders nothing when TTS is unavailable', () => {
     runInAction(() => {
-      ttsStore.isTTSAvailable = false;
+      (ttsStore as any).isTTSAvailable = false;
     });
     const {queryByTestId} = renderButton(makeAssistantMsg());
     expect(queryByTestId('playbutton-msg-1')).toBeNull();
@@ -146,7 +146,7 @@ describe('PlayButton', () => {
 
   it('handles assistant_turn messages using derivedText', () => {
     runInAction(() => {
-      ttsStore.isTTSAvailable = true;
+      (ttsStore as any).isTTSAvailable = true;
       ttsStore.currentVoice = {
         id: 'v1',
         name: 'Alex',
