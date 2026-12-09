@@ -234,6 +234,15 @@ class PersonaStore {
       name: 'KusmusPersonaStore',
       properties: ['activePersonaId', 'currentLocation'],
       storage: AsyncStorage,
+    }).then(() => {
+      // Migrate stale persisted IDs (e.g. the former "kusmus" default) to Omo.
+      if (!KUSMUS_PERSONAS.some(persona => persona.id === this.activePersonaId)) {
+        runInAction(() => {
+          this.activePersonaId = 'omo';
+        });
+      }
+    }).catch(error => {
+      console.warn('[PersonaStore] Persistence hydration failed:', error);
     });
 
     try {
@@ -267,7 +276,7 @@ class PersonaStore {
   get activePersona(): Persona {
     return (
       KUSMUS_PERSONAS.find(p => p.id === this.activePersonaId) ||
-      KUSMUS_PERSONAS[KUSMUS_PERSONAS.length - 1] // fallback to default
+      KUSMUS_PERSONAS.find(p => p.id === 'omo')! // safe general-assistant fallback
     );
   }
 
