@@ -339,14 +339,6 @@ export const useChatSession = (
           } else {
             reply = "Please specify a URL to extract from: `/extract https://example.com [query]`";
           }
-        } else if (trimmed === '/research' || trimmed.startsWith('/research ')) {
-          const query = trimmed.replace('/research', '').trim();
-          if (query) {
-            const result = await skillRunner.runSkill('web_research', { query });
-            reply = result.success ? `[Research Synthesis]\n${typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)}` : `[Research Error]\n${result.error}`;
-          } else {
-            reply = "Please specify a research topic: `/research <query>`";
-          }
         } else if (trimmed === '/ingest' || trimmed.startsWith('/ingest ')) {
           const source = trimmed.replace('/ingest', '').trim();
           if (source) {
