@@ -1109,7 +1109,10 @@ print(result)
               }
             }
             simScore = this.cosineSimilarity(queryVector, chunkVector as number[]);
-            if (simScore > 0) {
+            // Treat low-confidence semantic matches as a signal to use lexical
+            // ranking instead. Otherwise a weak positive cosine score blocks
+            // exact keyword matching, then fails the 0.45 relevance threshold.
+            if (simScore >= 0.45) {
               usedEmbeddings = true;
             }
           } catch (e) {
