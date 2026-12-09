@@ -111,6 +111,7 @@ class RagService {
   
   private embeddingContext: LlamaContext | null = null;
   private embeddingContextPromise: Promise<LlamaContext | null> | null = null;
+  private embeddingReleasePromise: Promise<void> | null = null;
   private embeddingLeases = 0;
   private embeddingQueue: Promise<void> = Promise.resolve();
   private documentGenerations = new Map<string, number>();
@@ -152,6 +153,7 @@ class RagService {
   }
 
   async getEmbeddingContext(): Promise<LlamaContext | null> {
+    if (this.embeddingReleasePromise) await this.embeddingReleasePromise;
     if (this.embeddingContext) return this.embeddingContext;
     if (this.embeddingContextPromise) return this.embeddingContextPromise;
 
@@ -199,10 +201,14 @@ class RagService {
     if (this.embeddingLeases > 0 || !this.embeddingContext) return;
     const context = this.embeddingContext;
     this.embeddingContext = null;
-    try {
-      await context.release();
-    } catch (error) {
+    const pendingRelease = context.release().catch(error => {
       console.warn('[RagService] Failed to release embedding context:', error);
+    });
+    this.embeddingReleasePromise = pendingRelease;
+    try {
+      await pendingRelease;
+    } finally {
+      if (this.embeddingReleasePromise === pendingRelease) this.embeddingReleasePromise = null;
     }
   }
 
@@ -860,11 +866,23 @@ print(result)
       for (const chunk of allChunks) {
         expectedByDocument.set(chunk.documentName, (expectedByDocument.get(chunk.documentName) || 0) + 1);
       }
-      const nativeDocuments = await nativeVectorDB.getIndexedDocuments();
+      const allNativeDocuments = await nativeVectorDB.getIndexedDocuments();
+      const nativeDocuments = sessionId
+        ? allNativeDocuments.filter(document => document.name.startsWith(`${sessionId}:`))
+        : allNativeDocuments;
+      // Purge stale native entries left by older app versions or interrupted
+      // deletions. They must not leak into future retrieval results.
+      for (const document of nativeDocuments) {
+        if (!expectedByDocument.has(document.name)) {
+          await nativeVectorDB.deleteDocument(document.name);
+        }
+      }
       const nativeByDocument = new Map(nativeDocuments.map(document => [document.name, document.chunkCount]));
-      const nativeIndexComplete = Array.from(expectedByDocument.entries()).every(
-        ([documentName, expectedCount]) => nativeByDocument.get(documentName) === expectedCount,
-      );
+      const nativeIndexComplete =
+        nativeDocuments.length === expectedByDocument.size &&
+        Array.from(expectedByDocument.entries()).every(
+          ([documentName, expectedCount]) => nativeByDocument.get(documentName) === expectedCount,
+        );
 
       // Fast path only when the native cosine index is complete for this scope.
       if (queryVector.length === 384 && nativeIndexComplete) {
@@ -906,7 +924,7 @@ print(result)
       // 4. Fallback to JS loop for TF-IDF or if native search returned no results
       if (!usedNativeSearch) {
         // Tokenize and clean query words for TF-IDF fallback
-        const queryTokens = query.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+        const queryTokens = (query.toLowerCase().match(/[a-z0-9_]+/g) || []).filter(w => w.length > 1);
       
       const df: Record<string, number> = {};
       // Calculate TF-IDF if queryVector is empty OR any chunks lack embeddings
@@ -914,7 +932,13 @@ print(result)
 
       if (!needsTfIdf) {
         for (const chunk of allChunks) {
-          if (!chunk.embeddingVector || chunk.embeddingVector === '[]') {
+          try {
+            const storedVector = JSON.parse(chunk.embeddingVector || '[]');
+            if (!this.isValidEmbedding(storedVector)) {
+              needsTfIdf = true;
+              break;
+            }
+          } catch {
             needsTfIdf = true;
             break;
           }
@@ -1029,7 +1053,7 @@ print(result)
             .sort((a, b) => a.chunkIndex - b.chunkIndex);
 
           if (sessionAllChunks.length > 0) {
-            topChunks = sessionAllChunks.slice(0, 3).map(chunk => ({
+            topChunks = sessionAllChunks.slice(0, Math.min(3, safeTopK)).map(chunk => ({
               chunk,
               score: 1.0,
               rawScore: 1.0,
