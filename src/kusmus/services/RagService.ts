@@ -56,13 +56,28 @@ function chunkText(text: string, maxChunkSize = 600, overlap = 50): string[] {
       const overlapWords = Math.floor(safeOverlap / 5);
       
       for (const word of words) {
-        if (currentLength + word.length + 1 > safeChunkSize && currentChunk.length > 0) {
+        // Extracted PDFs and OCR can contain very long unbroken strings
+        // (URLs, hashes, base64 fragments). Split these so no chunk exceeds
+        // the configured character budget.
+        if (word.length > safeChunkSize) {
+          if (currentChunk.length > 0) {
+            chunks.push(currentChunk.join(' '));
+            currentChunk = [];
+            currentLength = 0;
+          }
+          for (let offset = 0; offset < word.length; offset += safeChunkSize) {
+            chunks.push(word.slice(offset, offset + safeChunkSize));
+          }
+          continue;
+        }
+
+        if (currentLength + word.length + (currentChunk.length > 0 ? 1 : 0) > safeChunkSize && currentChunk.length > 0) {
           chunks.push(currentChunk.join(' '));
           currentChunk = overlapWords > 0 ? currentChunk.slice(-overlapWords) : [];
           currentLength = currentChunk.join(' ').length;
         }
         currentChunk.push(word);
-        currentLength += word.length + 1;
+        currentLength += word.length + (currentChunk.length > 1 ? 1 : 0);
       }
       
       if (currentChunk.length > 0) {
@@ -1037,26 +1052,12 @@ print(result)
         // Tokenize and clean query words for TF-IDF fallback
         const queryTokens = (query.toLowerCase().match(/[a-z0-9_]+/g) || []).filter(w => w.length > 1);
       
+      // Always prepare lexical fallback weights. Even when embeddings exist,
+      // individual cosine scores can be zero/negative (or a stored vector can
+      // be malformed), and those chunks must still be eligible for exact-term
+      // retrieval rather than silently receiving an IDF score of zero.
       const df: Record<string, number> = {};
-      // Calculate TF-IDF if queryVector is empty OR any chunks lack embeddings
-      let needsTfIdf = queryVector.length === 0;
-
-      if (!needsTfIdf) {
-        for (const chunk of allChunks) {
-          try {
-            const storedVector = JSON.parse(chunk.embeddingVector || '[]');
-            if (!this.isValidEmbedding(storedVector)) {
-              needsTfIdf = true;
-              break;
-            }
-          } catch {
-            needsTfIdf = true;
-            break;
-          }
-        }
-      }
-
-      if (needsTfIdf && queryTokens.length > 0) {
+      if (queryTokens.length > 0) {
         for (const token of queryTokens) {
           df[token] = 0;
         }
@@ -1071,7 +1072,7 @@ print(result)
 
       const N = allChunks.length;
       const idf: Record<string, number> = {};
-      if (needsTfIdf && queryTokens.length > 0) {
+      if (queryTokens.length > 0) {
         for (const token of queryTokens) {
           idf[token] = Math.log((N - df[token] + 0.5) / (df[token] + 0.5) + 1.0);
         }
