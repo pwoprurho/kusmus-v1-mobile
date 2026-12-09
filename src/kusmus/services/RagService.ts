@@ -121,6 +121,7 @@ class RagService {
   private embeddingLeases = 0;
   private embeddingQueue: Promise<void> = Promise.resolve();
   private documentGenerations = new Map<string, number>();
+  private nativeIndexSyncPromise: Promise<void> | null = null;
   private embeddingCache = new Map<string, number[]>();
   private chunkTextCache = new Map<string, {text: string; count: number; tokens: string[]; frequencies: Record<string, number>}>();
 
@@ -142,6 +143,48 @@ class RagService {
 
   private isValidEmbedding(vector: number[]): boolean {
     return Array.isArray(vector) && vector.length === 384 && vector.every(Number.isFinite);
+  }
+
+  private scheduleNativeIndexSync(chunks: DocumentChunk[]): void {
+    if (!nativeVectorDB.isAvailable() || this.nativeIndexSyncPromise || chunks.length === 0) return;
+
+    const items: Array<{
+      id: string;
+      documentName: string;
+      contentText: string;
+      chunkIndex: number;
+      embedding: number[];
+    }> = [];
+    for (const chunk of chunks) {
+      try {
+        const embedding = JSON.parse(chunk.embeddingVector || '[]');
+        if (!chunk.id || !this.isValidEmbedding(embedding)) return;
+        items.push({
+          id: chunk.id,
+          documentName: chunk.documentName,
+          contentText: chunk.contentText,
+          chunkIndex: chunk.chunkIndex,
+          embedding,
+        });
+      } catch {
+        return;
+      }
+    }
+
+    this.nativeIndexSyncPromise = (async () => {
+      // Rebuild in bounded batches. WatermelonDB remains authoritative and
+      // this optional index can be recreated at any time from persisted vectors.
+      for (let offset = 0; offset < items.length; offset += 32) {
+        await nativeVectorDB.insertChunksBatch(items.slice(offset, offset + 32));
+      }
+      console.log(`[RagService] Rebuilt native vector index for ${items.length} persisted chunks.`);
+    })()
+      .catch(error => {
+        console.warn('[RagService] Native index rebuild failed; JS retrieval remains active:', error);
+      })
+      .finally(() => {
+        this.nativeIndexSyncPromise = null;
+      });
   }
 
   private nextDocumentGeneration(documentName: string): number {
@@ -898,6 +941,7 @@ print(result)
         Array.from(expectedByDocument.entries()).every(
           ([documentName, expectedCount]) => nativeByDocument.get(documentName) === expectedCount,
         );
+      if (!nativeIndexComplete && !sessionId) this.scheduleNativeIndexSync(allChunks);
 
       // Fast path only when the native cosine index is complete for this scope.
       if (queryVector.length === 384 && nativeIndexComplete && !sessionId) {
