@@ -797,7 +797,7 @@ Available offline & hardware commands:
       });
 
       let loopCount = 0;
-      const maxLoops = 3;
+      const maxLoops = 4;
       let currentInputText = enrichedText;
       let currentImageUris = imageUris || [];
 
@@ -1068,8 +1068,8 @@ Available offline & hardware commands:
             // the total number of tool/action turns to avoid runaway local inference.
             if (loopCount < maxLoops - 1) {
               const observation = interception.result?.success
-                ? `Tool '${interception.skillName}' completed successfully. Observation: ${typeof interception.result.data === 'string' ? interception.result.data : JSON.stringify(interception.result.data ?? null)}. Continue the task using this observation. If the task is complete, respond to the user without another tool call.`
-                : `Tool '${interception.skillName}' failed. Error: ${interception.result?.error || 'Unknown tool error'}. Review the observation, correct your approach, and either retry with valid arguments or explain the limitation to the user.`;
+                ? `The preceding system tool result contains the observation from '${interception.skillName}'. Continue the task using that result. If the task is complete, respond to the user without another tool call.`
+                : `The preceding system tool result reports that '${interception.skillName}' failed. Review the error, correct your approach, and either retry with valid arguments or explain the limitation to the user.`;
               currentInputText = observation;
               currentImageUris = [];
               loopCount++;
