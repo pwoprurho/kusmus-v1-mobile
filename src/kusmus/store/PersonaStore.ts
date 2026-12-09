@@ -358,7 +358,7 @@ class PersonaStore {
       {role: 'emu', keywords: ['finance', 'money', 'stock', 'invest', 'budget', 'expense', 'market', 'ticker', 'price']},
       {role: 'ejiro', keywords: ['science', 'experiment', 'physics', 'chemistry', 'biology', 'lab', 'graph', 'drawing']},
       {role: 'ogoro', keywords: ['presentation', 'slides', 'powerpoint', 'deck', 'pitch', 'slide']},
-      {role: 'rurho', keywords: ['code', 'software', 'algorithm', 'python', 'plot', 'graph', 'research', 'scrape', 'web', 'data']},
+      {role: 'rurho', keywords: ['code', 'software', 'algorithm', 'python', 'plot', 'graph', 'scrape', 'script', 'data']},
       {role: 'oke', keywords: ['medicine', 'health', 'anatomy', 'doctor', 'fitness', 'wellness', 'diet', 'read', 'document', 'rag', 'tts', 'supersonic', 'voice', 'speech']},
       {role: 'mudi', keywords: ['vision', 'image', 'ocr', 'look', 'scene']}
     ];
