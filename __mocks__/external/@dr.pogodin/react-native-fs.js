@@ -43,6 +43,7 @@ export const downloadFile = jest.fn();
 // Make DocumentDirectoryPath configurable for tests
 let documentDirectoryPath = '/path/to/documents';
 export const DocumentDirectoryPath = documentDirectoryPath;
+export const CachesDirectoryPath = '/path/to/cache';
 export const LibraryDirectoryPath = '/path/to/library';
 export const MainBundlePath = '/path/to/bundle';
 
@@ -74,6 +75,7 @@ const RNFS = {
   writeFile,
   downloadFile,
   DocumentDirectoryPath,
+  CachesDirectoryPath,
   LibraryDirectoryPath,
   MainBundlePath,
   copyFile,
