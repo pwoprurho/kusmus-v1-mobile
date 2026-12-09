@@ -23,12 +23,13 @@ export const ImageMessage = ({message, messageWidth}: ImageMessageProps) => {
   const user = React.useContext(UserContext);
   const defaultHeight = message.height ?? 0;
   const defaultWidth = message.width ?? 0;
+  const [hasLoadError, setHasLoadError] = React.useState(false);
   const [size, setSize] = React.useState<Size>({
     height: defaultHeight,
     width: defaultWidth,
   });
   const aspectRatio = size.width / (size.height || 1);
-  const isMinimized = aspectRatio < 0.1 || aspectRatio > 10;
+  const isMinimized = hasLoadError || aspectRatio < 0.1 || aspectRatio > 10;
   const {
     horizontalImage,
     minimizedImage,
@@ -46,11 +47,15 @@ export const ImageMessage = ({message, messageWidth}: ImageMessageProps) => {
   });
 
   React.useEffect(() => {
+    setHasLoadError(false);
     if (defaultHeight <= 0 || defaultWidth <= 0) {
       Image.getSize(
         message.uri,
         (width, height) => setSize({height, width}),
-        () => setSize({height: 240, width: 320}),
+        () => {
+          setHasLoadError(true);
+          setSize({height: 240, width: 320});
+        },
       );
     }
   }, [defaultHeight, defaultWidth, message.uri]);
