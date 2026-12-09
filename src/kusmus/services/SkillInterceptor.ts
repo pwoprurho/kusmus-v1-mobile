@@ -70,6 +70,20 @@ function validateToolArguments(skill: any, params: any): string | null {
     if (property.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) return `Argument '${key}' must be a finite number.`;
     if (property.type === 'integer' && (typeof value !== 'number' || !Number.isInteger(value))) return `Argument '${key}' must be an integer.`;
     if (property.type === 'boolean' && typeof value !== 'boolean') return `Argument '${key}' must be a boolean.`;
+    if (property.type === 'object' && (!value || typeof value !== 'object' || Array.isArray(value))) return `Argument '${key}' must be an object.`;
+    if (property.type === 'array' && !Array.isArray(value)) return `Argument '${key}' must be an array.`;
+    if (property.type === 'array' && property.items?.type) {
+      const validItem = (item: any) => property.items.type === 'string'
+        ? typeof item === 'string'
+        : property.items.type === 'number'
+          ? typeof item === 'number' && Number.isFinite(item)
+          : property.items.type === 'integer'
+            ? typeof item === 'number' && Number.isInteger(item)
+            : property.items.type === 'boolean'
+              ? typeof item === 'boolean'
+              : true;
+      if (!(value as any[]).every(validItem)) return `Items in argument '${key}' must be of type ${property.items.type}.`;
+    }
     if (property.enum && !property.enum.includes(value as string)) return `Argument '${key}' must be one of: ${property.enum.join(', ')}.`;
     if (typeof value === 'number' && property.minimum !== undefined && value < property.minimum) return `Argument '${key}' must be at least ${property.minimum}.`;
     if (typeof value === 'number' && property.maximum !== undefined && value > property.maximum) return `Argument '${key}' must be no greater than ${property.maximum}.`;
