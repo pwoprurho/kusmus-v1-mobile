@@ -29,7 +29,7 @@ type Tab = 'editor' | 'terminal' | 'preview' | 'packages';
 
 export const PythonIdeScreen: React.FC = observer(() => {
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState<Tab>('terminal');
+  const [activeTab, setActiveTab] = useState<Tab>('editor');
   
   // Active opened file name (if any)
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
@@ -182,7 +182,12 @@ print("Flask server running at http://127.0.0.1:5000")
     await new Promise(resolve => setTimeout(resolve, 150));
 
     try {
-      await pythonBridgeService.executeCodeBlock(code);
+      const executed = await pythonBridgeService.executeCodeBlock(code);
+      if (!executed) {
+        throw new Error(
+          'The native Python runtime did not accept the execution request. Check that the Android Python module is available and the terminal session started successfully.',
+        );
+      }
     } catch (err: any) {
       console.warn('[PythonIDE] Execution error:', err);
       pythonBridgeService.emitTerminalMessage(
