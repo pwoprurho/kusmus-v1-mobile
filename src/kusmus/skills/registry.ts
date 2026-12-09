@@ -140,7 +140,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     icon: '🔍',
     version: '1.0.0',
     source: 'native/python',
-    isInstalled: true,
+    isInstalled: false,
     schema: {
       name: 'web_search',
       description: 'Search the web for real-time information.',
@@ -298,7 +298,7 @@ export const KUSHUB_SKILLS: KushubSkill[] = [
     icon: '🌐',
     version: '1.0.0',
     source: 'kusmus/research',
-    isInstalled: true,
+    isInstalled: false,
     schema: {
       name: 'research_web_topic',
       description: 'Search and learn from specific web documentation',
@@ -570,7 +570,7 @@ export function getToolPromptCatalog(personaId?: string): string {
         .join(', ');
       return `- ${skill.id}: ${skill.description} Args: {${properties}}`;
     })
-    .join('\\n');
+    .join('\n');
 }
 
 /**
