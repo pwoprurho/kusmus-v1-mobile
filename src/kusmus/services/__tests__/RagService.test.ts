@@ -598,23 +598,28 @@ describe('RagService', () => {
       modelStore.getModelFullPath.mockResolvedValue('/models/minilm.gguf');
       llama.initLlama.mockResolvedValue(context);
 
-      const [first, second] = await Promise.all([
-        ragService.getActiveEmbeddingProvider(),
-        ragService.getActiveEmbeddingProvider(),
-      ]);
+      try {
+        const [first, second] = await Promise.all([
+          ragService.getActiveEmbeddingProvider(),
+          ragService.getActiveEmbeddingProvider(),
+        ]);
 
-      expect(first).not.toBeNull();
-      expect(second).not.toBeNull();
-      expect(llama.initLlama).toHaveBeenCalledTimes(1);
-      const vectors = await first!.embed(['same text']);
-      expect(vectors[0]).toHaveLength(384);
+        expect(first).not.toBeNull();
+        expect(second).not.toBeNull();
+        expect(llama.initLlama).toHaveBeenCalledTimes(1);
+        const vectors = await first!.embed(['same text']);
+        expect(vectors[0]).toHaveLength(384);
 
-      await first!.release?.();
-      expect(context.release).not.toHaveBeenCalled();
-      await second!.release?.();
-      await second!.release?.();
-      expect(context.release).toHaveBeenCalledTimes(1);
-      modelStore.models = [];
+        await first!.release?.();
+        expect(context.release).not.toHaveBeenCalled();
+        await second!.release?.();
+        await second!.release?.();
+        expect(context.release).toHaveBeenCalledTimes(1);
+      } finally {
+        modelStore.models = [];
+        modelStore.getModelFullPath.mockReset();
+        llama.initLlama.mockReset();
+      }
     });
   });
 
