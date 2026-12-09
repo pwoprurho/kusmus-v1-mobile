@@ -443,6 +443,42 @@ describe('RagService', () => {
       expect(provider.release).toHaveBeenCalled();
     });
 
+    it('falls back to exact lexical matches when cosine similarity is positive but below the relevance threshold', async () => {
+      const queryVector = Array(384).fill(0);
+      queryVector[0] = 1;
+      const weakMatchVector = Array(384).fill(0);
+      weakMatchVector[0] = 0.2;
+      weakMatchVector[1] = Math.sqrt(0.96);
+
+      mockChunkStore = [
+        {
+          documentName: 'weak-semantic-match.txt',
+          chunkIndex: 0,
+          contentText: 'The retrievalneedle is documented in this technical reference.',
+          embeddingVector: JSON.stringify(weakMatchVector),
+          createdAt: Date.now(),
+          destroyPermanently: jest.fn(),
+        },
+      ];
+
+      const provider = {
+        vectorDimension: 384,
+        embed: jest.fn().mockResolvedValue([queryVector]),
+        release: jest.fn().mockResolvedValue(undefined),
+      };
+      const providerSpy = jest.spyOn(ragService as any, 'getActiveEmbeddingProvider').mockResolvedValue(provider);
+
+      try {
+        const result = await ragService.queryContext('retrievalneedle');
+
+        expect(result.success).toBe(true);
+        expect(result.context).toContain('retrievalneedle');
+        expect(provider.release).toHaveBeenCalled();
+      } finally {
+        providerSpy.mockRestore();
+      }
+    });
+
     it('uses cosine similarity when embedding vectors are present', async () => {
       const vecA = [0.5, 0.3, 0.1, 0.8];
       const vecB = [0.1, 0.9, 0.2, 0.1];
