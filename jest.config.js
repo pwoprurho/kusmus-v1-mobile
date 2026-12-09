@@ -39,6 +39,7 @@ module.exports = {
     'whisper.rn': '<rootDir>/__mocks__/external/whisper.rn.ts',
     '@fugood/react-native-audio-pcm-stream': '<rootDir>/__mocks__/external/@fugood/react-native-audio-pcm-stream.js',
     'react-dom': '<rootDir>/__mocks__/external/react-dom.js',
+    'react-native-calendar-events': '<rootDir>/__mocks__/external/react-native-calendar-events.js',
     'react-native-device-info':
       '<rootDir>/__mocks__/external/react-native-device-info.js',
     '@react-native-documents/picker':
