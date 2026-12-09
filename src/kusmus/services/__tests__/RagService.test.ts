@@ -491,7 +491,7 @@ describe('RagService', () => {
 
     it('copies Android content URIs before reading plain text', async () => {
       const picker = require('@react-native-documents/picker');
-      const localPath = '/mock/cachesDirectory/notes.txt';
+      const localPath = '/path/to/cache/notes.txt';
       mockFileContents[localPath] = 'Text copied from the Android document provider.';
 
       const text = await ragService.readTextFromFile(
