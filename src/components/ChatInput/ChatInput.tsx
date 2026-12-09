@@ -13,7 +13,7 @@ import {
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {useCameraPermission} from 'react-native-vision-camera';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import {pick, pickDirectory, types} from '@react-native-documents/picker';
+import {pick, pickDirectory, keepLocalCopy, types} from '@react-native-documents/picker';
 
 import {observer} from 'mobx-react';
 import {IconButton, Text} from 'react-native-paper';
@@ -424,17 +424,49 @@ export const ChatInput = observer(
         });
         if (res && res.length > 0) {
           setShowImageUploadMenu(false);
-          const newDocs = res
-            .filter(f => {
-              if (!f.uri) return false;
-              if (f.size && f.size > 50 * 1024 * 1024) {
-                Alert.alert("File Too Large", `The file ${f.name} exceeds the 50MB size limit and will not be processed.`);
-                return false;
+          const pickedFiles = res.filter(f => {
+            if (!f.uri) return false;
+            if (f.size && f.size > 50 * 1024 * 1024) {
+              Alert.alert("File Too Large", `The file ${f.name} exceeds the 50MB size limit and will not be processed.`);
+              return false;
+            }
+            return true;
+          });
+
+          // Persist the picker result inside app storage. Android providers
+          // commonly return content:// URIs, which are not reliable long-term
+          // file paths for offline RAG ingestion after the picker session ends.
+          let newDocs: Array<{name: string; uri: string}> = [];
+          if (pickedFiles.length > 0) {
+            const filesToCopy = pickedFiles.map((file, index) => ({
+              uri: file.uri,
+              fileName: file.name || `document-${Date.now()}-${index}.bin`,
+              ...(file.isVirtual && file.convertibleToMimeTypes?.[0]?.mimeType
+                ? {convertVirtualFileToType: file.convertibleToMimeTypes[0].mimeType}
+                : {}),
+            })) as [{uri: string; fileName: string; convertVirtualFileToType?: string}, ...{uri: string; fileName: string; convertVirtualFileToType?: string}[]];
+
+            const copyResults = await keepLocalCopy({
+              files: filesToCopy,
+              destination: 'documentDirectory',
+            });
+            newDocs = copyResults.reduce<Array<{name: string; uri: string}>>((documents, result, index) => {
+              if (result.status === 'success') {
+                documents.push({
+                  name: pickedFiles[index].name || 'Document',
+                  uri: result.localUri,
+                });
+              } else {
+                Alert.alert(
+                  'Document Import Failed',
+                  result.copyError || `Unable to copy ${pickedFiles[index].name || 'document'} into app storage.`,
+                );
               }
-              return true;
-            })
-            .map(f => ({name: f.name || 'Document', uri: f.uri!}));
-          // Add to local chips
+              return documents;
+            }, []);
+          }
+
+          // Add persistent local copies to chips and ingestion callbacks.
           if (newDocs.length > 0) {
             setSelectedDocuments(prev => [...prev, ...newDocs]);
             // Also trigger ingestion callbacks
