@@ -545,6 +545,22 @@ describe('RagService', () => {
       });
     });
 
+    it('handles document-provider copy failures without attempting to read a missing local file', async () => {
+      const picker = require('@react-native-documents/picker');
+      picker.keepLocalCopy.mockResolvedValueOnce([{
+        status: 'error',
+        sourceUri: 'content://provider/document/failed',
+        copyError: 'Provider permission denied',
+      }]);
+
+      const text = await ragService.readTextFromFile(
+        'content://provider/document/failed',
+        'failed.txt',
+      );
+
+      expect(text).toBe('');
+    });
+
     it('returns empty string on file read error', async () => {
       const text = await ragService.readTextFromFile('/nonexistent/path.txt');
 
