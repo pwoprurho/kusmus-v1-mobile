@@ -328,7 +328,7 @@ class RagService {
     );
 
     if (filePath.startsWith('content://') || (filePath.startsWith('file://') && !isAppOwned)) {
-      const safeFileName = fileName.split(/[\\/]/).pop() || `rag-document-${Date.now()}.bin`;
+      const safeFileName = (fileName.split(/[\\/]/).pop() || `rag-document-${Date.now()}.bin`).replace(/[\\"'\\r\\n]/g, '_');
       const copies = await keepLocalCopy({
         files: [{uri: filePath, fileName: safeFileName}],
         destination: 'cachesDirectory',
@@ -379,8 +379,8 @@ class RagService {
         const pythonCode = `
 import os, sys
 
-path = r"${localPath}"
-ext = "${ext}".lower()
+path = ${JSON.stringify(localPath)}
+ext = ${JSON.stringify(ext)}.lower()
 text = ""
 
 try:
