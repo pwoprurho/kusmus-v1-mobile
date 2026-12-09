@@ -1071,8 +1071,8 @@ print(result)
               simScore += (termFrequency / docLength) * (idf[token] || 0.0);
             }
           } else {
-            const qLower = query.toLowerCase();
-            simScore = chunk.contentText.toLowerCase().includes(qLower) ? 1.0 : 0.0;
+            // Avoid substring-only matches (e.g. "art" inside "partial").
+            simScore = 0;
           }
         }
 
