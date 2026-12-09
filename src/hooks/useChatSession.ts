@@ -653,21 +653,8 @@ Available offline & hardware commands:
 
     let engine = modelStore.engine;
     
-    // ─── INSTANT HEURISTIC INTENT ROUTING (<0.1ms) ───
-    if (personaStore.activePersonaId === 'agentkus') {
-      try {
-        const targetRoute = await personaStore.dispatchToPersona(message.text);
-        if (targetRoute && targetRoute !== 'agentkus' && targetRoute !== 'omo') {
-          console.log(`[useChatSession] Routing from AgentKus to specialist: ${targetRoute}`);
-          await personaStore.setPersona(targetRoute);
-          engine = modelStore.engine;
-        }
-      } catch (e) {
-        console.warn('[useChatSession] Dispatch heuristic failed:', e);
-      }
-    }
+    // The selected persona is authoritative. Specialist switching is always user-directed.
 
-    let isFallbackDispatcher = false;
     if (!engine) {
       const targetModelId =
         modelStore.activeModelId ||
@@ -693,7 +680,7 @@ Available offline & hardware commands:
             engine = modelStore.engine;
           } catch (loadErr) {
             console.warn(
-              '[useChatSession] Failed to load specialist model, trying dispatcher fallback:',
+              '[useChatSession] Failed to load specialist model, loading the selected model:',
               loadErr,
             );
           }
@@ -702,23 +689,11 @@ Available offline & hardware commands:
     }
 
     if (!engine) {
-      const {dispatcherService} = require('../kusmus/services/DispatcherService');
-      const {LocalCompletionEngine} = require('../api/completionEngines');
-      const dispatcherCtx = dispatcherService.getContext();
-      if (dispatcherCtx) {
-        console.log('[useChatSession] Specialist model not loaded. Falling back to active Dispatcher model context.');
-        await addSystemMessage('⚠️ Main model not loaded. Falling back to the resident dispatcher model...');
-        engine = new LocalCompletionEngine(dispatcherCtx);
-        isFallbackDispatcher = true;
-      }
-    }
-
-    if (!engine) {
       await addSystemMessage(l10n.chat.modelNotLoaded);
       return;
     }
 
-    if (!isFallbackDispatcher && !modelStore.contextId) {
+    if (!modelStore.contextId) {
       await addSystemMessage(l10n.chat.modelNotLoaded);
       return;
     }
