@@ -84,7 +84,7 @@ class SkillInterceptor {
    */
   async intercept(text: string): Promise<InterceptionResult> {
     // Convert explicit Python fences into the registered Python tool call.
-    const pythonBlockRegex = /```python\\s*\\n([\\s\\S]*?)\\n```/i;
+    const pythonBlockRegex = /```python\s*\n([\s\S]*?)\n```/i;
     const pythonBlockMatch = text.match(pythonBlockRegex);
     const extracted = extractToolCall(text);
     let toolCall: any = null;
