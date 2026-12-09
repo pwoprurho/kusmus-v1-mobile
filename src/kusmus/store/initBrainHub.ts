@@ -112,6 +112,25 @@ async function copyAssetIfAvailable(
         }
       }
 
+      // If the model is not bundled in the APK, allow users to place it in
+      // Android's Download folder and import it into the app-private model directory.
+      if (!copied && Platform.OS === 'android') {
+        const externalPaths = [
+          `/storage/emulated/0/Download/${assetName}`,
+          `${RNFS.ExternalStorageDirectoryPath}/Download/${assetName}`,
+          `${RNFS.DownloadDirectoryPath}/${assetName}`,
+          `${RNFS.DownloadDirectoryPath}/KusmusModels/${assetName}`,
+          `/sdcard/Download/${assetName}`,
+        ];
+        for (const externalPath of externalPaths) {
+          if (!externalPath || !(await RNFS.exists(externalPath))) continue;
+          console.log(`[BrainHub] Importing optional asset ${assetName} from ${externalPath}...`);
+          await RNFS.copyFile(externalPath, targetPath);
+          copied = true;
+          break;
+        }
+      }
+
       if (copied) {
         const modelInStore = modelStore.models.find(m => m.id === modelId);
         if (modelInStore) {
