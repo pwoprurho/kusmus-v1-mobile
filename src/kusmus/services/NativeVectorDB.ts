@@ -95,14 +95,15 @@ class NativeVectorDB {
   }
 
   public clearAll(): void {
-    if (!this.db) return;
+    const db = this.db;
+    if (!db) return;
     try {
-      this.db.executeSync('DELETE FROM chunks;');
+      db.executeSync('DELETE FROM chunks;');
       if (this.ready) {
-        this.db.executeSync(`DELETE FROM ${VECTOR_TABLE};`);
+        db.executeSync(`DELETE FROM ${VECTOR_TABLE};`);
       }
       try {
-        this.db.executeSync('DELETE FROM vss_chunks;');
+        db.executeSync('DELETE FROM vss_chunks;');
       } catch {
         // Legacy index may not exist on a fresh installation.
       }
@@ -113,27 +114,28 @@ class NativeVectorDB {
 
   /** Remove both metadata and vector rows for a document before it is re-indexed. */
   public async deleteDocument(documentName: string): Promise<void> {
-    if (!this.db) return;
+    const db = this.db;
+    if (!db) return;
     try {
-      const existing = await this.db.execute(
+      const existing = await db.execute(
         'SELECT rowid FROM chunks WHERE document_name = ?',
         [documentName],
       );
       for (const row of existing.rows || []) {
         const rowId = row.rowid;
         if (this.ready && rowId !== undefined && rowId !== null) {
-          await this.db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
+          await db.execute(`DELETE FROM ${VECTOR_TABLE} WHERE rowid = ?`, [rowId]);
         }
         // Clean up the deprecated L2 table as well when it exists.
         try {
           if (rowId !== undefined && rowId !== null) {
-            await this.db.execute('DELETE FROM vss_chunks WHERE rowid = ?', [rowId]);
+            await db.execute('DELETE FROM vss_chunks WHERE rowid = ?', [rowId]);
           }
         } catch {
           // Legacy index may not exist.
         }
       }
-      await this.db.execute('DELETE FROM chunks WHERE document_name = ?', [documentName]);
+      await db.execute('DELETE FROM chunks WHERE document_name = ?', [documentName]);
     } catch (error) {
       console.warn('[NativeVectorDB] Failed to delete document from native index:', error);
       // Do not throw: WatermelonDB remains the source of truth.
@@ -161,7 +163,8 @@ class NativeVectorDB {
    * batch rather than silently creating an incomplete or misleading index.
    */
   public async insertChunksBatch(items: VectorBatchItem[]): Promise<void> {
-    if (!items || items.length === 0 || !this.db || !this.ready) return;
+    const db = this.db;
+    if (!items || items.length === 0 || !db || !this.ready) return;
 
     const invalid = items.find(item => !this.isValidVector(item.embedding));
     if (invalid) {
@@ -171,7 +174,7 @@ class NativeVectorDB {
     }
 
     try {
-      await this.db.execute('BEGIN TRANSACTION;');
+      await db.execute('BEGIN TRANSACTION;');
       for (const item of items) {
         await this.db.execute(
           `INSERT INTO chunks (id, document_name, content_text, chunk_index)
@@ -217,7 +220,8 @@ class NativeVectorDB {
     topK = 5,
     sessionId?: string,
   ): Promise<SearchResult[]> {
-    if (!this.db || !this.ready || !this.isValidVector(queryVector)) return [];
+    const db = this.db;
+    if (!db || !this.ready || !this.isValidVector(queryVector)) return [];
 
     const safeTopK = Math.max(1, Math.min(50, Math.floor(topK) || 5));
     const sql = sessionId
@@ -246,7 +250,7 @@ class NativeVectorDB {
       : [JSON.stringify(queryVector), safeTopK];
 
     try {
-      const result = await this.db.execute(sql, params);
+      const result = await db.execute(sql, params);
       const matches: SearchResult[] = [];
       for (const row of result.rows || []) {
         const distance = Number(row.distance);
@@ -269,11 +273,12 @@ class NativeVectorDB {
   }
 
   public async getMetrics(): Promise<{vectorCount: number; dbSizeBytes: number}> {
-    if (!this.db) return {vectorCount: 0, dbSizeBytes: 0};
+    const db = this.db;
+    if (!db) return {vectorCount: 0, dbSizeBytes: 0};
     try {
-      const countResult = await this.db.execute(`SELECT COUNT(*) as count FROM ${VECTOR_TABLE};`);
+      const countResult = await db.execute(`SELECT COUNT(*) as count FROM ${VECTOR_TABLE};`);
       const vectorCount = Number(countResult.rows?.[0]?.count) || 0;
-      const sizeResult = await this.db.execute(
+      const sizeResult = await db.execute(
         'SELECT SUM(LENGTH(content_text)) as total_text FROM chunks;',
       );
       const totalTextBytes = Number(sizeResult.rows?.[0]?.total_text) || 0;
@@ -288,9 +293,10 @@ class NativeVectorDB {
   }
 
   public async getIndexedDocuments(): Promise<Array<{name: string; chunkCount: number}>> {
-    if (!this.db) return [];
+    const db = this.db;
+    if (!db) return [];
     try {
-      const result = await this.db.execute(
+      const result = await db.execute(
         `SELECT c.document_name, COUNT(v.rowid) as chunk_count
          FROM chunks c
          JOIN ${VECTOR_TABLE} v ON v.rowid = c.rowid
