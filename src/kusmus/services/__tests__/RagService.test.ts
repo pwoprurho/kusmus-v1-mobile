@@ -594,7 +594,7 @@ describe('RagService', () => {
         id: 'test/minilm.gguf',
         isDownloaded: true,
         kusmusMeta: {kusmusRole: 'embedding'},
-      }];
+      } as any];
       const getModelPathSpy = jest.spyOn(modelStore, 'getModelFullPath').mockResolvedValue('/models/minilm.gguf');
       llama.initLlama.mockResolvedValue(context);
 
