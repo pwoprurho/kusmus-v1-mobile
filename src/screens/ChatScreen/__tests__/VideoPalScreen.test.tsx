@@ -94,6 +94,8 @@ describe('VideoPalScreen', () => {
   it('shows an alert when model is not loaded and start is pressed', async () => {
     const videoPal = makeVideoPal();
     (palStore as any).pals.push(videoPal);
+
+    chatSessionStore.newChatPalId = videoPal.id;
     Object.defineProperty(chatSessionStore, 'activePalId', {
       get: jest.fn(() => videoPal.id),
       configurable: true,
@@ -117,6 +119,8 @@ describe('VideoPalScreen', () => {
   it('alerts when multimodal is not enabled even if a model is loaded', async () => {
     const videoPal = makeVideoPal();
     (palStore as any).pals.push(videoPal);
+
+    chatSessionStore.newChatPalId = videoPal.id;
     Object.defineProperty(chatSessionStore, 'activePalId', {
       get: jest.fn(() => videoPal.id),
       configurable: true,
@@ -150,6 +154,8 @@ describe('VideoPalScreen', () => {
   it('starts camera when multimodal is enabled, allows interval change, and closes back to chat', async () => {
     const videoPal = makeVideoPal();
     (palStore as any).pals.push(videoPal);
+
+    chatSessionStore.newChatPalId = videoPal.id;
     Object.defineProperty(chatSessionStore, 'activePalId', {
       get: jest.fn(() => videoPal.id),
       configurable: true,
