@@ -46,6 +46,7 @@ describe('VideoPalScreen', () => {
     jest.clearAllMocks();
     // Reset pals
     (palStore as any).pals = [];
+    chatSessionStore.newChatPalId = undefined;
     runInAction(() => {
       modelStore.isContextLoading = false;
       modelStore.inferencing = false;
@@ -73,6 +74,7 @@ describe('VideoPalScreen', () => {
   it('renders chat view with start-video button and default prompt for a video pal', () => {
     const videoPal = makeVideoPal();
     (palStore as any).pals.push(videoPal);
+    chatSessionStore.newChatPalId = videoPal.id;
     Object.defineProperty(chatSessionStore, 'activePalId', {
       get: jest.fn(() => videoPal.id),
       configurable: true,
